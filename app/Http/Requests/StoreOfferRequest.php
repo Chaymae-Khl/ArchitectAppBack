@@ -51,13 +51,30 @@ class StoreOfferRequest extends FormRequest
             'surface_prov' => 'required|numeric',
             'Estimation_PROV'=> 'required|numeric',
             //for the Base de calcule
-            'isEstimation'=> 'nullable|boolean',
-            'isSurface'=> 'nullable|boolean',
+            'baseCalcule'=>'required|string',
+            'Taux_Honoraires'=> 'nullable|integer',
+            'Honoraires_Surface' => 'nullable|integer',
             'Delai_devis' => 'required|integer',
             'Delai_Prestation' => 'required|integer',
             'filename' => 'nullable|string',
             'filepath' => 'nullable|string',
-             'totaleDevis'=> 'required|integer'
+
+            'designations' => 'nullable|array',
+            'designations.*.label' => 'required|string',
+            'designations.*.taux' => 'nullable|numeric',
+            'designations.*.cout' => 'nullable|numeric',
+        
+            'phase_suivis' => 'nullable|array',
+            'phase_suivis.*.label' => 'required|string',
+            'phase_suivis.*.sortie' => 'nullable|numeric',
+            'phase_suivis.*.cout' => 'nullable|numeric',
+        
+            'divers' => 'nullable|array',
+            'divers.*.label' => 'required|string',
+            'divers.*.value' => 'nullable|numeric',
+            'divers.*.readonly' => 'nullable|boolean',
+
+            'totaleDevis'=> 'required|integer'
         ];
     }
 }

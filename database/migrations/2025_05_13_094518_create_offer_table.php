@@ -19,31 +19,31 @@ return new class extends Migration
             //maitre douvrage details
             $table->string('Nom');
             $table->string('Prenom');
-            $table->string('CIN');
+            $table->string('CIN')->nullable();
             $table->string('Tel');
             $table->string('Addresse');
-            $table->string('Email');
+            $table->string('Email')->nullable();
              // P.M.D.provee
-            $table->string('RC');
-            $table->string('ICE');
+            $table->string('RC')->nullable();
+            $table->string('ICE')->nullable();
 
             //Foncier details
             $table->string('StatutFancier');
-            $table->string('G_Numero'); //for the statust Immatricule and Requisition
-            $table->string('NI_Numero'); //for the status Non immatricule
-            $table->string('Num_cahier');
-            $table->string('Num_Journal');
-            $table->string('Indice');
+            $table->string('G_Numero')->nullable(); //for the statust Immatricule and Requisition
+            $table->string('NI_Numero')->nullable();//for the status Non immatricule
+            $table->string('Num_cahier')->nullable();
+            $table->string('Num_Journal')->nullable();
+            $table->string('Indice')->nullable();
             $table->string('Region');
             $table->string('Perfecture_Province');
             $table->string('Commune');
             $table->string('Adresse');
-            $table->string('X');
-            $table->string('Y');
-            $table->string('Surface');
+            $table->decimal('X', 15, 2);
+            $table->decimal('Y', 15, 2);
+            $table->decimal('Surface');
             //Project details
             $table->string('Project_Title_prov');
-            $table->string('surface_prov');
+            $table->decimal('surface_prov', 15, 2);
 
             $table->string('Delai_devis');
             $table->string('Delai_Prestation');

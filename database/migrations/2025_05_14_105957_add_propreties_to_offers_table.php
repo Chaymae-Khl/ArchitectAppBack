@@ -12,12 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('offers', function (Blueprint $table) {
-            $table->string('Estimation_PROV');
-            $table->boolean('isEstimation')->default(false);
-            $table->boolean('isSurface')->default(false);
-            $table->decimal('totaleDevis');
-           
-
+            $table->decimal('Estimation_PROV', 15, 2);
+            $table->decimal('Honoraires_Surface', 15, 2)->nullable();
+            $table->decimal('Taux_Honoraires', 15, 2)->nullable();
+            $table->string('baseCalcule')->default(false);
+            $table->decimal('totaleDevis', 15, 2);
         });
     }
 

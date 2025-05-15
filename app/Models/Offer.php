@@ -18,9 +18,9 @@ class Offer extends Model
         'Tel',
         'Addresse',
         'Email',
-        'Denomination' => '',
-        'RC' ,
-        'ICE' ,
+        'Denomination',
+        'RC',
+        'ICE',
         'StatutFancier',
         'G_Numero',
         'NI_Numero',
@@ -37,15 +37,23 @@ class Offer extends Model
         'Project_Title_prov',
         'surface_prov',
         'Estimation_PROV',
-  //for the Base de calcule
-        'isEstimation',
-        'isSurface',
+        'Taux_Honoraires',
+        'Honoraires_Surface',
+        'baseCalcule',
+       
         'Delai_devis',
         'Delai_Prestation',
         'filename',
         'filepath',
+        'designations',
+        'phase_suivis',
+        'divers',
         'totaleDevis'
         
     ];
-   
+   protected $casts = [
+    'designations' => 'array',
+    'phase_suivis' => 'array',
+    'divers' => 'array'
+];
 }
