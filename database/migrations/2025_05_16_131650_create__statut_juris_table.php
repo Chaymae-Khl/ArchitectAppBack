@@ -11,9 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('maitre_ouvrage', function (Blueprint $table) {
+        Schema::create('statut_juris', function (Blueprint $table) {
             $table->id();
-            $table->string('MO_Name');
+            $table->string('StatusJuriName'); 
             $table->timestamps();
         });
     }
@@ -23,6 +23,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('maitre_ouvrage');
+        Schema::dropIfExists('statut_juris');
     }
 };

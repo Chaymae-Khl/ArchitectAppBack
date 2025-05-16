@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\testController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OfferController;
-
+use App\Http\Controllers\StatutJuridiqueController;
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
@@ -17,6 +17,12 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::post('/offer-create', [OfferController::class, 'store']);
 Route::get('/offers', [OfferController::class, 'getAll']);
 
+//StatusJuridique && maitre d'ouvrage routes
+Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);
+Route::get('/statutjuridiques', [StatutJuridiqueController::class, 'index']);
 
-// Distance count
+
+
+
+// Distance count routes
 Route::post('/calculate-distance', [App\Http\Controllers\testController::class, 'calculateDistance']);

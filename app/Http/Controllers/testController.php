@@ -10,27 +10,27 @@ class testController extends Controller
    public function calculateDistance(Request $request)
     {
         $request->validate([
-            'latitude' => 'required|numeric',
-            'longitude' => 'required|numeric'
+            'X' => 'required|numeric',
+            'Y' => 'required|numeric'
         ]);
         
-        // Your office coordinates (replace with your actual office location)
-        $officeLat = 35.77079687200449; 
-        $officeLon =  -5.811965460943849;
-        $userLat = $request->latitude;
-        $userLon = $request->longitude;
+        // Your office coordinates (replace with your actual office location) 
+        $officeLat = 35.77077075709555; 
+        $officeLon =  -5.811986918615166;
+        $userLat = $request->X;
+        $userLon = $request->Y;
         
         $distance = $this->haversineDistance($officeLat, $officeLon, $userLat, $userLon);
         
         return response()->json([
-            'distance' => $distance,
-            'unit' => 'kilometers'
+            'distance' => round($distance, 2),
+            'unit' => 'Meters'
         ]);
     }
     
     private function haversineDistance($lat1, $lon1, $lat2, $lon2)
     {
-        $earthRadius = 6371; // Earth's radius in kilometers
+        $earthRadius = 6371000; // Earth's radius in metres
         
         $dLat = deg2rad($lat2 - $lat1);
         $dLon = deg2rad($lon2 - $lon1);
