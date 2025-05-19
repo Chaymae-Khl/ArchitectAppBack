@@ -20,7 +20,7 @@ class Prestation extends Model
 
     // Mass assignable attributes
     protected $fillable = [
-        'name',
+        'prestationname',
    
     ];
 

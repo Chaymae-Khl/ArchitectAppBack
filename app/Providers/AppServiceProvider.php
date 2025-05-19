@@ -9,6 +9,8 @@ use App\Interfaces\OfferServiceInterface;
 use App\Interfaces\StatutJuridiqueRepositoryInterface;
 use App\Repositories\StatutJuridiqueRepository;
 use App\Repositories\OfferRepository;
+use App\Repositories\PrestationRepository;
+use App\Interfaces\PrestationRepositoryInterface;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -18,9 +20,10 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(AuthServiceInterface::class, AuthService::class);
         $this->app->bind(OfferServiceInterface::class, OfferRepository::class);
-         $this->app->bind(StatutJuridiqueRepositoryInterface::class,StatutJuridiqueRepository::class
-    );
-    }
+         $this->app->bind(StatutJuridiqueRepositoryInterface::class,StatutJuridiqueRepository::class);
+        $this->app->bind(PrestationRepositoryInterface::class, PrestationRepository::class);
+
+        }
 
     /**
      * Bootstrap any application services.

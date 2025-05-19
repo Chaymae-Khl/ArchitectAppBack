@@ -2,7 +2,9 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PrestationController;
 use App\Http\Controllers\testController;
+
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\StatutJuridiqueController;
@@ -23,6 +25,10 @@ Route::get('/statutjuridiques', [StatutJuridiqueController::class, 'index']);
 
 
 
+//prestation routes
+Route::apiResource('prestations', PrestationController::class);
+
+
 
 // Distance count routes
-Route::post('/calculate-distance', [App\Http\Controllers\testController::class, 'calculateDistance']);
+Route::post('/calculate-distance', [testController::class, 'calculateDistance']);
