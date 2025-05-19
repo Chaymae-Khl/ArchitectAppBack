@@ -5,42 +5,34 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
-class testController extends Controller
+class TestController extends Controller
 {
-   public function calculateDistance(Request $request)
+    public function calculateDistance(Request $request)
     {
         $request->validate([
             'X' => 'required|numeric',
             'Y' => 'required|numeric'
         ]);
         
-        // Your office coordinates (replace with your actual office location) 
-        $officeLat = 35.77077075709555; 
-        $officeLon =  -5.811986918615166;
-        $userLat = $request->X;
-        $userLon = $request->Y;
+        // Your office coordinates in your coordinate system
+        $officeX = 462442.97; 
+        $officeY = 574460.20; 
+        $userX = $request->X;
+        $userY = $request->Y;
         
-        $distance = $this->haversineDistance($officeLat, $officeLon, $userLat, $userLon);
+        $distance = $this->euclideanDistance($officeX, $officeY, $userX, $userY);
         
         return response()->json([
             'distance' => round($distance, 2),
-            'unit' => 'Meters'
+            'unit' => 'Meters' // or whatever unit your coordinates are in
         ]);
     }
-    
-    private function haversineDistance($lat1, $lon1, $lat2, $lon2)
+    //Euclidean distance formula
+    private function euclideanDistance($x1, $y1, $x2, $y2)
     {
-        $earthRadius = 6371000; // Earth's radius in metres
+        $dx = $x2 - $x1;
+        $dy = $y2 - $y1;
         
-        $dLat = deg2rad($lat2 - $lat1);
-        $dLon = deg2rad($lon2 - $lon1);
-        
-        $a = sin($dLat/2) * sin($dLat/2) +
-             cos(deg2rad($lat1)) * cos(deg2rad($lat2)) *
-             sin($dLon/2) * sin($dLon/2);
-        
-        $c = 2 * atan2(sqrt($a), sqrt(1-$a));
-        
-        return $earthRadius * $c;
+        return sqrt($dx * $dx + $dy * $dy);
     }
 }
