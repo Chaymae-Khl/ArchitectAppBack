@@ -19,5 +19,7 @@ class OfferRepository implements OfferServiceInterface
      public function getAll(array $columns = ['*'])
     {
         return $this->model->select($columns)->get();
+
+         
     }
 }
