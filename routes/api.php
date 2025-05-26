@@ -17,7 +17,7 @@ Route::post('/login', [AuthController::class, 'login']);
 
 //offer routes
 Route::post('/offer-create', [OfferController::class, 'store']);
-Route::get('/offers', [OfferController::class, 'getAll']);
+Route::get('/offers', [OfferController::class, 'index']);
 
 //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);

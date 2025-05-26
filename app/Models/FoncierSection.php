@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Models;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+use Illuminate\Database\Eloquent\Model;
+
+class FoncierSection extends Model
+{
+       use HasFactory;
+
+    protected $fillable = [
+        'offer_id',
+        'statut_fancier',
+        'g_numero',
+        'indice',
+        'num_cahier',
+        'num_journal',
+        'ni_numero',
+        'region',
+        'perfecture_province',
+        'commune',
+        'adresse'
+    ];
+
+    public function offer()
+    {
+        return $this->belongsTo(Offer::class);
+    }
+}

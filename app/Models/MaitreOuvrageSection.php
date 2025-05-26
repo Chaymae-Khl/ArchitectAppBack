@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+use Illuminate\Database\Eloquent\Model;
+
+class MaitreOuvrageSection extends Model
+{
+      use HasFactory;
+
+    protected $fillable = [
+        'offer_id',
+        'statut_juridique',
+        'maitre_ouvrage',
+        'denomination',
+        'nom',
+        'prenom',
+        'cin',
+        'tel',
+        'addresse',
+        'email',
+        'rc',
+        'ice'
+    ];
+
+    public function offer()
+    {
+        return $this->belongsTo(Offer::class);
+    }
+}

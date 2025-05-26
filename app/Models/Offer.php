@@ -10,27 +10,6 @@ class Offer extends Model
 
     protected $fillable = [
           'prestation_type',
-        'statut_juridique', // Changed to string
-        'maitre_ouvrage', // Changed to string
-        'denomination',
-        'nom',
-        'prenom',
-        'cin',
-        'tel',
-        'addresse',
-        'email',
-        'rc',
-        'ice',
-        'statut_fancier',
-        'g_numero',
-        'ni_numero',
-        'num_cahier',
-        'num_journal',
-        'indice',
-        'region',
-        'perfecture_province',
-        'commune',
-        'adresse',
         'x',
         'y',
         'distance',
@@ -62,6 +41,14 @@ class Offer extends Model
     {
         return $this->hasMany(OfferDiver::class);
     }
+public function maitreOuvrageSections()
+{
+    return $this->hasMany(MaitreOuvrageSection::class);
+}
 
+public function foncierSections()
+{
+    return $this->hasMany(FoncierSection::class);
+}
  
 }

@@ -13,28 +13,7 @@ return new class extends Migration
      {
         Schema::create('offers', function (Blueprint $table) {
                $table->id();
-            $table->string('prestation_type');
-            $table->string('statut_juridique'); // Changed to string
-            $table->string('maitre_ouvrage'); // Changed to string
-            $table->string('denomination')->nullable();
-            $table->string('nom')->nullable();
-            $table->string('prenom')->nullable();
-            $table->string('cin')->nullable();
-            $table->string('tel');
-            $table->string('addresse');
-            $table->string('email')->nullable();
-            $table->string('rc')->nullable();
-            $table->string('ice')->nullable();
-            $table->string('statut_fancier');
-            $table->string('g_numero')->nullable();
-            $table->string('ni_numero')->nullable();
-            $table->string('num_cahier')->nullable();
-            $table->string('num_journal')->nullable();
-            $table->string('indice')->nullable();
-            $table->string('region');
-            $table->string('perfecture_province');
-            $table->string('commune');
-            $table->string('adresse');
+            $table->string('prestation_type');           
             $table->decimal('x', 10, 6);
             $table->decimal('y', 10, 6);
             $table->decimal('distance', 10, 2);
