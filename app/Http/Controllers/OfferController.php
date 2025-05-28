@@ -215,26 +215,28 @@ class OfferController extends Controller
 
  public function index()
     {
-        try {
-            $offers = Offer::with([
-                'maitreOuvrageSections',
-                'foncierSections',
-                'designations',
-                'phaseSuivis',
-                'divers'
-            ])->get();
+         try {
+        $offers = Offer::with([
+            'maitreOuvrageSections',
+            'foncierSections',
+            'designations',
+            'phaseSuivis',
+            'divers'
+        ])
+        ->orderBy('created_at', 'desc') // Orders by creation date, newest first
+        ->get();
 
-            return response()->json([
-                'status' => 'success',
-                'data' => $offers
-            ], 200);
-        } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Failed to retrieve offers',
-                'error' => $e->getMessage()
-            ], 500);
-        }
+        return response()->json([
+            'status' => 'success',
+            'data' => $offers
+        ], 200);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve offers',
+            'error' => $e->getMessage()
+        ], 500);
+    }
     }
 
 
