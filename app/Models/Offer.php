@@ -5,21 +5,33 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Offer extends Model
-{
- use HasFactory;
+{  use HasFactory;
 
     protected $fillable = [
-          'prestation_type',
+        'prestation_type',
         'x',
         'y',
         'distance',
         'surface',
         'project_title_prov',
         'surface_prov',
+        'construction_cost_per_m2',
         'estimation_prov',
-        'honoraires_surface',
-        'taux_honoraires',
-        'base_calcule',
+        
+        // Phase Étude
+        'base_calcule_etude',
+        'honoraires_etude',
+        'taux_honoraires_etude',
+        'totale_prov_etude',
+        'total_honoraire_etude',
+        
+        // Phase Suivi
+        'base_calcule_suivi',
+        'honoraires_suivis',
+        'taux_honoraires_suivis',
+        'totale_prov_suivis',
+        'total_honoraire_suivis',
+        
         'delai_devis',
         'delai_prestation',
         'filename',
@@ -27,6 +39,18 @@ class Offer extends Model
         'totale_devis'
     ];
 
+
+    //for the id that should contain the date and padded ID
+   public function getOfferIdAttribute()
+{
+    $date = now()->format('m-Y'); // MM-YYYY format
+    $paddedId = str_pad($this->id, 4, '0', STR_PAD_LEFT); // 4-digit ID with leading zeros
+    
+    return "DV-{$date}-{$paddedId}";
+}
+    
+    // Make sure the attribute is appended to JSON
+    protected $appends = ['offer_id'];
     public function designations()
     {
         return $this->hasMany(OfferDesignation::class);
@@ -41,14 +65,15 @@ class Offer extends Model
     {
         return $this->hasMany(OfferDiver::class);
     }
-public function maitreOuvrageSections()
-{
-    return $this->hasMany(MaitreOuvrageSection::class);
-}
 
-public function foncierSections()
-{
-    return $this->hasMany(FoncierSection::class);
-}
+    public function maitreOuvrageSections()
+    {
+        return $this->hasMany(MaitreOuvrageSection::class);
+    }
+
+    public function foncierSections()
+    {
+        return $this->hasMany(FoncierSection::class);
+    }
  
 }

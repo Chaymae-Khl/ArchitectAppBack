@@ -17,6 +17,7 @@ class MaitreOuvrageSection extends Model
         'nom',
         'prenom',
         'cin',
+        'nationalite',
         'tel',
         'addresse',
         'email',

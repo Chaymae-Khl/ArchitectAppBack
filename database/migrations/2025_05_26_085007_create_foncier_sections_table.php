@@ -14,16 +14,18 @@ return new class extends Migration
         Schema::create('foncier_sections', function (Blueprint $table) {
             $table->id();
     $table->foreignId('offer_id')->constrained()->onDelete('cascade');
-    $table->string('statut_fancier');
+    $table->string('statut_fancier')->nullable();
+    $table->string('RegimeFancier')->nullable();
+    $table->string('Num_ordre')->nullable();
     $table->string('g_numero')->nullable();
     $table->string('indice')->nullable();
     $table->string('num_cahier')->nullable();
     $table->string('num_journal')->nullable();
     $table->string('ni_numero')->nullable();
-    $table->string('region');
-    $table->string('perfecture_province');
-    $table->string('commune');
-    $table->string('adresse');
+    $table->string('region')->nullable();
+    $table->string('perfecture_province')->nullable();
+    $table->string('commune')->nullable();
+    $table->string('adresse')->nullable();
     $table->timestamps();
         });
     }

@@ -12,6 +12,8 @@ class FoncierSection extends Model
     protected $fillable = [
         'offer_id',
         'statut_fancier',
+         'RegimeFancier',
+      'Num_ordre',
         'g_numero',
         'indice',
         'num_cahier',
