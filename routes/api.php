@@ -18,6 +18,12 @@ Route::post('/login', [AuthController::class, 'login']);
 //offer routes
 Route::post('/offer-create', [OfferController::class, 'store']);
 Route::get('/offers', [OfferController::class, 'index']);
+Route::delete('/offer/delete/{id}', [OfferController::class, 'destroy']);
+Route::put('/offer/offer-update/{id}', [OfferController::class, 'update']);
+Route::post('/offers/{id}/upload-pdf', [OfferController::class, 'updatePdf']);
+
+
+
 
 //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);

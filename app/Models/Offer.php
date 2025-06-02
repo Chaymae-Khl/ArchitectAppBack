@@ -14,6 +14,7 @@ class Offer extends Model
         'distance',
         'surface',
         'project_title_prov',
+        'description_projet',
         'surface_prov',
         'construction_cost_per_m2',
         'estimation_prov',
@@ -31,7 +32,12 @@ class Offer extends Model
         'taux_honoraires_suivis',
         'totale_prov_suivis',
         'total_honoraire_suivis',
-        
+
+        //frais diver
+        'total_frais_divers',
+         'rabais',
+         'taux_rabais',
+         'total_rabais',
         'delai_devis',
         'delai_prestation',
         'filename',
@@ -65,7 +71,11 @@ class Offer extends Model
     {
         return $this->hasMany(OfferDiver::class);
     }
-
+      public function conditions()
+    {
+        return $this->hasMany(OfferConditions::class);
+    }
+ 
     public function maitreOuvrageSections()
     {
         return $this->hasMany(MaitreOuvrageSection::class);
