@@ -18,7 +18,9 @@ class Offer extends Model
         'surface_prov',
         'construction_cost_per_m2',
         'estimation_prov',
-        
+        'TVA',
+        'totaleDevisTTC',
+    
         // Phase Étude
         'base_calcule_etude',
         'honoraires_etude',

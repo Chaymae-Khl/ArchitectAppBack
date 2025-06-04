@@ -13,47 +13,47 @@ return new class extends Migration {
         Schema::create('offers', function (Blueprint $table) {
             $table->id();
             $table->string('prestation_type')->nullable(); // PrestationType
-            $table->decimal('x', 10, 6)->nullable();       // X
-            $table->decimal('y', 10, 6)->nullable();       // Y
+            $table->bigInteger('x')->nullable();       // X
+            $table->bigInteger('y')->nullable();       // Y
             $table->decimal('distance', 10, 2)->nullable();
-            $table->decimal('surface', 10, 2)->nullable(); // Surface
+            $table->bigInteger('surface')->nullable(); // Surface
             $table->string('project_title_prov')->nullable(); // Project_Title_prov
             $table->string('description_projet')->nullable();
 
             $table->decimal('surface_prov', 10, 2)->nullable();
-            $table->decimal('construction_cost_per_m2', 10, 2)->nullable(); // new field
-            $table->decimal('estimation_prov', 10, 2)->nullable(); // Estimation_PROV
+            $table->bigInteger('construction_cost_per_m2')->nullable(); // new field
+            $table->bigInteger('estimation_prov')->nullable(); // Estimation_PROV
 
             // Phase Étude
             $table->string('base_calcule_etude')->nullable(); // baseCalculeEtude
             $table->decimal('honoraires_etude', 10, 2)->nullable(); // Honoraires_etude
             $table->decimal('taux_honoraires_etude', 5, 2)->nullable(); // Taux_honoraires_etude
-            $table->decimal('totale_prov_etude', 10, 2)->nullable(); // Totale_prov_etude
-            $table->decimal('total_honoraire_etude', 10, 2)->nullable(); // Total_honoraire_etude
+            $table->bigInteger('totale_prov_etude')->nullable(); // Totale_prov_etude
+            $table->bigInteger('total_honoraire_etude')->nullable(); // Total_honoraire_etude
 
             // Phase Suivi
             $table->string('base_calcule_suivi')->nullable(); // baseCalculeSuivi
             $table->decimal('honoraires_suivis', 10, 2)->nullable(); // Honoraires_suivis
             $table->decimal('taux_honoraires_suivis', 5, 2)->nullable(); // Taux_honoraires_suivis
-            $table->decimal('totale_prov_suivis', 10, 2)->nullable(); // Totale_prov_suivis
-            $table->decimal('total_honoraire_suivis', 10, 2)->nullable(); // Total_honoraire_suivis
+            $table->bigInteger('totale_prov_suivis')->nullable(); // Totale_prov_suivis
+            $table->bigInteger('total_honoraire_suivis')->nullable(); // Total_honoraire_suivis
 
             // Frais divers
-            $table->decimal('total_frais_divers', 10, 2)->nullable(); // Total_Frais_divers
+            $table->bigInteger('total_frais_divers')->nullable(); // Total_Frais_divers
             $table->boolean('rabais')->nullable(); // Rabais    
             $table->decimal('taux_rabais', 5, 2)->nullable(); // Taux_Rabais
-            $table->decimal('total_rabais')->nullable(); // Taux_Rabais
-            //for the sauvgarde of the offer 
-            $table->string('status')->default('draft'); // draft or completed
-            $table->integer('current_step')->default(0);
-            $table->string('token')->unique()->nullable();
+            $table->bigInteger('total_rabais')->nullable(); // Taux_Rabais
+           
 
 
             $table->integer('delai_devis')->nullable(); // Delai_devis
             $table->integer('delai_prestation')->nullable(); // Delai_Prestation
             $table->string('filename')->nullable();
             $table->string('filepath')->nullable();
-            $table->decimal('totale_devis', 10, 2)->nullable();
+            $table->bigInteger('totale_devis')->nullable();
+            $table->bigInteger('TVA')->nullable();
+            $table->bigInteger('totaleDevisTTC')->nullable();
+
             $table->timestamps();
         });
         Schema::create('offer_designations', function (Blueprint $table) {
@@ -82,7 +82,7 @@ return new class extends Migration {
             $table->id();
             $table->unsignedBigInteger('offer_id')->nullable();
             $table->string('label')->nullable();
-            $table->decimal('value', 10, 2)->nullable();
+            $table->decimal('valuediv', 10, 2)->nullable();
             $table->timestamps();
 
             $table->foreign('offer_id')->references('id')->on('offers')->onDelete('cascade');
@@ -91,7 +91,7 @@ return new class extends Migration {
             $table->id();
             $table->unsignedBigInteger('offer_id')->nullable();
             $table->string('label')->nullable();
-            $table->decimal('Description')->nullable();
+            $table->string('Description')->nullable();
             $table->timestamps();
 
             $table->foreign('offer_id')->references('id')->on('offers')->onDelete('cascade');
@@ -107,6 +107,7 @@ return new class extends Migration {
         Schema::dropIfExists('offer_divers');
         Schema::dropIfExists('offer_phase_suivis');
         Schema::dropIfExists('offer_designations');
+        Schema::dropIfExists('offer_conditions');
         Schema::dropIfExists('offers');
     }
 };

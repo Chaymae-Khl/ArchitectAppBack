@@ -34,7 +34,8 @@ class OfferController extends Controller
             'surface_prov' => 'nullable|numeric',
             'construction_cost_per_m2' => 'nullable|numeric',
             'Estimation_PROV' => 'nullable|numeric',
-
+            'TVA' => 'nullable|numeric',
+            'totaleDevisTTC' => 'nullable|numeric',
             // Phase Étude
             'baseCalculeEtude' => 'nullable|in:surface,estimation',
             'Honoraires_etude' => 'nullable|numeric',
@@ -50,7 +51,7 @@ class OfferController extends Controller
             'Total_honoraire_suivis' => 'nullable|numeric',
 
             // Frais divers
-            'Total_Frais_divers' => 'nullable|numeric',
+            'total_Frais_divers' => 'nullable|numeric',
             'Rabais' => 'nullable|boolean',
             'Taux_Rabais' => 'nullable|numeric',
             'Total_Rabais' => 'nullable|numeric',
@@ -104,7 +105,7 @@ class OfferController extends Controller
             // Divers
             'divers' => 'nullable|array',
             'divers.*.label' => 'nullable|string',
-            'divers.*.value' => 'nullable|numeric',
+            'divers.*.valuediv' => 'nullable|numeric',
             // Conditions
             'conditions' => 'nullable|array',
             'conditions.*.label' => 'nullable|string',
@@ -138,7 +139,7 @@ class OfferController extends Controller
 
             // Sum divers
             foreach ($request->divers as $diver) {
-                $totaleDevis += $diver['value'];
+                $totaleDevis += $diver['valuediv'];
             }
 
             // Create the offer (without maitre d'ouvrage and foncier data)
@@ -153,7 +154,8 @@ class OfferController extends Controller
                 'surface_prov' => $request->surface_prov,
                 'construction_cost_per_m2' => $request->construction_cost_per_m2,
                 'estimation_prov' => $request->Estimation_PROV,
-
+                'TVA' => $request->TVA,
+                'totaleDevisTTC' => $request->totaleDevisTTC,
                 // Phase Étude
                 'base_calcule_etude' => $request->baseCalculeEtude,
                 'honoraires_etude' => $request->Honoraires_etude,
@@ -168,7 +170,7 @@ class OfferController extends Controller
                 'totale_prov_suivis' => $request->Totale_prov_suivis,
                 'total_honoraire_suivis' => $request->Total_honoraire_suivis,
                 // Frais divers
-                'total_frais_divers' => $request->Total_Frais_divers,
+                'total_frais_divers' => $request->total_Frais_divers,
                 'rabais' => $request->Rabais,
                 'taux_rabais' => $request->Taux_Rabais,
                 'total_rabais' => $request->Total_Rabais,
@@ -244,7 +246,7 @@ class OfferController extends Controller
                 OfferDiver::create([
                     'offer_id' => $offer->id,
                     'label' => $diver['label'] ?? null,
-                    'value' => $diver['value'] ?? null,
+                    'valuediv' => $diver['valuediv'] ?? null,
                 ]);
             }
             // Create conditions    
@@ -365,6 +367,8 @@ public function update(Request $request, $id)
             'surface_prov' => 'nullable|numeric',
             'construction_cost_per_m2' => 'nullable|numeric',
             'Estimation_PROV' => 'nullable|numeric',
+            'TVA' => 'nullable|numeric',
+            'totaleDevisTTC' => 'nullable|numeric',
 
             // Phase Étude
             'baseCalculeEtude' => 'nullable|in:surface,estimation',
@@ -381,7 +385,7 @@ public function update(Request $request, $id)
             'Total_honoraire_suivis' => 'nullable|numeric',
 
             // Frais divers
-            'Total_Frais_divers' => 'nullable|numeric',
+            'total_Frais_divers' => 'nullable|numeric',
             'Rabais' => 'nullable|boolean',
             'Taux_Rabais' => 'nullable|numeric',
             'Total_Rabais' => 'nullable|numeric',
@@ -435,7 +439,7 @@ public function update(Request $request, $id)
             // Divers
             'divers' => 'nullable|array',
             'divers.*.label' => 'nullable|string',
-            'divers.*.value' => 'nullable|numeric',
+            'divers.*.valuediv' => 'nullable|numeric',
             // Conditions
             'conditions' => 'nullable|array',
             'conditions.*.label' => 'nullable|string',
@@ -467,7 +471,7 @@ public function update(Request $request, $id)
         }
 
         foreach ($request->divers ?? [] as $diver) {
-            $totaleDevis += $diver['value'];
+            $totaleDevis += $diver['valuediv'];
         }
 
         // Update the main offer
@@ -482,7 +486,7 @@ public function update(Request $request, $id)
             'surface_prov' => $request->surface_prov,
             'construction_cost_per_m2' => $request->construction_cost_per_m2,
             'estimation_prov' => $request->Estimation_PROV,
-
+            'TVA' => $request->TVA,
             'base_calcule_etude' => $request->baseCalculeEtude,
             'honoraires_etude' => $request->Honoraires_etude,
             'taux_honoraires_etude' => $request->Taux_honoraires_etude,
@@ -495,14 +499,15 @@ public function update(Request $request, $id)
             'totale_prov_suivis' => $request->Totale_prov_suivis,
             'total_honoraire_suivis' => $request->Total_honoraire_suivis,
 
-            'total_frais_divers' => $request->Total_Frais_divers,
-            'rabais' => $request->Rabais,
-            'taux_rabais' => $request->Taux_Rabais,
-            'total_rabais' => $request->Total_Rabais,
+           'total_frais_divers' => $request->total_Frais_divers ?? 0,
+    'rabais' => $request->Rabais ?? false,
+    'taux_rabais' => $request->Taux_Rabais ?? 0,
+    'total_rabais' => $request->Total_Rabais ?? 0,
+    'totale_devis' => $totaleDevis,
+    'totaleDevisTTC' => $request->totaleDevisTTC ?? 0,
 
             'delai_devis' => $request->Delai_devis,
             'delai_prestation' => $request->Delai_Prestation,
-            'totale_devis' => $totaleDevis,
         ]);
 
         // Delete existing related data
@@ -573,7 +578,7 @@ public function update(Request $request, $id)
             OfferDiver::create([
                 'offer_id' => $offer->id,
                 'label' => $diver['label'] ?? null,
-                'value' => $diver['value'] ?? null,
+                'valuediv' => $diver['valuediv'] ?? null,
             ]);
         }
 
@@ -634,11 +639,17 @@ public function updatePdf($id, Request $request)
 
     try {
         $file = $request->file('pdf');
-        $filename = 'devis_' . time() . '.' . $file->getClientOriginalExtension();
-        $filepath = '/documents/Offers' . $filename;
+        $filename = 'devis_' . time() . '_' . $offer->id . '.pdf';
+        $directory = 'documents/Offers';
+        $filepath = $directory . '/' . $filename;
 
-        // Save file to public/documents
-        $file->move(public_path('documents/Offers'), $filename);
+        // Create directory if it doesn't exist
+        if (!file_exists(public_path($directory))) {
+            mkdir(public_path($directory), 0777, true);
+        }
+
+        // Save file to public/documents/Offers
+        $file->move(public_path($directory), $filename);
 
         // Update offer record
         $offer->filename = $filename;
@@ -662,6 +673,34 @@ public function updatePdf($id, Request $request)
         ], 500);
     }
 }
+public function downloadPdf($id)
+{
+    $offer = Offer::find($id);
 
+    if (!$offer) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Offer not found'
+        ], 404);
+    }
+
+    // Check if the file exists
+    $filePath = public_path($offer->filepath);
+    
+    if (!file_exists($filePath)) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'PDF file not found'
+        ], 404);
+    }
+
+    // Get the file name from the path if needed
+    $fileName = basename($offer->filepath);
+
+    // Return the file as a download response
+    return response()->download($filePath, $fileName, [
+        'Content-Type' => 'application/pdf',
+    ]);
+}
 
 }

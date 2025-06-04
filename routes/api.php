@@ -21,6 +21,7 @@ Route::get('/offers', [OfferController::class, 'index']);
 Route::delete('/offer/delete/{id}', [OfferController::class, 'destroy']);
 Route::put('/offer/offer-update/{id}', [OfferController::class, 'update']);
 Route::post('/offers/{id}/upload-pdf', [OfferController::class, 'updatePdf']);
+Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
 
 
 
