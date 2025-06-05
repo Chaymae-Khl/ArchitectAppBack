@@ -37,14 +37,14 @@ class OfferController extends Controller
             'TVA' => 'nullable|numeric',
             'totaleDevisTTC' => 'nullable|numeric',
             // Phase Étude
-            'baseCalculeEtude' => 'nullable|in:surface,estimation',
+            'baseCalculeEtude' => 'nullable',
             'Honoraires_etude' => 'nullable|numeric',
             'Taux_honoraires_etude' => 'nullable|numeric',
             'Totale_prov_etude' => 'nullable|numeric',
             'Total_honoraire_etude' => 'nullable|numeric',
 
             // Phase Suivi
-            'baseCalculeSuivi' => 'nullable|in:surface,estimation,NBRsortie',
+            'baseCalculeSuivi' => 'nullable',
             'Honoraires_suivis' => 'nullable|numeric',
             'Taux_honoraires_suivis' => 'nullable|numeric',
             'Totale_prov_suivis' => 'nullable|numeric',
@@ -371,14 +371,14 @@ public function update(Request $request, $id)
             'totaleDevisTTC' => 'nullable|numeric',
 
             // Phase Étude
-            'baseCalculeEtude' => 'nullable|in:surface,estimation',
+            'baseCalculeEtude' => 'nullable',
             'Honoraires_etude' => 'nullable|numeric',
             'Taux_honoraires_etude' => 'nullable|numeric',
             'Totale_prov_etude' => 'nullable|numeric',
             'Total_honoraire_etude' => 'nullable|numeric',
 
             // Phase Suivi
-            'baseCalculeSuivi' => 'nullable|in:surface,estimation,NBRsortie',
+            'baseCalculeSuivi' => 'nullable',
             'Honoraires_suivis' => 'nullable|numeric',
             'Taux_honoraires_suivis' => 'nullable|numeric',
             'Totale_prov_suivis' => 'nullable|numeric',
