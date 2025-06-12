@@ -50,6 +50,7 @@ return new class extends Migration {
             $table->integer('delai_prestation')->nullable(); // Delai_Prestation
             $table->string('filename')->nullable();
             $table->string('filepath')->nullable();
+            $table->string('offrelegalisee')->nullable();
             $table->bigInteger('totale_devis')->nullable();
             $table->bigInteger('TVA')->nullable();
             $table->bigInteger('totaleDevisTTC')->nullable();
@@ -60,8 +61,8 @@ return new class extends Migration {
             $table->id();
             $table->unsignedBigInteger('offer_id')->nullable();
             $table->string('label')->nullable();
-            $table->decimal('taux', 5, 2)->nullable();
-            $table->decimal('cout', 10, 2)->nullable();
+            $table->decimal('taux')->nullable();
+            $table->decimal('cout')->nullable();
             $table->timestamps();
 
             $table->foreign('offer_id')->references('id')->on('offers')->onDelete('cascade');
@@ -71,8 +72,9 @@ return new class extends Migration {
             $table->unsignedBigInteger('offer_id')->nullable();
             $table->string('label')->nullable()->nullable();
             $table->integer('sortie')->nullable()->nullable();
-            $table->decimal('cout', 10, 2)->nullable();
-            $table->decimal('total', 10, 2)->nullable();
+            $table->decimal('taux')->nullable();
+            $table->decimal('cout')->nullable();
+            $table->decimal('total')->nullable();
             $table->timestamps();
 
             $table->foreign('offer_id')->references('id')->on('offers')->onDelete('cascade');
@@ -82,7 +84,7 @@ return new class extends Migration {
             $table->id();
             $table->unsignedBigInteger('offer_id')->nullable();
             $table->string('label')->nullable();
-            $table->decimal('valuediv', 10, 2)->nullable();
+            $table->decimal('valuediv')->nullable();
             $table->timestamps();
 
             $table->foreign('offer_id')->references('id')->on('offers')->onDelete('cascade');

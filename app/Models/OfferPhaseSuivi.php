@@ -9,5 +9,5 @@ class OfferPhaseSuivi extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['offer_id', 'label', 'sortie', 'cout', 'total'];
+    protected $fillable = ['offer_id', 'label', 'sortie', 'taux', 'cout', 'total'];
 }

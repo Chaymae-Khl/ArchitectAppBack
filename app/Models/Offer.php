@@ -44,6 +44,7 @@ class Offer extends Model
         'delai_prestation',
         'filename',
         'filepath',
+        'offrelegalisee',
         'totale_devis'
     ];
 

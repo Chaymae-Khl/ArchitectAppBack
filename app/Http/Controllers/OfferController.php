@@ -101,7 +101,7 @@ class OfferController extends Controller
             'phase_suivis.*.taux' => 'nullable|numeric',
             'phase_suivis.*.cout' => 'nullable|numeric',
             'phase_suivis.*.sortie' => 'nullable|integer',
-
+            'phase_suivis.*.total' => 'nullable|numeric',
             // Divers
             'divers' => 'nullable|array',
             'divers.*.label' => 'nullable|string',
@@ -177,8 +177,9 @@ class OfferController extends Controller
 
                 'delai_devis' => $request->Delai_devis,
                 'delai_prestation' => $request->Delai_Prestation,
-                'filename' => 'devis_' . time() . '.pdf',
-                'filepath' => '/documents/devis_' . time() . '.pdf',
+                'filename' => $request->filename,
+                'offrelegalisee' => $request->offrelegalisee ,
+                'filepath' => $request->filepath,
                 'totale_devis' => $totaleDevis,
             ]);
 
@@ -236,6 +237,7 @@ class OfferController extends Controller
                     'offer_id' => $offer->id,
                     'label' => $phase['label'] ?? null,
                     'sortie' => $phase['sortie'] ?? null,
+                    'taux' => $phase['taux'] ?? null,
                     'cout' => $phase['cout'] ?? null,
                     'total' => $phase['total'] ?? null,
                 ]);
@@ -435,7 +437,7 @@ public function update(Request $request, $id)
             'phase_suivis.*.taux' => 'nullable|numeric',
             'phase_suivis.*.cout' => 'nullable|numeric',
             'phase_suivis.*.sortie' => 'nullable|integer',
-
+            'phase_suivis.*.total' => 'nullable|numeric',
             // Divers
             'divers' => 'nullable|array',
             'divers.*.label' => 'nullable|string',
@@ -569,6 +571,7 @@ public function update(Request $request, $id)
                 'offer_id' => $offer->id,
                 'label' => $phase['label'] ?? null,
                 'sortie' => $phase['sortie'] ?? null,
+                'taux' => $phase['taux'] ?? null,
                 'cout' => $phase['cout'] ?? null,
                 'total' => $phase['total'] ?? null,
             ]);
@@ -639,7 +642,9 @@ public function updatePdf($id, Request $request)
 
     try {
         $file = $request->file('pdf');
-        $filename = 'devis_' . time() . '_' . $offer->id . '.pdf';
+        $monthYear = date('m-Y');
+        $filename = 'DV-' . $monthYear . '-00'. $offer->id . '.pdf';
+
         $directory = 'documents/Offers';
         $filepath = $directory . '/' . $filename;
 
@@ -672,6 +677,91 @@ public function updatePdf($id, Request $request)
             'error' => $e->getMessage()
         ], 500);
     }
+}
+public function updateOfferFileLegalisee($id, Request $request)
+{
+    $offer = Offer::find($id);
+
+    if (!$offer) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Offer not found'
+        ], 404);
+    }
+
+    $validator = Validator::make($request->all(), [
+        'offrelegalisee' => 'required|file|mimes:pdf|max:5120', // 5MB max
+    ]);
+
+    if ($validator->fails()) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Validation failed',
+            'errors' => $validator->errors()
+        ], 422);
+    }
+
+    try {
+        $file = $request->file('offrelegalisee');
+        $monthYear = date('m-Y');
+        $filename = 'DV-LEGALISEE-' . $monthYear . '-00' . $offer->id . '.pdf';
+
+        $directory = 'documents/Offers/Legalisee';
+        $filepath = $directory . '/' . $filename;
+
+        // Create directory if it doesn't exist
+        if (!file_exists(public_path($directory))) {
+            mkdir(public_path($directory), 0777, true);
+        }
+
+        // Save file to public/documents/Offers/Legalisee
+        $file->move(public_path($directory), $filename);
+
+        // Update offer record
+        $offer->offrelegalisee = $filename;
+        $offer->save();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Legalized PDF uploaded successfully',
+            'data' => [
+                'offrelegalisee' => $filename,
+                'filepath' => $filepath,
+            ]
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to upload legalized PDF',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function downloadLegalizedPdf($id)
+{
+    $offer = Offer::find($id);
+
+    if (!$offer || !$offer->offrelegalisee) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Legalized PDF not found'
+        ], 404);
+    }
+
+    $filePath = public_path('documents/Offers/Legalisee/' . $offer->offrelegalisee);
+    
+    if (!file_exists($filePath)) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'PDF file not found'
+        ], 404);
+    }
+
+    return response()->download($filePath, $offer->offrelegalisee, [
+        'Content-Type' => 'application/pdf',
+        'Content-Disposition' => 'inline; filename="' . $offer->offrelegalisee . '"'
+    ]);
 }
 public function downloadPdf($id)
 {
