@@ -9,6 +9,8 @@ class Offer extends Model
 
     protected $fillable = [
         'prestation_type',
+        'ProjectCategory',
+        'ProjectSubCategory',
         'x',
         'y',
         'distance',
@@ -20,7 +22,7 @@ class Offer extends Model
         'estimation_prov',
         'TVA',
         'totaleDevisTTC',
-    
+        'FraisDiverDisplayInDevis',
         // Phase Étude
         'base_calcule_etude',
         'honoraires_etude',
@@ -88,5 +90,8 @@ class Offer extends Model
     {
         return $this->hasMany(FoncierSection::class);
     }
- 
+//  public function prestation()
+// {
+//     return $this->belongsTo(Prestation::class);
+// }
 }

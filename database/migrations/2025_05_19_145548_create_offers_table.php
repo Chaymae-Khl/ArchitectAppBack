@@ -13,6 +13,10 @@ return new class extends Migration {
         Schema::create('offers', function (Blueprint $table) {
             $table->id();
             $table->string('prestation_type')->nullable(); // PrestationType
+            $table->string('ProjectCategory')->nullable(); // ProjectCategory
+            $table->string('ProjectSubCategory')->nullable(); // ProjectSubCategory
+
+            // $table->unsignedBigInteger('prestation_id')->nullable()->after('id');
             $table->bigInteger('x')->nullable();       // X
             $table->bigInteger('y')->nullable();       // Y
             $table->decimal('distance', 10, 2)->nullable();
@@ -54,8 +58,13 @@ return new class extends Migration {
             $table->bigInteger('totale_devis')->nullable();
             $table->bigInteger('TVA')->nullable();
             $table->bigInteger('totaleDevisTTC')->nullable();
+            $table->boolean('FraisDiverDisplayInDevis')->nullable();
 
             $table->timestamps();
+        //     $table->foreign('prestation_id')
+        //   ->references('id')
+        //   ->on('prestations')
+        //   ->onDelete('set null');
         });
         Schema::create('offer_designations', function (Blueprint $table) {
             $table->id();

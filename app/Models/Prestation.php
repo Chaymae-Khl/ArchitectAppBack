@@ -20,10 +20,13 @@ class Prestation extends Model
 
     // Mass assignable attributes
     protected $fillable = [
-        'prestationname',
+        'prestationname' 
    
     ];
-
+ public function categories()
+    {
+        return $this->hasMany(CategoProjet::class);
+    }
     // Attributes hidden from arrays and JSON
     protected $hidden = [
        
@@ -39,4 +42,14 @@ class Prestation extends Model
     {
         
     }
+    public function categorieProjet()
+{
+    return $this->belongsTo(CategoProjet::class, 'catego_projet_id');
+}
+
+// public function offers()
+// {
+//     return $this->hasMany(Offer::class);
+// }
+
 }

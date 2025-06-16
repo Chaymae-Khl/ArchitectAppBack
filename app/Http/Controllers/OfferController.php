@@ -56,6 +56,7 @@ class OfferController extends Controller
             'Taux_Rabais' => 'nullable|numeric',
             'Total_Rabais' => 'nullable|numeric',
 
+
             'Delai_devis' => 'nullable|integer',
             'Delai_Prestation' => 'nullable|integer',
 
@@ -145,6 +146,8 @@ class OfferController extends Controller
             // Create the offer (without maitre d'ouvrage and foncier data)
             $offer = Offer::create([
                 'prestation_type' => $request->PrestationType,
+                'ProjectCategory' => $request->ProjectCategory,
+                'ProjectSubCategory' => $request->ProjectSubCategory,
                 'x' => $request->X,
                 'y' => $request->Y,
                 'distance' => $request->distance,
@@ -156,6 +159,7 @@ class OfferController extends Controller
                 'estimation_prov' => $request->Estimation_PROV,
                 'TVA' => $request->TVA,
                 'totaleDevisTTC' => $request->totaleDevisTTC,
+                'FraisDiverDisplayInDevis' => $request->FraisDiverDisplayInDevis,
                 // Phase Étude
                 'base_calcule_etude' => $request->baseCalculeEtude,
                 'honoraires_etude' => $request->Honoraires_etude,
@@ -360,6 +364,8 @@ public function update(Request $request, $id)
 {
     $validator = Validator::make($request->all(), [
         'PrestationType' => 'nullable|string',
+        'ProjectCategory' => 'nullable|string',
+        'ProjectSubCategory' => 'nullable|string',
             'X' => 'nullable|numeric',
             'Y' => 'nullable|numeric',
             'distance' => 'nullable|numeric',
@@ -371,6 +377,7 @@ public function update(Request $request, $id)
             'Estimation_PROV' => 'nullable|numeric',
             'TVA' => 'nullable|numeric',
             'totaleDevisTTC' => 'nullable|numeric',
+            'FraisDiverDisplayInDevis' => 'nullable|boolean',
 
             // Phase Étude
             'baseCalculeEtude' => 'nullable',

@@ -9,7 +9,7 @@ class PrestationRepository implements PrestationRepositoryInterface
 {
     public function all(): Collection
     {
-        return Prestation::all();
+        return Prestation::with(['categories', 'categories.sousCategories'])->get();
     }
 
 
