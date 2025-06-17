@@ -5,21 +5,349 @@ namespace App\Repositories;
 
 use App\Interfaces\OfferServiceInterface;
 use App\Models\Offer;
+use App\Models\MaitreOuvrageSection;
+use App\Models\FoncierSection;
+use App\Models\OfferDesignation;
+use App\Models\OfferDiver;
+use App\Models\OfferConditions;
+use App\Models\OfferPhaseSuivi;
+use Illuminate\Support\Facades\DB;
 
-class OfferRepository implements OfferServiceInterface 
+class OfferRepository implements OfferServiceInterface
 {
-     public function __construct(private Offer $model) {}
-     
-    public function createOffer(array $offerDetails) 
+    public function getAllOffers()
     {
-
-        return Offer::create($offerDetails);
+        return Offer::with([
+            'maitreOuvrageSections',
+            'foncierSections',
+            'designations',
+            'phaseSuivis',
+            'divers',
+            'conditions'
+        ])->orderBy('created_at', 'desc')->get();
     }
 
-     public function getAll(array $columns = ['*'])
+    public function getOfferById($id)
     {
-        return $this->model->select($columns)->get();
+        return Offer::with([
+            'maitreOuvrageSections',
+            'foncierSections',
+            'designations',
+            'phaseSuivis',
+            'divers',
+            'conditions'
+        ])->findOrFail($id);
+    }
 
-         
+    public function createOffer(array $data)
+    {
+        return DB::transaction(function () use ($data) {
+            // Calculate total devis
+            $totaleDevis = 0;
+
+            // Sum designations
+            foreach ($data['designations'] as $designation) {
+                $totaleDevis += $designation['cout'];
+            }
+
+            // Sum phase suivis
+            foreach ($data['phase_suivis'] as $phase) {
+                $totaleDevis += $phase['total'];
+            }
+
+            // Sum divers
+            foreach ($data['divers'] as $diver) {
+                $totaleDevis += $diver['valuediv'];
+            }
+
+            // Create the offer
+            $offer = Offer::create([
+                'prestation_type' => $data['PrestationType'],
+                'ProjectCategory' => $data['ProjectCategory'],
+                'ProjectSubCategory' => $data['ProjectSubCategory'],
+                'x' => $data['X'],
+                'y' => $data['Y'],
+                'distance' => $data['distance'],
+                'surface' => $data['Surface'],
+                'project_title_prov' => $data['Project_Title_prov'],
+                'description_projet' => $data['Description_projet'],
+                'surface_prov' => $data['surface_prov'],
+                'construction_cost_per_m2' => $data['construction_cost_per_m2'],
+                'estimation_prov' => $data['Estimation_PROV'],
+                'TVA' => $data['TVA'],
+                'totaleDevisTTC' => $data['totaleDevisTTC'],
+                'FraisDiverDisplayInDevis' => $data['FraisDiverDisplayInDevis'],
+                'base_calcule_etude' => $data['baseCalculeEtude'],
+                'honoraires_etude' => $data['Honoraires_etude'],
+                'taux_honoraires_etude' => $data['Taux_honoraires_etude'],
+                'totale_prov_etude' => $data['Totale_prov_etude'],
+                'total_honoraire_etude' => $data['Total_honoraire_etude'],
+                'base_calcule_suivi' => $data['baseCalculeSuivi'],
+                'honoraires_suivis' => $data['Honoraires_suivis'],
+                'taux_honoraires_suivis' => $data['Taux_honoraires_suivis'],
+                'totale_prov_suivis' => $data['Totale_prov_suivis'],
+                'total_honoraire_suivis' => $data['Total_honoraire_suivis'],
+                'total_frais_divers' => $data['total_Frais_divers'],
+                'rabais' => $data['Rabais'] ?? false,
+                'taux_rabais' => $data['Taux_Rabais'] ?? 0,
+                'total_rabais' => $data['Total_Rabais'] ?? 0,
+                'delai_devis' => $data['Delai_devis'],
+                'delai_prestation' => $data['Delai_Prestation'],
+                'filename' => $data['filename'] ?? null,
+                'offrelegalisee' => $data['offrelegalisee'] ?? null,
+                'filepath' => $data['filepath'] ?? null,
+                'totale_devis' => $totaleDevis,
+            ]);
+
+            // Create related data
+            $this->createRelatedData($offer, $data);
+
+            return $offer->load([
+                'maitreOuvrageSections',
+                'foncierSections',
+                'designations',
+                'phaseSuivis',
+                'divers',
+                'conditions'
+            ]);
+        });
+    }
+
+    public function updateOffer($id, array $data)
+    {
+        return DB::transaction(function () use ($id, $data) {
+            $offer = Offer::findOrFail($id);
+
+            // Recalculate totale devis
+            $totaleDevis = 0;
+
+            foreach ($data['designations'] ?? [] as $designation) {
+                $totaleDevis += $designation['cout'];
+            }
+
+            foreach ($data['phase_suivis'] ?? [] as $phase) {
+                $totaleDevis += $phase['total'];
+            }
+
+            foreach ($data['divers'] ?? [] as $diver) {
+                $totaleDevis += $diver['valuediv'];
+            }
+
+            // Update the main offer
+            $offer->update([
+                'prestation_type' => $data['PrestationType'],
+                'x' => $data['X'],
+                'y' => $data['Y'],
+                'distance' => $data['distance'],
+                'surface' => $data['Surface'],
+                'project_title_prov' => $data['Project_Title_prov'],
+                'description_projet' => $data['Description_projet'],
+                'surface_prov' => $data['surface_prov'],
+                'construction_cost_per_m2' => $data['construction_cost_per_m2'],
+                'estimation_prov' => $data['Estimation_PROV'],
+                'TVA' => $data['TVA'],
+                'base_calcule_etude' => $data['baseCalculeEtude'],
+                'honoraires_etude' => $data['Honoraires_etude'],
+                'taux_honoraires_etude' => $data['Taux_honoraires_etude'],
+                'totale_prov_etude' => $data['Totale_prov_etude'],
+                'total_honoraire_etude' => $data['Total_honoraire_etude'],
+                'base_calcule_suivi' => $data['baseCalculeSuivi'],
+                'honoraires_suivis' => $data['Honoraires_suivis'],
+                'taux_honoraires_suivis' => $data['Taux_honoraires_suivis'],
+                'totale_prov_suivis' => $data['Totale_prov_suivis'],
+                'total_honoraire_suivis' => $data['Total_honoraire_suivis'],
+                'total_frais_divers' => $data['total_Frais_divers'] ?? 0,
+                'rabais' => $data['Rabais'] ?? false,
+                'taux_rabais' => $data['Taux_Rabais'] ?? 0,
+                'total_rabais' => $data['Total_Rabais'] ?? 0,
+                'totale_devis' => $totaleDevis,
+                'totaleDevisTTC' => $data['totaleDevisTTC'] ?? 0,
+                'delai_devis' => $data['Delai_devis'],
+                'delai_prestation' => $data['Delai_Prestation'],
+            ]);
+
+            // Delete existing related data
+            $offer->maitreOuvrageSections()->delete();
+            $offer->foncierSections()->delete();
+            $offer->designations()->delete();
+            $offer->phaseSuivis()->delete();
+            $offer->divers()->delete();
+            $offer->conditions()->delete();
+
+            // Recreate related data
+            $this->createRelatedData($offer, $data);
+
+            return $offer->load([
+                'maitreOuvrageSections',
+                'foncierSections',
+                'designations',
+                'phaseSuivis',
+                'divers',
+                'conditions'
+            ]);
+        });
+    }
+
+    public function deleteOffer($id)
+    {
+        return DB::transaction(function () use ($id) {
+            $offer = Offer::with([
+                'maitreOuvrageSections',
+                'foncierSections',
+                'designations',
+                'phaseSuivis',
+                'divers',
+                'conditions'
+            ])->findOrFail($id);
+
+            // Delete related data
+            $offer->maitreOuvrageSections()->delete();
+            $offer->foncierSections()->delete();
+            $offer->designations()->delete();
+            $offer->phaseSuivis()->delete();
+            $offer->divers()->delete();
+            $offer->conditions()->delete();
+
+            // Delete the offer itself
+            $offer->delete();
+
+            return true;
+        });
+    }
+
+    public function updateOfferPdf($id, $file)
+    {
+        $offer = Offer::findOrFail($id);
+
+        $monthYear = date('m-Y');
+        $filename = 'DV-' . $monthYear . '-00' . $offer->id . '.pdf';
+        $directory = 'documents/Offers';
+        $filepath = $directory . '/' . $filename;
+
+        // Create directory if it doesn't exist
+        if (!file_exists(public_path($directory))) {
+            mkdir(public_path($directory), 0777, true);
+        }
+
+        // Save file
+        $file->move(public_path($directory), $filename);
+
+        // Update offer record
+        $offer->filename = $filename;
+        $offer->filepath = $filepath;
+        $offer->save();
+
+        return [
+            'filename' => $filename,
+            'filepath' => $filepath,
+        ];
+    }
+
+    public function updateLegalizedPdf($id, $file)
+    {
+        $offer = Offer::findOrFail($id);
+
+        $monthYear = date('m-Y');
+        $filename = 'DV-LEGALISEE-' . $monthYear . '-00' . $offer->id . '.pdf';
+        $directory = 'documents/Offers/Legalisee';
+        $filepath = $directory . '/' . $filename;
+
+        // Create directory if it doesn't exist
+        if (!file_exists(public_path($directory))) {
+            mkdir(public_path($directory), 0777, true);
+        }
+
+        // Save file
+        $file->move(public_path($directory), $filename);
+
+        // Update offer record
+        $offer->offrelegalisee = $filename;
+        $offer->save();
+
+        return [
+            'offrelegalisee' => $filename,
+            'filepath' => $filepath,
+        ];
+    }
+
+    private function createRelatedData($offer, $data)
+    {
+        // Create maitre d'ouvrage sections
+        foreach ($data['maitreOuvrageSections'] ?? [] as $section) {
+            MaitreOuvrageSection::create([
+                'offer_id' => $offer->id,
+                'statut_juridique' => $section['StatutJuridique'] ?? null,
+                'maitre_ouvrage' => $section['MaitreOuvrage'] ?? null,
+                'denomination' => $section['Denomination'] ?? null,
+                'nom' => $section['Nom'] ?? null,
+                'prenom' => $section['Prenom'] ?? null,
+                'cin' => $section['CIN'] ?? null,
+                'nationalite' => $section['nationalite'] ?? null,
+                'tel' => $section['Tel'] ?? null,
+                'addresse' => $section['Addresse'] ?? null,
+                'email' => $section['Email'] ?? null,
+                'rc' => $section['RC'] ?? null,
+                'ice' => $section['ICE'] ?? null,
+            ]);
+        }
+
+        // Create foncier sections
+        foreach ($data['foncierSections'] ?? [] as $section) {
+            FoncierSection::create([
+                'offer_id' => $offer->id,
+                'statut_fancier' => $section['StatutFancier'] ?? null,
+                'RegimeFancier' => $section['RegimeFancier'] ?? null,
+                'Num_ordre' => $section['Num_ordre'] ?? null,
+                'g_numero' => $section['G_Numero'] ?? null,
+                'indice' => $section['Indice'] ?? null,
+                'num_cahier' => $section['Num_cahier'] ?? null,
+                'num_journal' => $section['Num_Journal'] ?? null,
+                'ni_numero' => $section['NI_Numero'] ?? null,
+                'region' => $section['Region'] ?? null,
+                'perfecture_province' => $section['Perfecture_Province'] ?? null,
+                'commune' => $section['Commune'] ?? null,
+                'adresse' => $section['Adresse'] ?? null,
+            ]);
+        }
+
+        // Create designations
+        foreach ($data['designations'] ?? [] as $designation) {
+            OfferDesignation::create([
+                'offer_id' => $offer->id,
+                'label' => $designation['label'] ?? null,
+                'taux' => $designation['taux'] ?? null,
+                'cout' => $designation['cout'] ?? null,
+            ]);
+        }
+
+        // Create phase suivis
+        foreach ($data['phase_suivis'] ?? [] as $phase) {
+            OfferPhaseSuivi::create([
+                'offer_id' => $offer->id,
+                'label' => $phase['label'] ?? null,
+                'sortie' => $phase['sortie'] ?? null,
+                'taux' => $phase['taux'] ?? null,
+                'cout' => $phase['cout'] ?? null,
+                'total' => $phase['total'] ?? null,
+            ]);
+        }
+
+        // Create divers
+        foreach ($data['divers'] ?? [] as $diver) {
+            OfferDiver::create([
+                'offer_id' => $offer->id,
+                'label' => $diver['label'] ?? null,
+                'valuediv' => $diver['valuediv'] ?? null,
+            ]);
+        }
+
+        // Create conditions
+        foreach ($data['conditions'] ?? [] as $condition) {
+            OfferConditions::create([
+                'offer_id' => $offer->id,
+                'label' => $condition['label'] ?? null,
+                'Description' => $condition['Description'] ?? null,
+            ]);
+        }
     }
 }
