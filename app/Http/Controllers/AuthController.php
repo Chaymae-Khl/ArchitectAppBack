@@ -26,7 +26,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         try {
-            $loginData = $this->authService->login($request->only('email', 'password'));
+            $loginData = $this->authService->login($request->only('name', 'password'));
             
             $cookie = cookie('jwt', $loginData['token'], 60*24); // 1 day
             return response(['message' => $loginData['token']])->withCookie($cookie);
