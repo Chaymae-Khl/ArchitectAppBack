@@ -22,9 +22,9 @@ Route::delete('/offer/delete/{id}', [OfferController::class, 'destroy']);
 Route::put('/offer/offer-update/{id}', [OfferController::class, 'update']);
 Route::post('/offers/{id}/upload-pdf', [OfferController::class, 'updatePdf']);
 Route::post('/offers/{id}/upload-OffreLegalisee', [OfferController::class, 'updateOfferFileLegalisee']);
-
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
+Route::get('/offers/offer/{id}', [OfferController::class,'gettheOfferById']);
 
 
 

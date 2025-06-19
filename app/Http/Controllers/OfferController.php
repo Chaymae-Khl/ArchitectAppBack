@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Validator;
 
 class OfferController extends Controller
 {
- private $offerService;
+    private $offerService;
 
     public function __construct(OfferService $offerService)
     {
@@ -173,40 +173,40 @@ class OfferController extends Controller
     }
 
     public function downloadLegalizedPdf($id) // Remove JsonResponse return type
-{
-    try {
-        $offer = $this->offerService->getOfferById($id);
+    {
+        try {
+            $offer = $this->offerService->getOfferById($id);
 
-        if (!$offer->offrelegalisee) {
+            if (!$offer->offrelegalisee) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Legalized PDF not found'
+                ], 404);
+            }
+
+            $filePath = public_path('documents/Offers/Legalisee/' . $offer->offrelegalisee);
+
+            if (!file_exists($filePath)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'PDF file not found'
+                ], 404);
+            }
+
+            // Return file download response directly
+            return response()->download($filePath, $offer->offrelegalisee, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . $offer->offrelegalisee . '"'
+            ]);
+
+        } catch (\Exception $e) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Legalized PDF not found'
-            ], 404);
+                'message' => 'Failed to download PDF',
+                'error' => $e->getMessage()
+            ], 500);
         }
-
-        $filePath = public_path('documents/Offers/Legalisee/' . $offer->offrelegalisee);
-        
-        if (!file_exists($filePath)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'PDF file not found'
-            ], 404);
-        }
-
-        // Return file download response directly
-        return response()->download($filePath, $offer->offrelegalisee, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="' . $offer->offrelegalisee . '"'
-        ]);
-        
-    } catch (\Exception $e) {
-        return response()->json([
-            'status' => 'error',
-            'message' => 'Failed to download PDF',
-            'error' => $e->getMessage()
-        ], 500);
     }
-}
 
     public function downloadPdf($id): JsonResponse
     {
@@ -221,7 +221,7 @@ class OfferController extends Controller
             }
 
             $filePath = public_path($offer->filepath);
-            
+
             if (!file_exists($filePath)) {
                 return response()->json([
                     'status' => 'error',
@@ -242,5 +242,21 @@ class OfferController extends Controller
             ], 500);
         }
     }
+    public function gettheOfferById($id)
+    {
+        try {
+            $offer = $this->offerService->getOfferById($id);
+         return response()->json([
+                'status' => 'success',
+                'data' => $offer
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to retrieve offers',
+                'error' => $e->getMessage()
+            ], 500);
+        }
 
+    }
 }
