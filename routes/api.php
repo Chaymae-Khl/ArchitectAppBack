@@ -15,6 +15,8 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+
+// Route::middleware('auth:sanctum')->group(function () {});
 //offer routes
 Route::post('/offer-create', [OfferController::class, 'store']);
 Route::get('/offers', [OfferController::class, 'index']);
@@ -26,19 +28,12 @@ Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf'])
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/offer/{id}', [OfferController::class,'gettheOfferById']);
 
-
-
-
 //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);
 Route::get('/statutjuridiques', [StatutJuridiqueController::class, 'index']);
 
-
-
 //prestation routes
 Route::apiResource('prestations', PrestationController::class);
-
-
 
 // Distance count routes
 Route::post('/calculate-distance', [testController::class, 'calculateDistance']);

@@ -27,13 +27,37 @@ class AuthController extends Controller
     {
         try {
             $loginData = $this->authService->login($request->only('name', 'password'));
-            
-            $cookie = cookie('jwt', $loginData['token'], 60*24); // 1 day
-            return response(['message' => $loginData['token']])->withCookie($cookie);
-            
+
+            return response()->json([
+                'user' => $loginData['user'],
+                'message' => 'Login successful'
+            ])->withCookie(
+                cookie(
+                    'auth_token',
+                    $loginData['token'],
+                    config('sanctum.expiration', 1440), // 24 hours
+                    '/',
+                    config('session.domain'),
+                    true,  // Secure
+                    true,  // HttpOnly
+                    false,
+                    'Lax'  // SameSite
+                )
+            );
+
         } catch (\Exception $e) {
-            return response(['message' => $e->getMessage()], $e->getCode());
+            return response()->json([
+                'message' => $e->getMessage()
+            ], $e->getCode() ?: Response::HTTP_INTERNAL_SERVER_ERROR);
         }
+    }
+
+    public function logout(Request $request)
+    {
+        $this->authService->logout($request->user());
+
+        return response()->json(['message' => 'Logged out'])
+            ->withCookie(cookie()->forget('auth_token'));
     }
 
     public function User()
@@ -41,12 +65,6 @@ class AuthController extends Controller
         return response()->json($this->authService->user());
     }
    
-    public function logout()
-    {
-        $this->authService->logout();
-        $cookie = Cookie::forget('jwt');
-        return response(['message' => 'Success logout'])->withCookie($cookie);
-    }
 
     public function index()
     {

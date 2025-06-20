@@ -21,6 +21,6 @@ return [
     'max_age' => 0,
 
     // Whether or not to allow credentials (e.g. cookies)
-    'supports_credentials' => false,
+    'supports_credentials' => true,
 
 ];

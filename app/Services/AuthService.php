@@ -22,12 +22,12 @@ class AuthService implements AuthServiceInterface
     public function login(array $credentials): array
     {
         if (!Auth::attempt($credentials)) {
-            abort(Response::HTTP_UNAUTHORIZED, 'Invalid credentials!');
+            abort(Response::HTTP_UNAUTHORIZED, 'Invalid credentials');
         }
 
         $user = Auth::user();
-        $token = $user->createToken('token')->plainTextToken;
-        
+        $token = $user->createToken('auth_token')->plainTextToken;
+
         return [
             'user' => $user,
             'token' => $token
@@ -39,9 +39,9 @@ class AuthService implements AuthServiceInterface
         return Auth::user();
     }
 
-    public function logout(): void
+   public function logout(User $user): void
     {
-        Auth::user()->tokens()->delete();
+        $user->currentAccessToken()->delete();
     }
 
     public function getAllUsers()
