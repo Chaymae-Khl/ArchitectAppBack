@@ -9,7 +9,7 @@ return [
     'allowed_methods' => ['*'],
 
     // Allow requests from any origin (you can restrict this later)
-    'allowed_origins' => ['http://localhost:4200'],
+   'allowed_origins' => ['*'],
 
     // Allow all headers
     'allowed_headers' => ['*'],

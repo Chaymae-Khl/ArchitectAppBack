@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthService implements AuthServiceInterface
 {
-    public function register(array $data): User
+   public function register(array $data): User
     {
         return User::create([
             'name' => $data['name'],
@@ -22,11 +22,11 @@ class AuthService implements AuthServiceInterface
     public function login(array $credentials): array
     {
         if (!Auth::attempt($credentials)) {
-            abort(Response::HTTP_UNAUTHORIZED, 'Invalid credentials');
+            throw new \Exception('Invalid credentials', Response::HTTP_UNAUTHORIZED);
         }
 
         $user = Auth::user();
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $token = $user->createToken('auth_token', ['*'], now()->addMinutes(config('sanctum.expiration')))->plainTextToken;
 
         return [
             'user' => $user,
@@ -34,14 +34,14 @@ class AuthService implements AuthServiceInterface
         ];
     }
 
-    public function user(): User
+    public function user(): ?User
     {
         return Auth::user();
     }
 
-   public function logout(User $user): void
+    public function logout(User $user): void
     {
-        $user->currentAccessToken()->delete();
+        $user->tokens()->delete(); // Delete all tokens for the user
     }
 
     public function getAllUsers()

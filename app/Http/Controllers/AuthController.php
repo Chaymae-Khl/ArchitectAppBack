@@ -10,7 +10,7 @@ use App\Interfaces\AuthServiceInterface;
 
 class AuthController extends Controller
 {
-      private $authService;
+    private $authService;
 
     public function __construct(AuthServiceInterface $authService)
     {
@@ -19,52 +19,61 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        $user = $this->authService->register($request->only('name', 'email', 'password'));
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $user = $this->authService->register($validated);
         return response()->json($user, Response::HTTP_CREATED);
     }
 
-    public function login(Request $request)
-    {
-        try {
-            $loginData = $this->authService->login($request->only('name', 'password'));
+   public function login(Request $request)
+{
+    $request->validate([
+        'name' => 'required|string',
+        'password' => 'required|string',
+    ]);
 
-            return response()->json([
-                'user' => $loginData['user'],
-                'message' => 'Login successful'
-            ])->withCookie(
-                cookie(
-                    'auth_token',
-                    $loginData['token'],
-                    config('sanctum.expiration', 1440), // 24 hours
-                    '/',
-                    config('session.domain'),
-                    true,  // Secure
-                    true,  // HttpOnly
-                    false,
-                    'Lax'  // SameSite
-                )
-            );
+    try {
+        $loginData = $this->authService->login($request->only('name', 'password'));
 
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => $e->getMessage()
-            ], $e->getCode() ?: Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
+        return response()->json([
+            'user' => $loginData['user'],
+        'plain_text_token' => $loginData['token'], // Temporary debug
+        'message' => 'Login successful'
+        ])->withCookie(cookie(
+            'auth_token',
+            $loginData['token'],
+            config('sanctum.expiration', 1440), // Expiration in minutes
+            '/',
+            null, // domain - null works for localhost
+            false, // secure - false for localhost, true in production
+            true,  // httpOnly
+            false,
+            'Lax'  // sameSite
+        ));
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Invalid credentials'
+        ], Response::HTTP_UNAUTHORIZED);
     }
+}
 
     public function logout(Request $request)
     {
         $this->authService->logout($request->user());
 
-        return response()->json(['message' => 'Logged out'])
-            ->withCookie(cookie()->forget('auth_token'));
+        $cookie = Cookie::forget('auth_token');
+        return response()->json(['message' => 'Logged out'])->withCookie($cookie);
     }
 
-    public function User()
+    public function user(Request $request)
     {
         return response()->json($this->authService->user());
     }
-   
 
     public function index()
     {
