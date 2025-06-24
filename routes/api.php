@@ -13,8 +13,7 @@ use App\Http\Controllers\StatutJuridiqueController;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
-
-Route::middleware('auth:sanctum')->group(function () {});
+// Route::middleware('auth:sanctum')->group(function () {});
 //offer routes
 Route::post('/offer-create', [OfferController::class, 'store']);
 Route::get('/offers', [OfferController::class, 'index']);
