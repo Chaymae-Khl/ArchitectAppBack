@@ -90,6 +90,10 @@ class Offer extends Model
     {
         return $this->hasMany(FoncierSection::class);
     }
+    public function project()
+{
+    return $this->hasOne(Project::class);
+}
 //  public function prestation()
 // {
 //     return $this->belongsTo(Prestation::class);

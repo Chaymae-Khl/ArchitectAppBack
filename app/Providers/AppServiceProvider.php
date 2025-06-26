@@ -7,9 +7,12 @@ use App\Interfaces\AuthServiceInterface;
 use App\Services\AuthService;
 use App\Interfaces\OfferServiceInterface;
 use App\Interfaces\StatutJuridiqueRepositoryInterface;
+use App\Interfaces\ProjectServiceInterface;
 use App\Repositories\StatutJuridiqueRepository;
 use App\Repositories\OfferRepository;
 use App\Repositories\PrestationRepository;
+use App\Repositories\ProjectRepository;
+
 use App\Interfaces\PrestationRepositoryInterface;
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(OfferServiceInterface::class, OfferRepository::class);
          $this->app->bind(StatutJuridiqueRepositoryInterface::class,StatutJuridiqueRepository::class);
         $this->app->bind(PrestationRepositoryInterface::class, PrestationRepository::class);
+        $this->app->bind(ProjectServiceInterface::class, ProjectRepository::class);
 
         }
 
