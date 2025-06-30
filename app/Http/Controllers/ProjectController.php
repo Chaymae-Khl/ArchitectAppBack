@@ -16,6 +16,7 @@ class ProjectController extends Controller
     }
     public function store(Request $request)
     {
+    \Log::info('Request data:', $request->all());
      try {
             $project = $this->service->create($request->all());
 

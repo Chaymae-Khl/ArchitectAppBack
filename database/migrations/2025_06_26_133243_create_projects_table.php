@@ -17,8 +17,8 @@ return new class extends Migration
             $table->bigInteger('surface_batie')->nullable(); 
             $table->bigInteger('surface_plancher')->nullable();
             $table->bigInteger('estimation_Project')->nullable();
-            $table->bigInteger('cos')->nullable();
-            $table->bigInteger('cus')->nullable(); 
+            $table->decimal('cos')->nullable();
+            $table->decimal('cus')->nullable(); 
             $table->json('coordinates'); // stores x, y pairs like [{"x": 1, "y": 2}, {"x": 3, "y": 4}]
             $table->timestamps();
         });
