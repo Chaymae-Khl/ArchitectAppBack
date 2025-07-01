@@ -17,4 +17,13 @@ class ProjectService
     {
         return $this->repository->create($data);  
     }
+     public function getAllProjects()
+    {
+        return $this->repository->getAllProjects();
+    }
+
+      public function getProjectBasicInfo()
+    {
+        return $this->repository->ProjectInfoForMapInfo();
+    }
 }

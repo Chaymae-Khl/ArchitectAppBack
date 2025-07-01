@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 use App\Services\ProjectService;
+use Illuminate\Http\JsonResponse;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class ProjectController extends Controller
     }
     public function store(Request $request)
     {
-    \Log::info('Request data:', $request->all());
+    // \Log::info('Request data:', $request->all());
      try {
             $project = $this->service->create($request->all());
 
@@ -33,4 +34,30 @@ class ProjectController extends Controller
             ], 500);
         }
     }
+    public function index(): JsonResponse
+    {
+        try {
+            $projects = $this->service->getAllProjects();
+
+            return response()->json([
+                'status' => 'success',
+                'data' => $projects
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to retrieve offers',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+    public function ProjectMapInfo(): JsonResponse
+{
+    try {
+        $projects = $this->service->getProjectBasicInfo();
+        return response()->json(['data' => $projects]);
+    } catch (\Exception $e) {
+        return response()->json(['error' => $e->getMessage()], 500);
+    }
+}
 }
