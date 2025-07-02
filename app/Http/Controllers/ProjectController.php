@@ -60,4 +60,15 @@ class ProjectController extends Controller
         return response()->json(['error' => $e->getMessage()], 500);
     }
 }
+
+
+ public function ProjectById($id): JsonResponse
+{
+    try {
+        $project = $this->service->getoneProjectById($id);
+        return response()->json(['data' => $project]);
+    } catch (\Exception $e) {
+        return response()->json(['error' => $e->getMessage()], 500);
+    }
+}
 }

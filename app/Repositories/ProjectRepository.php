@@ -29,4 +29,12 @@ public function ProjectInfoForMapInfo()
 
     return ProjectInfoForMapResource::collection($projects); // Transform using DTO
 }
+
+public function getProjectById($id)
+{
+    return Project::with([
+        'offer.maitreOuvrageSections'
+    ])->find($id);
+}
+
 }

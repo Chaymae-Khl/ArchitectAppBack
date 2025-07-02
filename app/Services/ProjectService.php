@@ -26,4 +26,9 @@ class ProjectService
     {
         return $this->repository->ProjectInfoForMapInfo();
     }
+      public function getoneProjectById($id)
+    {
+        return $this->repository->getProjectById($id);
+    }
+    
 }
