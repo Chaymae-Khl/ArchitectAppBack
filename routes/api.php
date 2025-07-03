@@ -39,4 +39,4 @@ Route::get('/offers/offer/{id}', [OfferController::class,'gettheOfferById']);
 Route::post('/project-create', [ProjectController::class, 'store']);
 Route::get('/projects', [ProjectController::class, 'index']);
 Route::get('/projects/Map-info', [ProjectController::class, 'ProjectMapInfo']);
-Route::get('/projects/project/{id}', [ProjectController::class, 'ProjectById']);
+Route::get('/projects/project/{uuid}', [ProjectController::class, 'getByuuid']);

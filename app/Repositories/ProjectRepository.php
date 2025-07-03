@@ -30,11 +30,9 @@ public function ProjectInfoForMapInfo()
     return ProjectInfoForMapResource::collection($projects); // Transform using DTO
 }
 
-public function getProjectById($id)
+public function getProjectById($uuid)
 {
-    return Project::with([
-        'offer.maitreOuvrageSections'
-    ])->find($id);
+   return  $project = Project::where('uuid', $uuid)->with('offer.maitreOuvrageSections')->first();
 }
 
 }

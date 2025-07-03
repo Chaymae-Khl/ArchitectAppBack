@@ -62,10 +62,10 @@ class ProjectController extends Controller
 }
 
 
- public function ProjectById($id): JsonResponse
+ public function getByuuid($uuid): JsonResponse
 {
     try {
-        $project = $this->service->getoneProjectById($id);
+        $project = $this->service->getoneProjectById($uuid);
         return response()->json(['data' => $project]);
     } catch (\Exception $e) {
         return response()->json(['error' => $e->getMessage()], 500);

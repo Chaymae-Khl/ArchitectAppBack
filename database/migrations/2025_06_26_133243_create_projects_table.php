@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('projects', function (Blueprint $table) {
             $table->id();
+            $table->uuid('uuid')->unique();
             $table->foreignId('offer_id')->constrained()->onDelete('cascade');
             $table->bigInteger('surface_batie')->nullable(); 
             $table->bigInteger('surface_plancher')->nullable();

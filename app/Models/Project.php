@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Models;
+use Illuminate\Support\Str;
 
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,4 +25,15 @@ class Project extends Model
     {
         return $this->belongsTo(Offer::class);
     }
+
+
+    public static function boot()
+{
+    parent::boot();
+
+    static::creating(function ($project) {
+       $project->uuid = Str::uuid();
+
+    });
+}
 }
