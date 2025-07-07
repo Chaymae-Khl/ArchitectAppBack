@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Services\IntervenantService;
+use App\Models\IntervenantType;
+use App\Models\Intervenant;
+
+class IntervenantController extends Controller
+{
+    protected $service;
+
+    public function __construct(IntervenantService $service)
+    {
+        $this->service = $service;
+    }
+
+    public function index()
+    {
+        return response()->json($this->service->getAll()
+    );
+    }
+     
+
+    public function create(Request $request)
+      {
+       $validated = $request->validate([
+            'intervenantName' => 'required|string|max:255',
+            'intervenantType' => 'required|string|max:255',
+        ]);
+  try {
+        $intervenant = $this->service->create($request->all());
+          return response()->json([
+                'intervenant' => $intervenant
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to create intervenant',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function destroy($id)
+    {
+        return response()->json(['deleted' => $this->service->delete($id)]);
+    }
+}

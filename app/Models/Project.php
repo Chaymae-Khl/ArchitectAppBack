@@ -13,6 +13,10 @@ class Project extends Model
         'surface_batie',
         'surface_plancher',
         'estimation_Project',
+        'agent_Resp',
+        'agentBatiment',
+        'delai_estimatif_projet',
+        'delai_phase_etude',
         'cos',
         'cus',
     ];
@@ -25,7 +29,10 @@ class Project extends Model
     {
         return $this->belongsTo(Offer::class);
     }
-
+ public function intervenants()
+    {
+        return $this->belongsToMany(Intervenant::class, 'intervenant_project');
+    }
 
     public static function boot()
 {
@@ -36,4 +43,7 @@ class Project extends Model
 
     });
 }
+
+
+
 }

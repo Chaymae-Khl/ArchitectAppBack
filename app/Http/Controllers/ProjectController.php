@@ -15,25 +15,42 @@ class ProjectController extends Controller
     {
         $this->service = $service;
     }
-    public function store(Request $request)
-    {
-    // \Log::info('Request data:', $request->all());
-     try {
-            $project = $this->service->create($request->all());
+  public function store(Request $request)
+{
+    try {
+        $validated = $request->validate([
+            'offer_id' => 'nullable|exists:offers,id',
+            'coordinates' => 'nullable',
+            'surface_batie' => 'nullable',
+            'surface_plancher' => 'nullable',
+            'estimation_Project' => 'nullable',
+            'cos' => 'nullable',
+            'cus' => 'nullable',
+            'agent_Resp' => 'nullable|string',
+            'agentBatiment' => 'nullable|string',
+            'delai_estimatif_projet' => 'nullable',
+            'delai_phase_etude' => 'nullable',
 
-            return response()->json([
-                'status' => 'success',
-                'message' => 'project created successfully',
-                'data' => $project
-            ], 201);
-        } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Failed to create project',
-                'error' => $e->getMessage()
-            ], 500);
-        }
+            'intervenants' => 'sometimes|array',
+            'intervenants.*' => 'exists:_intervenants,id',
+
+        ]);
+
+        $project = $this->service->create($validated);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Project created successfully with intervenants',
+            'data' => $project
+        ], 201);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to create project',
+            'error' => $e->getMessage()
+        ], 500);
     }
+}
     public function index(): JsonResponse
     {
         try {

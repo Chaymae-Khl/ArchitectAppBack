@@ -21,6 +21,11 @@ return new class extends Migration
             $table->decimal('cos')->nullable();
             $table->decimal('cus')->nullable(); 
             $table->json('coordinates'); // stores x, y pairs like [{"x": 1, "y": 2}, {"x": 3, "y": 4}]
+             $table->string('agent_Resp')->nullable();
+             $table->string('agentBatiment')->nullable();
+             $table->string('delai_estimatif_projet')->nullable();
+             $table->string('delai_phase_etude')->nullable();
+
             $table->timestamps();
         });
     }

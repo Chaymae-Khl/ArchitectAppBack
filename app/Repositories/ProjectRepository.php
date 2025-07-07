@@ -11,13 +11,22 @@ use Illuminate\Support\Facades\DB;
 class ProjectRepository implements ProjectServiceInterface
 {
     
-  public function create(array $data): Project  
-    {
-        return Project::create($data);
-    }
+ public function create(array $data): Project
+{
+    return DB::transaction(function () use ($data) {
+        $project = Project::create($data);
+        
+        if (isset($data['intervenants']) && is_array($data['intervenants'])) {
+            $project->intervenants()->sync($data['intervenants']);
+        }
+        
+        return $project->load('intervenants'); // Return the project with intervenants
+    });
+}
+
     public function getAllProjects(){
         return Project::with([
-            'offer.maitreOuvrageSections'
+            'offer.maitreOuvrageSections','intervenants'
         ])->orderBy('created_at', 'desc')->get();
     }
 public function ProjectInfoForMapInfo()

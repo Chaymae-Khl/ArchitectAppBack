@@ -8,6 +8,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\StatutJuridiqueController;
+use App\Http\Controllers\IntervenantController;
 
 
 Route::post('/register', [AuthController::class, 'register']);
@@ -40,3 +41,9 @@ Route::post('/project-create', [ProjectController::class, 'store']);
 Route::get('/projects', [ProjectController::class, 'index']);
 Route::get('/projects/Map-info', [ProjectController::class, 'ProjectMapInfo']);
 Route::get('/projects/project/{uuid}', [ProjectController::class, 'getByuuid']);
+
+
+
+//Intervenant routes
+Route::post('/intervenent-create', [IntervenantController::class, 'create']);
+Route::get('/intervenants', [IntervenantController::class, 'index']);
