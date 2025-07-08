@@ -29,6 +29,7 @@ class StoreOfferRequest extends FormRequest
             'Prenom' => 'required|string',
             'CIN' => 'nullable|string',
             'Tel' => 'required|string',
+            'Watsp' => 'required|string',
             'Addresse' => 'required|string',
             'Email' => 'nullable|email',
             'Denomination' => 'nullable|string',

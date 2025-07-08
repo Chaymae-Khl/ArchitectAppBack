@@ -15,6 +15,7 @@ class Project extends Model
         'estimation_Project',
         'agent_Resp',
         'agentBatiment',
+        'agentChentiers',
         'delai_estimatif_projet',
         'delai_phase_etude',
         'cos',

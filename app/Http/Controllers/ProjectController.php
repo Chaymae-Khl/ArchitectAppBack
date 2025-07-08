@@ -28,9 +28,9 @@ class ProjectController extends Controller
             'cus' => 'nullable',
             'agent_Resp' => 'nullable|string',
             'agentBatiment' => 'nullable|string',
+            'agentChentiers' => 'nullable|string',
             'delai_estimatif_projet' => 'nullable',
             'delai_phase_etude' => 'nullable',
-
             'intervenants' => 'sometimes|array',
             'intervenants.*' => 'exists:_intervenants,id',
 

@@ -23,7 +23,8 @@ class OfferRepository implements OfferServiceInterface
             'designations',
             'phaseSuivis',
             'divers',
-            'conditions'
+            'conditions',
+            'project'
         ])->orderBy('created_at', 'desc')->get();
     }
 
@@ -284,6 +285,7 @@ class OfferRepository implements OfferServiceInterface
                 'cin' => $section['CIN'] ?? null,
                 'nationalite' => $section['nationalite'] ?? null,
                 'tel' => $section['Tel'] ?? null,
+                'Watsp' => $section['Watsp'] ?? null,
                 'addresse' => $section['Addresse'] ?? null,
                 'email' => $section['Email'] ?? null,
                 'rc' => $section['RC'] ?? null,

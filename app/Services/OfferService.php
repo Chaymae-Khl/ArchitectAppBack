@@ -59,6 +59,7 @@ class OfferService
             'maitreOuvrageSections.*.CIN' => 'nullable|string',
             'maitreOuvrageSections.*.nationalite' => 'nullable|string',
             'maitreOuvrageSections.*.Tel' => 'nullable|string',
+            'maitreOuvrageSections.*.Watsp' => 'nullable|string',
             'maitreOuvrageSections.*.Addresse' => 'nullable|string',
             'maitreOuvrageSections.*.Email' => 'nullable|email',
             'maitreOuvrageSections.*.RC' => 'nullable|string',

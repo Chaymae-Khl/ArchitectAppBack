@@ -19,6 +19,7 @@ class MaitreOuvrageSection extends Model
         'cin',
         'nationalite',
         'tel',
+        'Watsp',
         'addresse',
         'email',
         'rc',

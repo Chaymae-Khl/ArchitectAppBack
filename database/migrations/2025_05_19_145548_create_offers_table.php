@@ -17,36 +17,36 @@ return new class extends Migration {
             $table->string('ProjectSubCategory')->nullable(); // ProjectSubCategory
 
             // $table->unsignedBigInteger('prestation_id')->nullable()->after('id');
-            $table->bigInteger('x')->nullable();       // X
-            $table->bigInteger('y')->nullable();       // Y
-            $table->decimal('distance', 10, 2)->nullable();
-            $table->bigInteger('surface')->nullable(); // Surface
+            $table->decimal('x')->nullable();       // X
+            $table->decimal('y')->nullable();       // Y
+            $table->decimal('distance', 20, 2)->nullable();
+            $table->decimal('surface',20,2)->nullable(); // Surface
             $table->string('project_title_prov')->nullable(); // Project_Title_prov
             $table->string('description_projet')->nullable();
 
-            $table->decimal('surface_prov', 10, 2)->nullable();
-            $table->bigInteger('construction_cost_per_m2')->nullable(); // new field
-            $table->bigInteger('estimation_prov')->nullable(); // Estimation_PROV
+            $table->decimal('surface_prov', 20, 2)->nullable();
+            $table->decimal('construction_cost_per_m2',20,2)->nullable(); // new field
+            $table->decimal('estimation_prov',20,2)->nullable(); // Estimation_PROV
 
             // Phase Étude
             $table->string('base_calcule_etude')->nullable(); // baseCalculeEtude
-            $table->decimal('honoraires_etude', 10, 2)->nullable(); // Honoraires_etude
-            $table->decimal('taux_honoraires_etude', 5, 2)->nullable(); // Taux_honoraires_etude
-            $table->bigInteger('totale_prov_etude')->nullable(); // Totale_prov_etude
-            $table->bigInteger('total_honoraire_etude')->nullable(); // Total_honoraire_etude
+            $table->decimal('honoraires_etude', 20, 2)->nullable(); // Honoraires_etude
+            $table->decimal('taux_honoraires_etude', 20, 2)->nullable(); // Taux_honoraires_etude
+            $table->decimal('totale_prov_etude', 20, 2)->nullable(); // Totale_prov_etude
+            $table->decimal('total_honoraire_etude', 20, 2)->nullable(); // Total_honoraire_etude
 
             // Phase Suivi
             $table->string('base_calcule_suivi')->nullable(); // baseCalculeSuivi
-            $table->decimal('honoraires_suivis', 10, 2)->nullable(); // Honoraires_suivis
-            $table->decimal('taux_honoraires_suivis', 5, 2)->nullable(); // Taux_honoraires_suivis
-            $table->bigInteger('totale_prov_suivis')->nullable(); // Totale_prov_suivis
-            $table->bigInteger('total_honoraire_suivis')->nullable(); // Total_honoraire_suivis
+            $table->decimal('honoraires_suivis', 20, 2)->nullable(); // Honoraires_suivis
+            $table->decimal('taux_honoraires_suivis', 20, 2)->nullable(); // Taux_honoraires_suivis
+            $table->decimal('totale_prov_suivis', 20, 2)->nullable(); // Totale_prov_suivis
+            $table->decimal('total_honoraire_suivis', 20, 2)->nullable(); // Total_honoraire_suivis
 
             // Frais divers
-            $table->bigInteger('total_frais_divers')->nullable(); // Total_Frais_divers
+            $table->decimal('total_frais_divers', 20, 2)->nullable(); // Total_Frais_divers
             $table->boolean('rabais')->nullable(); // Rabais    
             $table->decimal('taux_rabais', 5, 2)->nullable(); // Taux_Rabais
-            $table->bigInteger('total_rabais')->nullable(); // Taux_Rabais
+            $table->decimal('total_rabais', 20, 2)->nullable(); // Taux_Rabais
            
 
 
@@ -55,9 +55,9 @@ return new class extends Migration {
             $table->string('filename')->nullable();
             $table->string('filepath')->nullable();
             $table->string('offrelegalisee')->nullable();
-            $table->bigInteger('totale_devis')->nullable();
+            $table->decimal('totale_devis', 20, 3)->nullable();
             $table->bigInteger('TVA')->nullable();
-            $table->bigInteger('totaleDevisTTC')->nullable();
+            $table->decimal('totaleDevisTTC', 20, 3)->nullable();
             $table->boolean('FraisDiverDisplayInDevis')->nullable();
 
             $table->timestamps();

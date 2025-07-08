@@ -41,7 +41,7 @@ public function ProjectInfoForMapInfo()
 
 public function getProjectById($uuid)
 {
-   return  $project = Project::where('uuid', $uuid)->with('offer.maitreOuvrageSections')->first();
+   return  $project = Project::where('uuid', $uuid)->with('offer.maitreOuvrageSections','intervenants')->first();
 }
 
 }

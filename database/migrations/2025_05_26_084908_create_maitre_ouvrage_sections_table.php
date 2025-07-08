@@ -22,6 +22,7 @@ return new class extends Migration
     $table->string('cin')->nullable();
     $table->string('nationalite')->nullable();
     $table->string('tel')->nullable();
+    $table->string('Watsp')->nullable();
     $table->string('addresse')->nullable();
     $table->string('email')->nullable();
     $table->string('rc')->nullable();

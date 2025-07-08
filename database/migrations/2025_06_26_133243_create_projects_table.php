@@ -15,14 +15,15 @@ return new class extends Migration
             $table->id();
             $table->uuid('uuid')->unique();
             $table->foreignId('offer_id')->constrained()->onDelete('cascade');
-            $table->bigInteger('surface_batie')->nullable(); 
-            $table->bigInteger('surface_plancher')->nullable();
-            $table->bigInteger('estimation_Project')->nullable();
+            $table->decimal('surface_batie', 20, 3)->nullable(); 
+            $table->decimal('surface_plancher', 20, 3)->nullable();
+            $table->decimal('estimation_Project', 20, 3)->nullable();
             $table->decimal('cos')->nullable();
             $table->decimal('cus')->nullable(); 
             $table->json('coordinates'); // stores x, y pairs like [{"x": 1, "y": 2}, {"x": 3, "y": 4}]
              $table->string('agent_Resp')->nullable();
              $table->string('agentBatiment')->nullable();
+             $table->string('agentChentiers')->nullable();
              $table->string('delai_estimatif_projet')->nullable();
              $table->string('delai_phase_etude')->nullable();
 
