@@ -41,9 +41,12 @@ Route::post('/project-create', [ProjectController::class, 'store']);
 Route::get('/projects', [ProjectController::class, 'index']);
 Route::get('/projects/Map-info', [ProjectController::class, 'ProjectMapInfo']);
 Route::get('/projects/project/{uuid}', [ProjectController::class, 'getByuuid']);
+Route::put('/projects/project-update/{id}', [ProjectController::class, 'update']);
+Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destroy']);
 
 
 
 //Intervenant routes
 Route::post('/intervenent-create', [IntervenantController::class, 'create']);
 Route::get('/intervenants', [IntervenantController::class, 'index']);
+

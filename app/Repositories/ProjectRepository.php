@@ -43,5 +43,24 @@ public function getProjectById($uuid)
 {
    return  $project = Project::where('uuid', $uuid)->with('offer.maitreOuvrageSections','intervenants')->first();
 }
+public function updateProject($id, array $data)
+{
+    $project = Project::where('id', $id)->firstOrFail();
+    $project->update($data);
 
+    if (isset($data['intervenants']) && is_array($data['intervenants'])) {
+        $project->intervenants()->sync($data['intervenants']);
+    }
+
+    return $project->load('intervenants'); // Return the updated project with intervenants
+
+}
+public function deleteProject($id)
+{
+    $project = Project::where('id', $id)->firstOrFail();
+    $project->intervenants()->detach(); // Detach all intervenants
+    $project->delete();
+
+    return response()->json(['message' => 'Project deleted successfully'], 200);
+}
 }

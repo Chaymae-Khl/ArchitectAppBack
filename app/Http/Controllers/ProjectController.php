@@ -88,4 +88,50 @@ class ProjectController extends Controller
         return response()->json(['error' => $e->getMessage()], 500);
     }
 }
+public function update(Request $request, $uuid): JsonResponse
+{
+    try {
+        $validated = $request->validate([
+            'offer_id' => 'nullable|exists:offers,id',
+            'coordinates' => 'nullable',
+            'surface_batie' => 'nullable',
+            'surface_plancher' => 'nullable',
+            'estimation_Project' => 'nullable',
+            'cos' => 'nullable',
+            'cus' => 'nullable',
+            'agent_Resp' => 'nullable|string',
+            'agentBatiment' => 'nullable|string',
+            'agentChentiers' => 'nullable|string',
+            'delai_estimatif_projet' => 'nullable',
+            'delai_phase_etude' => 'nullable',
+            'intervenants' => 'sometimes|array',
+            'intervenants.*' => 'exists:_intervenants,id',
+
+        ]);
+
+        $project = $this->service->updateProject($uuid, $validated);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Project updated successfully with intervenants',
+            'data' => $project
+        ], 200);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to update project',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+
+}
+public function destroy($uuid): JsonResponse
+{
+    try {
+        $this->service->deleteProject($uuid);
+        return response()->json(['message' => 'Project deleted successfully'], 200);
+    } catch (\Exception $e) {
+        return response()->json(['error' => $e->getMessage()], 500);
+    }
+}
 }

@@ -8,5 +8,6 @@ interface ProjectServiceInterface
     public function getAllProjects();
     public function ProjectInfoForMapInfo();
     public function getProjectById($id);
-
+    public function updateProject($id, array $data);
+    public function deleteProject($id);
 }
