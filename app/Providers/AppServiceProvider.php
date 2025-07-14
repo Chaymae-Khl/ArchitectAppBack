@@ -9,11 +9,14 @@ use App\Interfaces\OfferServiceInterface;
 use App\Interfaces\StatutJuridiqueRepositoryInterface;
 use App\Interfaces\ProjectServiceInterface;
 use App\Interfaces\IntervenantInterface;
+use App\Interfaces\OfficeInterface;
+
 use App\Repositories\StatutJuridiqueRepository;
 use App\Repositories\OfferRepository;
 use App\Repositories\PrestationRepository;
 use App\Repositories\ProjectRepository;
 use App\Repositories\IntervenantRepository;
+use App\Repositories\OfficeRepository;
 
 
 use App\Interfaces\PrestationRepositoryInterface;
@@ -30,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PrestationRepositoryInterface::class, PrestationRepository::class);
         $this->app->bind(ProjectServiceInterface::class, ProjectRepository::class);
         $this->app->bind(IntervenantInterface::class, IntervenantRepository::class);
-
+        $this->app->bind(OfficeInterface::class, OfficeRepository::class);
         }
 
     /**

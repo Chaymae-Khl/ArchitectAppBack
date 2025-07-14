@@ -2,18 +2,22 @@
 
 namespace App\Http\Controllers;
 use App\Services\ProjectService;
+use App\Services\OfficeService;
 use Illuminate\Http\JsonResponse;
-
+use PhpOffice\PhpWord\TemplateProcessor;
+use Illuminate\Support\Facades\File;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
 class ProjectController extends Controller
 {
     protected $service;
+    protected $OfficeService;
 
-    public function __construct(ProjectService $service)
+    public function __construct(ProjectService $service, OfficeService $OfficeService)
     {
         $this->service = $service;
+        $this->OfficeService = $OfficeService;
     }
   public function store(Request $request)
 {
@@ -134,4 +138,74 @@ public function destroy($uuid): JsonResponse
         return response()->json(['error' => $e->getMessage()], 500);
     }
 }
+
+
+public function generateContract(Request $request, $projectId)
+{
+    try {
+        // 1. Get project details
+        $projectService = app(\App\Services\ProjectService::class);
+        $project = $projectService->getoneProjectById($projectId);
+        
+        if (!$project) {
+            return response()->json(['error' => 'Project not found'], 404);
+        }
+        
+        // 2. Get office details
+        $office = $this->OfficeService->getFirstOffice();
+        if (!$office) {
+            return response()->json(['error' => 'Office details not found'], 404);
+        }
+        
+        // 3. Load the contract template
+        $templatePath = $office['ContractArchitecte'] ?? null;
+        if (!file_exists($templatePath)) {
+            return response()->json(['error' => 'Contract template not found'], 404);
+        }
+        
+        // 4. Prepare data with proper null checks
+        $offer = $project['offer'] ?? null;
+        $maitreOuvrage = $offer['maitre_ouvrage_sections'][0] ?? null;
+        
+        $clientName = 'N/A';
+        if ($maitreOuvrage) {
+            $clientName = $maitreOuvrage['denomination'] ?? 
+                         (($maitreOuvrage['nom'] ?? '') . ' ' . ($maitreOuvrage['prenom'] ?? ''));
+        }
+        
+        $data = [
+            'project_title' => $offer['delai_estimatif_projet'] ?? 'N/A',
+            'project_id' => $project['id']        
+        ];
+        
+        // 5. Create a new TemplateProcessor instance
+        $templateProcessor = new TemplateProcessor($templatePath);
+        $templateProcessor->setValues($data);
+        
+        // 6. Save the generated contract
+        $outputDirectory = public_path('documents/projects/' . $projectId . '/contracts');
+        if (!File::exists($outputDirectory)) {
+            File::makeDirectory($outputDirectory, 0755, true, true);
+        }
+        
+        $outputFilename = 'architect_contract_' . $projectId . '_' . time() . '.docx';
+        $outputPath = $outputDirectory . '/' . $outputFilename;
+        $templateProcessor->saveAs($outputPath);
+        
+        // 7. Return the URL to the generated contract
+        $publicPath = 'documents/projects/' . $projectId . '/contracts/' . $outputFilename;
+        
+        return response()->json([
+            'contractUrl' => asset($publicPath),
+            'message' => 'Contract generated successfully'
+        ]);
+        
+    } catch (\Exception $e) {
+        return response()->json([
+            'error' => $e->getMessage(),
+            'trace' => $e->getTrace() // Only for development
+        ], 500);
+    }
+}
+
 }

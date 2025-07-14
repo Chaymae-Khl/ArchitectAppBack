@@ -1,0 +1,15 @@
+<?php
+
+namespace App\Interfaces;
+
+use App\Models\Office;
+use Illuminate\Support\Collection;
+
+interface OfficeInterface
+{
+    public function all(): Collection;
+    public function create(array $data): Office;
+    public function delete(int $id): bool;
+
+    public function getFirstOffice(): ?Office;
+}

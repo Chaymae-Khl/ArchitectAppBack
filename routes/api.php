@@ -9,7 +9,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\StatutJuridiqueController;
 use App\Http\Controllers\IntervenantController;
-
+use App\Http\Controllers\OfficeController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -43,6 +43,7 @@ Route::get('/projects/Map-info', [ProjectController::class, 'ProjectMapInfo']);
 Route::get('/projects/project/{uuid}', [ProjectController::class, 'getByuuid']);
 Route::put('/projects/project-update/{id}', [ProjectController::class, 'update']);
 Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destroy']);
+Route::post('/projects/project/{id}/contract', [ProjectController::class, 'generateContract']);
 
 
 
@@ -50,3 +51,9 @@ Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destr
 Route::post('/intervenent-create', [IntervenantController::class, 'create']);
 Route::get('/intervenants', [IntervenantController::class, 'index']);
 
+
+//Office management routes
+Route::post('/office-create', [OfficeController::class, 'store']);
+Route::get('/offices', [OfficeController::class, 'index']);
+Route::delete('/office/delete/{id}', [OfficeController::class, 'destroy']);
+Route::get('/offices/contract', [OfficeController::class, 'getContract']);
