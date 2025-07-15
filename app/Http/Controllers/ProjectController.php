@@ -8,6 +8,8 @@ use PhpOffice\PhpWord\TemplateProcessor;
 use Illuminate\Support\Facades\File;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+
 
 class ProjectController extends Controller
 {
@@ -144,8 +146,7 @@ public function generateContract(Request $request, $projectId)
 {
     try {
         // 1. Get project details
-        $projectService = app(\App\Services\ProjectService::class);
-        $project = $projectService->getoneProjectById($projectId);
+        $project = $this->service->getoneProjectById($projectId);
         
         if (!$project) {
             return response()->json(['error' => 'Project not found'], 404);
@@ -165,17 +166,42 @@ public function generateContract(Request $request, $projectId)
         
         // 4. Prepare data with proper null checks
         $offer = $project['offer'] ?? null;
-        $maitreOuvrage = $offer['maitre_ouvrage_sections'][0] ?? null;
+        $maitreOuvrageList = $offer['maitreOuvrageSections'] ?? [];
         
-        $clientName = 'N/A';
-        if ($maitreOuvrage) {
-            $clientName = $maitreOuvrage['denomination'] ?? 
-                         (($maitreOuvrage['nom'] ?? '') . ' ' . ($maitreOuvrage['prenom'] ?? ''));
+        // Prepare formatted info for each maître d’ouvrage
+        $maitreOuvrageBlocks = [];
+        foreach ($maitreOuvrageList as $maitreOuvrage) {
+            $nom = $maitreOuvrage['nom'] ?? '';
+            $prenom = $maitreOuvrage['prenom'] ?? '';
+            $denomination = $maitreOuvrage['denomination'] ?? null;
+            $cin = $maitreOuvrage['cin'] ?? '...……………………';
+            $address = $maitreOuvrage['addresse'] ?? '………………………………………………………………………………………………….………….……………………………...';
+
+            if ($denomination) {
+            // If denomination exists, show: [denomination] représentée par M. [nom] [prenom]
+            $fullName = "{$denomination} représentée par M. {$nom} {$prenom}";
+            } else {
+            // Otherwise, just show: M. [nom] [prenom]
+            $fullName = "M. {$nom} {$prenom}";
+            }
+
+            $block = "{$fullName} agissant en qualité de : Propriétaire et maitre d’ouvrage du projet cité ci-dessous.\n"
+            . "C.I.N n° : {$cin} \n"
+            . "Adresse : {$address}";
+            $maitreOuvrageBlocks[] = $block;
         }
-        
+        // Join blocks with double line breaks for separation
+        $maitreOuvrageDetails = implode("\n\n", $maitreOuvrageBlocks);
+
         $data = [
-            'project_title' => $offer['delai_estimatif_projet'] ?? 'N/A',
-            'project_id' => $project['id']        
+            'project_id' => $project['id'] ?? 'N/A',
+            'project_title_prov' => $offer['project_title_prov'] ?? 'N/A',
+            'cus' => $project['cus'] ?? 'N/A',
+            'cos' => $project['cos'] ?? 'N/A',
+            'ArchitecteName' => $office['ArchitecteName'] ?? 'N/A',
+            'Address' => $office['Address'] ?? 'N/A',
+            // All maîtres d’ouvrage as a single formatted block
+            'maitre_ouvrage_details' => $maitreOuvrageDetails ?: 'N/A',
         ];
         
         // 5. Create a new TemplateProcessor instance
