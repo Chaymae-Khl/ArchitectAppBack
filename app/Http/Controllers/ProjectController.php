@@ -242,23 +242,20 @@ private function addPhaseSuivisTable($templateProcessor, $phaseSuivis) {
 
     $hasVisitData = !empty(array_filter($phaseSuivisData, fn($item) => isset($item['sortie'])));
     $hasPercentageData = !empty(array_filter($phaseSuivisData, fn($item) => isset($item['taux'])));
-
-    if ($hasVisitData) {
-        $this->processVisitBasedPhaseSuivi($templateProcessor, $phaseSuivisData);
-        // Only visit table should be visible
-        $templateProcessor->setValue('visitVisibility', true);
-        $templateProcessor->setValue('tauxVisibility', false);
-    } elseif ($hasPercentageData) {
-        $this->processPercentageBasedPhaseSuivi($templateProcessor, $phaseSuivisData);
-        // Only percentage table should be visible
-        $templateProcessor->setValue('visitVisibility', false);
-        $templateProcessor->setValue('tauxVisibility', true);
-    } else {
-        $this->clearPhaseSuiviTables($templateProcessor);
-        // Hide both tables if no valid data
-        $templateProcessor->setValue('visitVisibility', false);
-        $templateProcessor->setValue('tauxVisibility', false);
-    }
+    Log::info('Phase Suivis Data: ', ['hasVisitData' => $hasVisitData, 'hasPercentageData' => $hasPercentageData]);
+  
+if ($hasVisitData) {
+    $this->processVisitBasedPhaseSuivi($templateProcessor, $phaseSuivisData);
+    $templateProcessor->cloneBlock('visitVisibility', 1, true);
+    $templateProcessor->cloneBlock('tauxVisibility', 0, true);
+} elseif ($hasPercentageData) {
+    $this->processPercentageBasedPhaseSuivi($templateProcessor, $phaseSuivisData);
+    $templateProcessor->cloneBlock('tauxVisibility', 1, true);
+    $templateProcessor->cloneBlock('visitVisibility', 0, true);
+} else {
+    $templateProcessor->cloneBlock('visitVisibility', 0, true);
+    $templateProcessor->cloneBlock('tauxVisibility', 0, true);
+}
 }
 
 private function processVisitBasedPhaseSuivi($templateProcessor, $data)
