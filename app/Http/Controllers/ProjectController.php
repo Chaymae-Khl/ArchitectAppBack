@@ -217,7 +217,20 @@ public function generateContract(Request $request, $projectId)
         $outputFilename = 'architect_contract_' . $projectId . '_' . time() . '.docx';
         $outputPath = $outputDirectory . '/' . $outputFilename;
         $templateProcessor->saveAs($outputPath);
-        
+        if ($request->input('preview_only')) {
+            // Return the Word document for frontend preview
+            $fileContent = file_get_contents($outputPath);
+            $base64Content = base64_encode($fileContent);
+            
+            // Clean up
+            unlink($outputPath);
+            
+            return response()->json([
+                'preview' => $base64Content,
+                'message' => 'Contract generated for preview',
+                'fileType' => 'docx'
+            ]);
+        }
         return response()->json([
             'contractUrl' => asset('documents/projects/' . $projectId . '/contracts/' . $outputFilename),
             'message' => 'Contract generated successfully'

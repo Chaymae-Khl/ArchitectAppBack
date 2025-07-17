@@ -43,7 +43,7 @@ Route::get('/projects/Map-info', [ProjectController::class, 'ProjectMapInfo']);
 Route::get('/projects/project/{uuid}', [ProjectController::class, 'getByuuid']);
 Route::put('/projects/project-update/{id}', [ProjectController::class, 'update']);
 Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destroy']);
-Route::post('/projects/project/{id}/contract', [ProjectController::class, 'generateContract']);
+Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generateContract']);
 
 
 
