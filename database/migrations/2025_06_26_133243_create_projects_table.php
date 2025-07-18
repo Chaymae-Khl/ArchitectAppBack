@@ -26,7 +26,12 @@ return new class extends Migration
              $table->string('agentChentiers')->nullable();
              $table->string('delai_estimatif_projet')->nullable();
              $table->string('delai_phase_etude')->nullable();
-
+            $table->decimal('Hauteur_Constru', 20, 3)->nullable();
+            $table->decimal('surface_Utile', 20, 3)->nullable();
+            $table->decimal('prix_Surface_Utile', 20, 3)->nullable();
+            $table->decimal('Totale_Prix_Utile', 20, 3)->nullable();
+            $table->decimal('Taux_Intere_moratoire', 5, 2)->nullable();
+            $table->decimal('Taux_Indemnite', 5, 2)->nullable();
             $table->timestamps();
         });
     }

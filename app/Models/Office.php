@@ -13,6 +13,12 @@ class Office extends Model
         'Adress',
         'logo',
         'ContractArchitecte',
+        'numAutorisation',
+        'DATEautorisation',
+        'Conseil_Regional',
+        'Patente_Num',
+        'TVA_Num',
+        'CnssNum',
         'email',
         'phone',
 

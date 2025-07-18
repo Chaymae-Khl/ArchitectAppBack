@@ -57,6 +57,8 @@ return new class extends Migration {
             $table->string('offrelegalisee')->nullable();
             $table->decimal('totale_devis', 20, 3)->nullable();
             $table->bigInteger('TVA')->nullable();
+            $table->decimal('estimation_TVA', 20, 3)->nullable();
+            $table->decimal('estimation_prov_TTC', 20, 3)->nullable();
             $table->decimal('totaleDevisTTC', 20, 3)->nullable();
             $table->boolean('FraisDiverDisplayInDevis')->nullable();
 

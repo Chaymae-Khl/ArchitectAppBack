@@ -36,6 +36,12 @@ class ProjectController extends Controller
             'agentBatiment' => 'nullable|string',
             'agentChentiers' => 'nullable|string',
             'delai_estimatif_projet' => 'nullable',
+            'Hauteur_Constru' => 'nullable',
+            'surface_Utile' => 'nullable',
+            'prix_Surface_Utile' => 'nullable',
+            'Totale_Prix_Utile' => 'nullable',
+            'Taux_Intere_moratoire' => 'nullable',
+            'Taux_Indemnite' => 'nullable',
             'delai_phase_etude' => 'nullable',
             'intervenants' => 'sometimes|array',
             'intervenants.*' => 'exists:_intervenants,id',
@@ -109,6 +115,12 @@ public function update(Request $request, $uuid): JsonResponse
             'agentBatiment' => 'nullable|string',
             'agentChentiers' => 'nullable|string',
             'delai_estimatif_projet' => 'nullable',
+            'Hauteur_Constru' => 'nullable',
+            'surface_Utile' => 'nullable',
+            'prix_Surface_Utile' => 'nullable',
+            'Totale_Prix_Utile' => 'nullable',
+            'Taux_Intere_moratoire' => 'nullable',
+            'Taux_Indemnite' => 'nullable',
             'delai_phase_etude' => 'nullable',
             'intervenants' => 'sometimes|array',
             'intervenants.*' => 'exists:_intervenants,id',
@@ -191,39 +203,56 @@ public function generateContract(Request $request, $projectId)
             'project_title_prov' => $offer['project_title_prov'] ?? 'N/A',
             'cus' => $project['cus'] ?? 'N/A',
             'cos' => $project['cos'] ?? 'N/A',
+            'delai_estimatif_projet' => $project['delai_estimatif_projet'] ?? 'N/A',
             'surface_plancher' => $project['surface_plancher'] ?? 'N/A',
+            'Hauteur_Constru' => $project['Hauteur_Constru'] ?? 'N/A',
+            'surface_Utile' => $project['surface_Utile'] ?? 'N/A',
+            'prix_Surface_Utile' => $project['prix_Surface_Utile'] ?? 'N/A',
+            'Totale_Prix_Utile' => $project['Totale_Prix_Utile'] ?? 'N/A',
+            'Taux_Intere_moratoire' => $project['Taux_Intere_moratoire'] ?? 'N/A',  //retard dans le paiement es honoraire
+            'Taux_Indemnite' => $project['Taux_Indemnite'] ?? 'N/A',   //Indeminite
             'ArchitecteName' => $office['ArchitecteName'] ?? 'N/A',
             'Address' => $office['Adress'] ?? 'N/A',
+            'numAutorisation' => $office['numAutorisation'] ?? 'N/A',
+            'DATEautorisation' => $office['DATEautorisation'] ?? 'N/A',
+            'Conseil_Regional' => $office['Conseil_Regional'] ?? 'N/A',
+            'Patente_Num' => $office['Patente_Num'] ?? 'N/A',
+            'TVA_Num' => $office['TVA_Num'] ?? 'N/A',
+            'CnssNum' => $office['CnssNum'] ?? 'N/A',
             'maitre_ouvrage_details' => $maitreOuvrageDetails['details'] ?? 'N/A',
             'foncier_details' => $foncierDetails['details'] ?? 'N/A',
             'maitre_ouvrage_full_names' => $maitreOuvrageDetails['full_names'] ?? 'N/A',
+            'surface'=> $offer['surface'] ?? 'N/A',
+            'ProjectCategory' => $offer['ProjectCategory'] ?? 'N/A',
+            'construction_cost_per_m2' => $offer['construction_cost_per_m2'] ?? 'N/A',
+            'estimation_prov' => $offer['estimation_prov'] ?? 'N/A',
         ];
 
         // 5. Process the template
-        $templateProcessor = new TemplateProcessor($templatePath);
+$templateProcessor = new TemplateProcessor($templatePath);
         $templateProcessor->setValues($data);
         
-        // Add tables if data exists
         $this->addDesignationsTable($templateProcessor, $designations);
         $this->addPhaseSuivisTable($templateProcessor, $phaseSuivis);
         $this->addDiversTable($templateProcessor, $divers);
 
-        // 6. Save the generated contract
-        $outputDirectory = public_path('documents/projects/' . $projectId . '/contracts');
-        if (!File::exists($outputDirectory)) {
-            File::makeDirectory($outputDirectory, 0755, true, true);
+        // Always generate to a temporary file first
+        $tempDir = storage_path('temp/contracts/');
+        if (!File::exists($tempDir)) {
+            File::makeDirectory($tempDir, 0755, true, true);
         }
         
-        $outputFilename = 'architect_contract_' . $projectId . '_' . time() . '.docx';
-        $outputPath = $outputDirectory . '/' . $outputFilename;
-        $templateProcessor->saveAs($outputPath);
+        $tempFilename = 'contract_' . $projectId . '_' . time() . '.docx';
+        $tempPath = $tempDir . $tempFilename;
+        $templateProcessor->saveAs($tempPath);
+        
+        // Read the generated file content
+        $fileContent = file_get_contents($tempPath);
+        $base64Content = base64_encode($fileContent);
+
         if ($request->input('preview_only')) {
-            // Return the Word document for frontend preview
-            $fileContent = file_get_contents($outputPath);
-            $base64Content = base64_encode($fileContent);
-            
-            // Clean up
-            unlink($outputPath);
+            // Clean up temp file
+            unlink($tempPath);
             
             return response()->json([
                 'preview' => $base64Content,
@@ -231,12 +260,26 @@ public function generateContract(Request $request, $projectId)
                 'fileType' => 'docx'
             ]);
         }
+
+        // For full generation, move to final location
+        $finalDir = public_path('documents/projects/' . $projectId . '/contracts/');
+        if (!File::exists($finalDir)) {
+            File::makeDirectory($finalDir, 0755, true, true);
+        }
+        
+        $finalFilename = 'architect_contract_' . $projectId . '_' . time() . '.docx';
+        $finalPath = $finalDir . $finalFilename;
+        rename($tempPath, $finalPath);
+
         return response()->json([
-            'contractUrl' => asset('documents/projects/' . $projectId . '/contracts/' . $outputFilename),
+            'contractUrl' => asset('documents/projects/' . $projectId . '/contracts/' . $finalFilename),
             'message' => 'Contract generated successfully'
         ]);
         
     } catch (\Exception $e) {
+        if (isset($tempPath) && file_exists($tempPath)) {
+            unlink($tempPath);
+        }
         Log::error('Contract generation failed: ' . $e->getMessage());
         return response()->json([
             'error' => 'Failed to generate contract: ' . $e->getMessage()
@@ -304,24 +347,43 @@ private function processVisitBasedPhaseSuivi($templateProcessor, $data)
     ];
 
     $templateProcessor->cloneRowAndSetValues('suivi_num', $rows);
+    $templateProcessor->setValue('phase_suivi_total', number_format($totalCost, 2, ',', ' '));
     
     // Clear percentage-based table
     $this->clearPercentageBasedTable($templateProcessor);
 }
 
+// In the processPercentageBasedPhaseSuivi method:
 private function processPercentageBasedPhaseSuivi($templateProcessor, $data)
 {
     $rows = [];
+    $totalCost = 0;
+    $totalTaux = 0;
+
     foreach ($data as $index => $item) {
+        $cost = floatval(str_replace(',', '.', $item['cout'] ?? '0'));
+        $taux = floatval(str_replace(',', '.', $item['taux'] ?? '0'));
         $rows[] = [
             'suivi_numPercentage' => $index + 1,
             'suivi_labelPercentage' => $item['label'] ?? '',
             'suivi_tauxPercentage' => $item['taux'] ?? '',
-            'suivi_coutPercentage' => isset($item['cout']) ? number_format($item['cout'], 2, ',', ' ') : '',
+            'suivi_coutPercentage' => number_format($cost, 2, ',', ' '),
         ];
+        $totalCost += $cost;
+        $totalTaux += $taux;
     }
+    
+    // Add total row
+    $rows[] = [
+        'suivi_numPercentage' => 'Total',
+        'suivi_labelPercentage' => '',
+        'suivi_tauxPercentage' => number_format($totalTaux),
+        'suivi_coutPercentage' => number_format($totalCost, 2, ',', ' '),
+    ];
 
     $templateProcessor->cloneRowAndSetValues('suivi_numPercentage', $rows);
+    $templateProcessor->setValue('phase_suivi_total', number_format($totalCost, 2, ',', ' '));
+    $templateProcessor->setValue('phase_suivi_total_taux', number_format($totalTaux));
 
     // Clear visit-based table
     $this->clearVisitBasedTable($templateProcessor);
@@ -350,37 +412,72 @@ private function clearPercentageBasedTable($templateProcessor)
 private function addDesignationsTable($templateProcessor, $designations)
 {
     if (empty($designations)) {
+        $templateProcessor->setValue('designation_total', '0,00');
+        $templateProcessor->setValue('designation_total_taux', '0');
         return;
     }
 
     $rows = [];
+    $totalCost = 0;
+    $totalTaux = 0;
+
     foreach ($designations as $index => $item) {
+        $cost = floatval(str_replace(',', '.', $item['cout'] ?? '0'));
+        $taux = floatval(str_replace(',', '.', $item['taux'] ?? '0'));
         $rows[] = [
             'designation_num' => $index + 1,
             'designation_label' => $item['label'] ?? '',
             'designation_taux' => $item['taux'] ?? '',
-            'designation_cout' => $item['cout'] ?? '',
+            'designation_cout' => number_format($cost, 2, ',', ' '),
         ];
+        $totalCost += $cost;
+        $totalTaux += $taux;
     }
+
+    // Add total row
+    $rows[] = [
+        'designation_num' => 'Total',
+        'designation_label' => '',
+        'designation_taux' => number_format($totalTaux),
+        'designation_cout' => number_format($totalCost, 2, ',', ' '),
+    ];
+
     $templateProcessor->cloneRowAndSetValues('designation_num', $rows);
+    $templateProcessor->setValue('designation_total', number_format($totalCost, 2, ',', ' '));
+    $templateProcessor->setValue('designation_total_taux', number_format($totalTaux));
 }
+
 
 // Helper method for Divers table
 private function addDiversTable($templateProcessor, $divers)
 {
     if (empty($divers)) {
+        $templateProcessor->setValue('divers_total', '0,00');
         return;
     }
 
     $rows = [];
+    $totalValue = 0;
+    
     foreach ($divers as $index => $item) {
+        $value = floatval(str_replace(',', '.', $item['valuediv'] ?? '0'));
         $rows[] = [
             'divers_num' => $index + 1,
             'divers_label' => $item['label'] ?? '',
-            'divers_value' => $item['valuediv'] ?? '',
+            'divers_value' => number_format($value, 2, ',', ' '),
         ];
+        $totalValue += $value;
     }
+    
+    // Add total row
+    $rows[] = [
+        'divers_num' => 'Total',
+        'divers_label' => '',
+        'divers_value' => number_format($totalValue, 2, ',', ' '),
+    ];
+    
     $templateProcessor->cloneRowAndSetValues('divers_num', $rows);
+    $templateProcessor->setValue('divers_total', number_format($totalValue, 2, ',', ' '));
 }
 
 // Helper method to prepare maître d'ouvrage details

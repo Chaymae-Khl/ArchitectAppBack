@@ -31,6 +31,12 @@ class OfficeController extends Controller
             'Adress' => 'nullable|string|max:255',
             'logo' => 'nullable|file|image|max:2048',
             'ContractArchitecte' => 'nullable|file|mimes:doc,docx|max:5120',
+            'numAutorisation' => 'nullable|string|max:255',
+            'DATEautorisation' => 'nullable|date',
+            'Conseil_Regional' => 'nullable|string|max:255',
+            'Patente_Num' => 'nullable|string|max:255',
+            'TVA_Num' => 'nullable|string|max:255',
+            'CnssNum' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:15',
         ]);

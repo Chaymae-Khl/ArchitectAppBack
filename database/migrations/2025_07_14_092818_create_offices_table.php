@@ -19,6 +19,12 @@ return new class extends Migration
             $table->string('Adress')->nullable();
             $table->string('logo')->nullable();
             $table->string('ContractArchitecte')->nullable();
+            $table->string('numAutorisation')->nullable();
+            $table->date('DATEautorisation')->nullable();
+            $table->string('Conseil_Regional')->nullable();
+            $table->string('Patente_Num')->nullable();
+            $table->string('TVA_Num')->nullable();
+            $table->string('CnssNum')->nullable();
             $table->string('email')->unique()->nullable();
             $table->string('phone')->nullable();
             $table->timestamps();

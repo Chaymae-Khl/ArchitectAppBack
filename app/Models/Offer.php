@@ -20,6 +20,8 @@ class Offer extends Model
         'surface_prov',
         'construction_cost_per_m2',
         'estimation_prov',
+        'estimation_TVA',
+        'estimation_prov_TTC',
         'TVA',
         'totaleDevisTTC',
         'FraisDiverDisplayInDevis',
