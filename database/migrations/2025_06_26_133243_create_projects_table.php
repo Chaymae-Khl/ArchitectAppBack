@@ -32,6 +32,7 @@ return new class extends Migration
             $table->decimal('Totale_Prix_Utile', 20, 3)->nullable();
             $table->decimal('Taux_Intere_moratoire', 5, 2)->nullable();
             $table->decimal('Taux_Indemnite', 5, 2)->nullable();
+            $table->decimal('Taux_Indemnite_Resiliation', 5, 2)->nullable();
             $table->timestamps();
         });
     }

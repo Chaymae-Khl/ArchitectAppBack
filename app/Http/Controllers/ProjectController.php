@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\File;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use NumberToWords\NumberToWords;
 
 
 class ProjectController extends Controller
@@ -42,6 +43,7 @@ class ProjectController extends Controller
             'Totale_Prix_Utile' => 'nullable',
             'Taux_Intere_moratoire' => 'nullable',
             'Taux_Indemnite' => 'nullable',
+            'Taux_Indemnite_Resiliation' => 'nullable',
             'delai_phase_etude' => 'nullable',
             'intervenants' => 'sometimes|array',
             'intervenants.*' => 'exists:_intervenants,id',
@@ -121,6 +123,7 @@ public function update(Request $request, $uuid): JsonResponse
             'Totale_Prix_Utile' => 'nullable',
             'Taux_Intere_moratoire' => 'nullable',
             'Taux_Indemnite' => 'nullable',
+            'Taux_Indemnite_Resiliation' => 'nullable',
             'delai_phase_etude' => 'nullable',
             'intervenants' => 'sometimes|array',
             'intervenants.*' => 'exists:_intervenants,id',
@@ -197,6 +200,35 @@ public function generateContract(Request $request, $projectId)
         $phaseSuivis = $offer['phaseSuivis'] ?? [];
         $divers = $offer['divers'] ?? [];
 
+        
+        //calculations
+          //Taux du Coût de prestation d’architecte
+        $grandtotalTTC=$offer['totaleDevisTTC'] ?? 0;
+        $estimationTTC=$offer['estimation_prov_TTC'] ?? 0;
+        $tauxPrestationTTC=($grandtotalTTC / $estimationTTC) * 100; 
+          //Coût de prestation H.T 
+             // calcul Taux du Coût de prestation d’architecte H.T
+        $estimationHT=$offer['estimation_prov'] ?? 0;
+        $grandTotaleHT=$offer['total_rabais'] ?? 0;
+        $tauxPrestationHT=($grandTotaleHT / $estimationHT) * 100;
+
+        // Calculate the cost of prestation H.T
+        $CoutPrestationHTbefore = $estimationHT*($tauxPrestationHT/ 100) ;
+        $CoutPrestationHTafter=$estimationHT + $CoutPrestationHTbefore;
+        $TVA=$offer['estimation_TVA'] ?? 0;
+        $estimation_WithTVA=$CoutPrestationHTafter*$TVA/100;
+        $totalCoutprestationTTc=$estimation_WithTVA + $CoutPrestationHTafter;
+
+
+    //Convert numbers to letter 
+        $numberToWords = new NumberToWords();
+        // Get the French number transformer
+        $frenchTransformer = $numberToWords->getNumberTransformer('fr');
+        // Convert Taux du cout prestation TTC to words
+        $tauxPrestationTTCLettre = $frenchTransformer->toWords($tauxPrestationTTC);
+        // Convert Total cout prestation TTC to words
+        $totalCoutprestationTTcLettre = $frenchTransformer->toWords($totalCoutprestationTTc);
+
         // Prepare base data
         $data = [
             'project_id' => $project['id'] ?? 'N/A',
@@ -207,10 +239,10 @@ public function generateContract(Request $request, $projectId)
             'surface_plancher' => $project['surface_plancher'] ?? 'N/A',
             'Hauteur_Constru' => $project['Hauteur_Constru'] ?? 'N/A',
             'surface_Utile' => $project['surface_Utile'] ?? 'N/A',
-            'prix_Surface_Utile' => $project['prix_Surface_Utile'] ?? 'N/A',
-            'Totale_Prix_Utile' => $project['Totale_Prix_Utile'] ?? 'N/A',
-            'Taux_Intere_moratoire' => $project['Taux_Intere_moratoire'] ?? 'N/A',  //retard dans le paiement es honoraire
-            'Taux_Indemnite' => $project['Taux_Indemnite'] ?? 'N/A',   //Indeminite
+            'prix_Surface_Utile' => isset($project['prix_Surface_Utile']) ? number_format($project['prix_Surface_Utile'], 2, ',', ' ') : 'N/A',
+            'Totale_Prix_Utile' => isset($project['Totale_Prix_Utile']) ? number_format($project['Totale_Prix_Utile'], 2, ',', ' ') : 'N/A',
+            'Taux_Intere_moratoire' => isset($project['Taux_Intere_moratoire']) ? number_format($project['Taux_Intere_moratoire'], 2, ',', ' ') : 'N/A',  //retard dans le paiement es honoraire
+            'Taux_Indemnite' => $project['Taux_Indemnite'] ?? 'N/A', 
             'ArchitecteName' => $office['ArchitecteName'] ?? 'N/A',
             'Address' => $office['Adress'] ?? 'N/A',
             'numAutorisation' => $office['numAutorisation'] ?? 'N/A',
@@ -224,13 +256,23 @@ public function generateContract(Request $request, $projectId)
             'maitre_ouvrage_full_names' => $maitreOuvrageDetails['full_names'] ?? 'N/A',
             'surface'=> $offer['surface'] ?? 'N/A',
             'ProjectCategory' => $offer['ProjectCategory'] ?? 'N/A',
-            'construction_cost_per_m2' => $offer['construction_cost_per_m2'] ?? 'N/A',
-            'estimation_prov' => $offer['estimation_prov'] ?? 'N/A',
+            'construction_cost_per_m2' => isset($offer['construction_cost_per_m2']) ? number_format($offer['construction_cost_per_m2'], 2, ',', ' ') : 'N/A',
+            'estimation_prov' => isset($offer['estimation_prov']) ? number_format($offer['estimation_prov'], 2, ',', ' ') : 'N/A',
+            'Taux_Indemnite_Resiliation' => $project['Taux_Indemnite_Resiliation'] ?? 'N/A',
+            'tauxPrestationTTC' => $tauxPrestationTTC ?? 'N/A',
+            'tauxPrestationTTCLettre' => $tauxPrestationTTCLettre ?? 'N/A',
+            'tauxPrestationHT' => $tauxPrestationHT ?? 'N/A',
+            'coutPrestationHT' => isset($CoutPrestationHTafter) ? number_format($CoutPrestationHTafter, 2, ',', ' ') : 'N/A',
+            'totalCoutprestationTTc' => isset($totalCoutprestationTTc) ? number_format($totalCoutprestationTTc, 2, ',', ' ') : 'N/A',
+            'totalCoutprestationTTcLettre' => $totalCoutprestationTTcLettre ?? 'N/A',
+
         ];
 
         // 5. Process the template
 $templateProcessor = new TemplateProcessor($templatePath);
         $templateProcessor->setValues($data);
+
+         
         
         $this->addDesignationsTable($templateProcessor, $designations);
         $this->addPhaseSuivisTable($templateProcessor, $phaseSuivis);

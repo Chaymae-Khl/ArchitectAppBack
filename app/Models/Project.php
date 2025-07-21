@@ -22,6 +22,7 @@ class Project extends Model
         'Totale_Prix_Utile',
         'Taux_Intere_moratoire',
         'Taux_Indemnite',
+        'Taux_Indemnite_Resiliation',
         'delai_estimatif_projet',
         'delai_phase_etude',
         'cos',
