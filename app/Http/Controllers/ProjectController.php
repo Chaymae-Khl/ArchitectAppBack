@@ -6,10 +6,13 @@ use App\Services\OfficeService;
 use Illuminate\Http\JsonResponse;
 use PhpOffice\PhpWord\TemplateProcessor;
 use Illuminate\Support\Facades\File;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\Settings;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use NumberToWords\NumberToWords;
+use Dompdf\Dompdf;
 
 
 class ProjectController extends Controller
@@ -21,11 +24,16 @@ class ProjectController extends Controller
     {
         $this->service = $service;
         $this->OfficeService = $OfficeService;
+
+        // Configure PHPWord to use DomPDF
+        Settings::setPdfRendererPath(base_path('vendor/dompdf/dompdf'));
+        Settings::setPdfRendererName('DomPDF');
     }
-  public function store(Request $request)
-{
-    try {
-        $validated = $request->validate([
+
+    public function store(Request $request)
+    {
+        try {
+            $validated = $request->validate([
             'offer_id' => 'nullable|exists:offers,id',
             'coordinates' => 'nullable',
             'surface_batie' => 'nullable',
@@ -158,176 +166,182 @@ public function destroy($uuid): JsonResponse
 
 
 public function generateContract(Request $request, $projectId)
-{
-    try {
-        // 1. Get project details with eager loading
-        $project = $this->service->getoneProjectById($projectId, [
-            'offer.designations', 
-            'offer.phaseSuivis', 
-            'offer.divers',
-            'offer.maitreOuvrageSections',
-            'offer.foncierSections'
-        ]);
-        
-        if (!$project) {
-            return response()->json(['error' => 'Project not found'], 404);
-        }
-        
-        // 2. Get office details
-        $office = $this->OfficeService->getFirstOffice();
-        if (!$office) {
-            return response()->json(['error' => 'Office details not found'], 404);
-        }
-        
-        // 3. Verify template exists
-        $templatePath = $office['ContractArchitecte'] ?? null;
-        if (!$templatePath || !file_exists($templatePath)) {
-            return response()->json(['error' => 'Contract template not found'], 404);
-        }
-        
-        // 4. Prepare data
-        $offer = $project['offer'] ?? null;
-        if (!$offer) {
-            return response()->json(['error' => 'Offer not found for this project'], 404);
-        }
+    {
+        try {
+            // 1. Get project details with eager loading
+            $project = $this->service->getoneProjectById($projectId, [
+                'offer.designations', 
+                'offer.phaseSuivis', 
+                'offer.divers',
+                'offer.maitreOuvrageSections',
+                'offer.foncierSections'
+            ]);
+            
+            if (!$project) {
+                return response()->json(['error' => 'Project not found'], 404);
+            }
+            
+            // 2. Get office details
+            $office = $this->OfficeService->getFirstOffice();
+            if (!$office) {
+                return response()->json(['error' => 'Office details not found'], 404);
+            }
+            
+            // 3. Verify template exists
+            $templatePath = $office['ContractArchitecte'] ?? null;
+            if (!$templatePath || !file_exists($templatePath)) {
+                return response()->json(['error' => 'Contract template not found'], 404);
+            }
+            
+            // 4. Prepare data
+            $offer = $project['offer'] ?? null;
+            if (!$offer) {
+                return response()->json(['error' => 'Offer not found for this project'], 404);
+            }
 
-        // Prepare maître d'ouvrage details
-        $maitreOuvrageDetails = $this->prepareMaitreOuvrageDetails($offer['maitreOuvrageSections'] ?? []);
-        // Prepare foncier details
-        $foncierDetails = $this->prepareFoncierDetails($offer['foncierSections'] ?? []);
-        // Get table data
-        $designations = $offer['designations'] ?? [];
-        $phaseSuivis = $offer['phaseSuivis'] ?? [];
-        $divers = $offer['divers'] ?? [];
+            // Prepare maître d'ouvrage details
+            $maitreOuvrageDetails = $this->prepareMaitreOuvrageDetails($offer['maitreOuvrageSections'] ?? []);
+            // Prepare foncier details
+            $foncierDetails = $this->prepareFoncierDetails($offer['foncierSections'] ?? []);
+            // Get table data
+            $designations = $offer['designations'] ?? [];
+            $phaseSuivis = $offer['phaseSuivis'] ?? [];
+            $divers = $offer['divers'] ?? [];
 
-        
-        //calculations
-          //Taux du Coût de prestation d’architecte
-        $grandtotalTTC=$offer['totaleDevisTTC'] ?? 0;
-        $estimationTTC=$offer['estimation_prov_TTC'] ?? 0;
-        $tauxPrestationTTC=($grandtotalTTC / $estimationTTC) * 100; 
-          //Coût de prestation H.T 
-             // calcul Taux du Coût de prestation d’architecte H.T
-        $estimationHT=$offer['estimation_prov'] ?? 0;
-        $grandTotaleHT=$offer['total_rabais'] ?? 0;
-        $tauxPrestationHT=($grandTotaleHT / $estimationHT) * 100;
+            //calculations
+            $grandtotalTTC = $offer['totaleDevisTTC'] ?? 0;
+            $estimationTTC = $offer['estimation_prov_TTC'] ?? 0;
+            $tauxPrestationHT = $offer['taux_prestation'] ?? 0; 
+            $CoutprestationArchoitecte = $offer['cout_prestation'] ?? 0;
+            $TVA = $offer['estimation_TVA'] ?? 0;
+            $estimation_WithTVA = $CoutprestationArchoitecte * $TVA/100;
+            $totalCoutprestationTTc = $estimation_WithTVA + $CoutprestationArchoitecte;
 
-        // Calculate the cost of prestation H.T
-        $CoutPrestationHTbefore = $estimationHT*($tauxPrestationHT/ 100) ;
-        $CoutPrestationHTafter=$estimationHT + $CoutPrestationHTbefore;
-        $TVA=$offer['estimation_TVA'] ?? 0;
-        $estimation_WithTVA=$CoutPrestationHTafter*$TVA/100;
-        $totalCoutprestationTTc=$estimation_WithTVA + $CoutPrestationHTafter;
+            //Convert numbers to letter
+            $numberToWords = new NumberToWords();
+            $frenchTransformer = $numberToWords->getNumberTransformer('fr');
+            $tauxPrestationHTLettre = $frenchTransformer->toWords($tauxPrestationHT);
+            $totalCoutprestationTTcLettre = $frenchTransformer->toWords($totalCoutprestationTTc); 
+            // Prepare base data
+            $data = [
+                'project_id' => $project['id'] ?? 'N/A',
+                'project_title_prov' => $offer['project_title_prov'] ?? 'N/A',
+                'cus' => $project['cus'] ?? 'N/A',
+                'cos' => $project['cos'] ?? 'N/A',
+                'delai_estimatif_projet' => $project['delai_estimatif_projet'] ?? 'N/A',
+                'surface_plancher' => $project['surface_plancher'] ?? 'N/A',
+                'Hauteur_Constru' => $project['Hauteur_Constru'] ?? 'N/A',
+                'surface_Utile' => $project['surface_Utile'] ?? 'N/A',
+                'prix_Surface_Utile' => isset($project['prix_Surface_Utile']) ? number_format($project['prix_Surface_Utile'], 2, ',', ' ') : 'N/A',
+                'Totale_Prix_Utile' => isset($project['Totale_Prix_Utile']) ? number_format($project['Totale_Prix_Utile'], 2, ',', ' ') : 'N/A',
+                'Taux_Intere_moratoire' => isset($project['Taux_Intere_moratoire']) ? number_format($project['Taux_Intere_moratoire'], 2, ',', ' ') : 'N/A',
+                'Taux_Indemnite' => $project['Taux_Indemnite'] ?? 'N/A', 
+                'ArchitecteName' => $office['ArchitecteName'] ?? 'N/A',
+                'Address' => $office['Adress'] ?? 'N/A',
+                'numAutorisation' => $office['numAutorisation'] ?? 'N/A',
+                'DATEautorisation' => $office['DATEautorisation'] ?? 'N/A',
+                'Conseil_Regional' => $office['Conseil_Regional'] ?? 'N/A',
+                'Patente_Num' => $office['Patente_Num'] ?? 'N/A',
+                'TVA_Num' => $office['TVA_Num'] ?? 'N/A',
+                'CnssNum' => $office['CnssNum'] ?? 'N/A',
+                'maitre_ouvrage_details' => $maitreOuvrageDetails['details'] ?? 'N/A',
+                'foncier_details' => $foncierDetails['details'] ?? 'N/A',
+                'maitre_ouvrage_full_names' => $maitreOuvrageDetails['full_names'] ?? 'N/A',
+                'surface' => $offer['surface'] ?? 'N/A',
+                'ProjectCategory' => $offer['ProjectCategory'] ?? 'N/A',
+                'construction_cost_per_m2' => isset($offer['construction_cost_per_m2']) ? number_format($offer['construction_cost_per_m2'], 2, ',', ' ') : 'N/A',
+                'estimation_prov' => isset($offer['estimation_prov']) ? number_format($offer['estimation_prov'], 2, ',', ' ') : 'N/A',
+                'Taux_Indemnite_Resiliation' => $project['Taux_Indemnite_Resiliation'] ?? 'N/A',
+                'tauxPrestationHTLettre' => $tauxPrestationHTLettre ?? 'N/A',
+                'tauxPrestationHT' => $tauxPrestationHT ?? 'N/A',
+                'coutPrestationHT' => $offer['cout_prestation'] ?? 'N/A',
+                'totalCoutprestationTTc' => isset($totalCoutprestationTTc) ? number_format($totalCoutprestationTTc, 2, ',', ' ') : 'N/A',
+                'totalCoutprestationTTcLettre' => $totalCoutprestationTTcLettre ?? 'N/A',
+                
+            ];
 
+            // 5. Process the template
+            $templateProcessor = new TemplateProcessor($templatePath);
+            $templateProcessor->setValues($data);
 
-    //Convert numbers to letter 
-        $numberToWords = new NumberToWords();
-        // Get the French number transformer
-        $frenchTransformer = $numberToWords->getNumberTransformer('fr');
-        // Convert Taux du cout prestation TTC to words
-        $tauxPrestationTTCLettre = $frenchTransformer->toWords($tauxPrestationTTC);
-        // Convert Total cout prestation TTC to words
-        $totalCoutprestationTTcLettre = $frenchTransformer->toWords($totalCoutprestationTTc);
+            $this->addDesignationsTable($templateProcessor, $designations);
+            $this->addPhaseSuivisTable($templateProcessor, $phaseSuivis);
+            $this->addDiversTable($templateProcessor, $divers);
 
-        // Prepare base data
-        $data = [
-            'project_id' => $project['id'] ?? 'N/A',
-            'project_title_prov' => $offer['project_title_prov'] ?? 'N/A',
-            'cus' => $project['cus'] ?? 'N/A',
-            'cos' => $project['cos'] ?? 'N/A',
-            'delai_estimatif_projet' => $project['delai_estimatif_projet'] ?? 'N/A',
-            'surface_plancher' => $project['surface_plancher'] ?? 'N/A',
-            'Hauteur_Constru' => $project['Hauteur_Constru'] ?? 'N/A',
-            'surface_Utile' => $project['surface_Utile'] ?? 'N/A',
-            'prix_Surface_Utile' => isset($project['prix_Surface_Utile']) ? number_format($project['prix_Surface_Utile'], 2, ',', ' ') : 'N/A',
-            'Totale_Prix_Utile' => isset($project['Totale_Prix_Utile']) ? number_format($project['Totale_Prix_Utile'], 2, ',', ' ') : 'N/A',
-            'Taux_Intere_moratoire' => isset($project['Taux_Intere_moratoire']) ? number_format($project['Taux_Intere_moratoire'], 2, ',', ' ') : 'N/A',  //retard dans le paiement es honoraire
-            'Taux_Indemnite' => $project['Taux_Indemnite'] ?? 'N/A', 
-            'ArchitecteName' => $office['ArchitecteName'] ?? 'N/A',
-            'Address' => $office['Adress'] ?? 'N/A',
-            'numAutorisation' => $office['numAutorisation'] ?? 'N/A',
-            'DATEautorisation' => $office['DATEautorisation'] ?? 'N/A',
-            'Conseil_Regional' => $office['Conseil_Regional'] ?? 'N/A',
-            'Patente_Num' => $office['Patente_Num'] ?? 'N/A',
-            'TVA_Num' => $office['TVA_Num'] ?? 'N/A',
-            'CnssNum' => $office['CnssNum'] ?? 'N/A',
-            'maitre_ouvrage_details' => $maitreOuvrageDetails['details'] ?? 'N/A',
-            'foncier_details' => $foncierDetails['details'] ?? 'N/A',
-            'maitre_ouvrage_full_names' => $maitreOuvrageDetails['full_names'] ?? 'N/A',
-            'surface'=> $offer['surface'] ?? 'N/A',
-            'ProjectCategory' => $offer['ProjectCategory'] ?? 'N/A',
-            'construction_cost_per_m2' => isset($offer['construction_cost_per_m2']) ? number_format($offer['construction_cost_per_m2'], 2, ',', ' ') : 'N/A',
-            'estimation_prov' => isset($offer['estimation_prov']) ? number_format($offer['estimation_prov'], 2, ',', ' ') : 'N/A',
-            'Taux_Indemnite_Resiliation' => $project['Taux_Indemnite_Resiliation'] ?? 'N/A',
-            'tauxPrestationTTC' => $tauxPrestationTTC ?? 'N/A',
-            'tauxPrestationTTCLettre' => $tauxPrestationTTCLettre ?? 'N/A',
-            'tauxPrestationHT' => $tauxPrestationHT ?? 'N/A',
-            'coutPrestationHT' => isset($CoutPrestationHTafter) ? number_format($CoutPrestationHTafter, 2, ',', ' ') : 'N/A',
-            'totalCoutprestationTTc' => isset($totalCoutprestationTTc) ? number_format($totalCoutprestationTTc, 2, ',', ' ') : 'N/A',
-            'totalCoutprestationTTcLettre' => $totalCoutprestationTTcLettre ?? 'N/A',
+            // Create temp directory if it doesn't exist
+            $tempDir = storage_path('temp/contracts/');
+            if (!File::exists($tempDir)) {
+                File::makeDirectory($tempDir, 0755, true, true);
+            }
+            
+            $tempFilename = 'contract_' . $projectId . '_' . time();
+            $tempWordPath = $tempDir . $tempFilename . '.docx';
+            $templateProcessor->saveAs($tempWordPath);
 
-        ];
+            if ($request->input('preview_only')) {
+                // For preview, return Word content as before
+                $fileContent = file_get_contents($tempWordPath);
+                $base64Content = base64_encode($fileContent);
+                
+                // Clean up temp file
+                unlink($tempWordPath);
+                
+                return response()->json([
+                    'preview' => $base64Content,
+                    'message' => 'Contract generated for preview',
+                    'fileType' => 'docx'
+                ]);
+            }
 
-        // 5. Process the template
-$templateProcessor = new TemplateProcessor($templatePath);
-        $templateProcessor->setValues($data);
+            // Convert Word to PDF
+            $tempPdfPath = $tempDir . $tempFilename . '.pdf';
+            
+            try {
+                $phpWord = IOFactory::load($tempWordPath);
+                
+                $pdfWriter = IOFactory::createWriter($phpWord, 'PDF');
+                $pdfWriter->save($tempPdfPath);
+                
+                if (!file_exists($tempPdfPath)) {
+                    throw new \Exception('PDF conversion failed');
+                }
+            } catch (\Exception $e) {
+                Log::error('PDF conversion error: ' . $e->getMessage());
+                throw new \Exception('Failed to convert document to PDF: ' . $e->getMessage());
+            }
 
-         
-        
-        $this->addDesignationsTable($templateProcessor, $designations);
-        $this->addPhaseSuivisTable($templateProcessor, $phaseSuivis);
-        $this->addDiversTable($templateProcessor, $divers);
-
-        // Always generate to a temporary file first
-        $tempDir = storage_path('temp/contracts/');
-        if (!File::exists($tempDir)) {
-            File::makeDirectory($tempDir, 0755, true, true);
-        }
-        
-        $tempFilename = 'contract_' . $projectId . '_' . time() . '.docx';
-        $tempPath = $tempDir . $tempFilename;
-        $templateProcessor->saveAs($tempPath);
-        
-        // Read the generated file content
-        $fileContent = file_get_contents($tempPath);
-        $base64Content = base64_encode($fileContent);
-
-        if ($request->input('preview_only')) {
-            // Clean up temp file
-            unlink($tempPath);
+            // Move to final location
+            $finalDir = public_path('documents/projects/' . $projectId . '/contracts/');
+            if (!File::exists($finalDir)) {
+                File::makeDirectory($finalDir, 0755, true, true);
+            }
+            
+            $finalFilename = 'architect_contract_' . $projectId . '_' . time() . '.pdf';
+            $finalPath = $finalDir . $finalFilename;
+            rename($tempPdfPath, $finalPath);
+            
+            // Clean up temporary files
+            unlink($tempWordPath);
             
             return response()->json([
-                'preview' => $base64Content,
-                'message' => 'Contract generated for preview',
-                'fileType' => 'docx'
+                'contractUrl' => asset('documents/projects/' . $projectId . '/contracts/' . $finalFilename),
+                'message' => 'PDF contract generated successfully'
             ]);
+            
+        } catch (\Exception $e) {
+            // Clean up any temporary files that might exist
+            if (isset($tempWordPath) && file_exists($tempWordPath)) {
+                unlink($tempWordPath);
+            }
+            if (isset($tempPdfPath) && file_exists($tempPdfPath)) {
+                unlink($tempPdfPath);
+            }
+            Log::error('Contract generation failed: ' . $e->getMessage());
+            return response()->json([
+                'error' => 'Failed to generate contract: ' . $e->getMessage()
+            ], 500);
         }
-
-        // For full generation, move to final location
-        $finalDir = public_path('documents/projects/' . $projectId . '/contracts/');
-        if (!File::exists($finalDir)) {
-            File::makeDirectory($finalDir, 0755, true, true);
-        }
-        
-        $finalFilename = 'architect_contract_' . $projectId . '_' . time() . '.docx';
-        $finalPath = $finalDir . $finalFilename;
-        rename($tempPath, $finalPath);
-
-        return response()->json([
-            'contractUrl' => asset('documents/projects/' . $projectId . '/contracts/' . $finalFilename),
-            'message' => 'Contract generated successfully'
-        ]);
-        
-    } catch (\Exception $e) {
-        if (isset($tempPath) && file_exists($tempPath)) {
-            unlink($tempPath);
-        }
-        Log::error('Contract generation failed: ' . $e->getMessage());
-        return response()->json([
-            'error' => 'Failed to generate contract: ' . $e->getMessage()
-        ], 500);
     }
-}
 
 // Helper method to handle Phase Suivis table with both structures
 private function addPhaseSuivisTable($templateProcessor, $phaseSuivis) {

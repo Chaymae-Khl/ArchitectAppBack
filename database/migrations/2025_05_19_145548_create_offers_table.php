@@ -27,7 +27,8 @@ return new class extends Migration {
             $table->decimal('surface_prov', 20, 2)->nullable();
             $table->decimal('construction_cost_per_m2',20,2)->nullable(); // new field
             $table->decimal('estimation_prov',20,2)->nullable(); // Estimation_PROV
-
+            $table->decimal('cout_prestation', 20, 2)->nullable(); // Estimation_TVA
+            $table->decimal('taux_prestation', 20, 2)->nullable(); // Estimation_TVA
             // Phase Étude
             $table->string('base_calcule_etude')->nullable(); // baseCalculeEtude
             $table->decimal('honoraires_etude', 20, 2)->nullable(); // Honoraires_etude
@@ -73,7 +74,7 @@ return new class extends Migration {
             $table->unsignedBigInteger('offer_id')->nullable();
             $table->string('label')->nullable();
             $table->decimal('taux')->nullable();
-            $table->decimal('cout')->nullable();
+            $table->decimal('cout', 20, 2)->nullable();
             $table->timestamps();
 
             $table->foreign('offer_id')->references('id')->on('offers')->onDelete('cascade');
@@ -84,8 +85,8 @@ return new class extends Migration {
             $table->string('label')->nullable()->nullable();
             $table->integer('sortie')->nullable()->nullable();
             $table->decimal('taux')->nullable();
-            $table->decimal('cout')->nullable();
-            $table->decimal('total')->nullable();
+            $table->decimal('cout', 20, 2)->nullable();
+            $table->decimal('total', 20, 2)->nullable();
             $table->timestamps();
 
             $table->foreign('offer_id')->references('id')->on('offers')->onDelete('cascade');
@@ -95,7 +96,7 @@ return new class extends Migration {
             $table->id();
             $table->unsignedBigInteger('offer_id')->nullable();
             $table->string('label')->nullable();
-            $table->decimal('valuediv')->nullable();
+            $table->decimal('valuediv', 20, 2)->nullable();
             $table->timestamps();
 
             $table->foreign('offer_id')->references('id')->on('offers')->onDelete('cascade');

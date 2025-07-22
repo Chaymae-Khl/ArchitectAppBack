@@ -23,6 +23,8 @@ class Offer extends Model
         'estimation_TVA',
         'estimation_prov_TTC',
         'TVA',
+        'taux_prestation',
+        'cout_prestation',
         'totaleDevisTTC',
         'FraisDiverDisplayInDevis',
         // Phase Étude
