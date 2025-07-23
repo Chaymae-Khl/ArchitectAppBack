@@ -32,7 +32,15 @@ class Project extends Model
     protected $casts = [
         'coordinates' => 'array', // Cast coordinates to array
     ];
-
+   public function getProjectIdAttribute()
+{
+    $date = now()->format('Y'); // YYYY format
+    $paddedId = str_pad($this->id, STR_PAD_LEFT); // 4-digit ID with leading zeros
+    
+    return "{$paddedId}/{$date}";
+}
+  // Make sure the attribute is appended to JSON
+    protected $appends = ['project_id'];
     public function offer()
     {
         return $this->belongsTo(Offer::class);
