@@ -133,6 +133,7 @@ public function update(Request $request, $uuid): JsonResponse
             'Taux_Indemnite' => 'nullable',
             'Taux_Indemnite_Resiliation' => 'nullable',
             'delai_phase_etude' => 'nullable',
+            'Architectcontractfilepath'=>'nullable',
             'intervenants' => 'sometimes|array',
             'intervenants.*' => 'exists:_intervenants,id',
 
@@ -212,6 +213,7 @@ public function generateContract(Request $request, $projectId)
         $TVA = $offer['estimation_TVA'] ?? 0;
         $estimation_WithTVA = $CoutprestationArchoitecte * $TVA/100;
         $totalCoutprestationTTc = $estimation_WithTVA + $CoutprestationArchoitecte;
+
 
         // Convert numbers to letters
         $numberToWords = new NumberToWords();
@@ -305,7 +307,7 @@ public function generateContract(Request $request, $projectId)
         }
 
         // Move final PDF
-        $finalDir = public_path('documents/projects/' . $projectId . '/contracts/');
+        $finalDir = public_path('documents/projects/contracts/');
         if (!File::exists($finalDir)) {
             File::makeDirectory($finalDir, 0755, true, true);
         }
@@ -316,9 +318,12 @@ public function generateContract(Request $request, $projectId)
 
         // Clean temp Word file
         unlink($tempWordPath);
-
+         $project->update([
+            'Architectcontractfilepath' => $finalPath
+        ]);
         return response()->json([
-            'contractUrl' => asset('documents/projects/' . $projectId . '/contracts/' . $finalFilename),
+            'contractUrl' => asset('documents/projects/contracts/'. $finalFilename),
+            'filePath' => $finalPath,
             'message' => 'PDF contract generated successfully'
         ]);
     } catch (\Exception $e) {

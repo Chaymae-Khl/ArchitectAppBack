@@ -33,6 +33,7 @@ return new class extends Migration
             $table->decimal('Taux_Intere_moratoire', 5, 2)->nullable();
             $table->decimal('Taux_Indemnite', 5, 2)->nullable();
             $table->decimal('Taux_Indemnite_Resiliation', 5, 2)->nullable();
+            $table->string('Architectcontractfilepath')->nullable();
             $table->timestamps();
         });
     }

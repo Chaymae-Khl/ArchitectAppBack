@@ -27,6 +27,7 @@ class Project extends Model
         'delai_phase_etude',
         'cos',
         'cus',
+        'Architectcontractfilepath'
     ];
 
     protected $casts = [
@@ -39,8 +40,18 @@ class Project extends Model
     
     return "{$paddedId}/{$date}";
 }
-  // Make sure the attribute is appended to JSON
-    protected $appends = ['project_id'];
+   public function getProjectIdFormatAttribute()
+{
+    $date = now()->format('m-Y');
+    $paddedId = str_pad($this->id, 4, '0', STR_PAD_LEFT);
+    
+    return "PR-{$date}-{$paddedId}";
+}
+    protected $appends = ['project_id', 'project_id_Format'];
+
+
+
+
     public function offer()
     {
         return $this->belongsTo(Offer::class);
