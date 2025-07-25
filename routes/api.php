@@ -10,6 +10,8 @@ use App\Http\Controllers\OfferController;
 use App\Http\Controllers\StatutJuridiqueController;
 use App\Http\Controllers\IntervenantController;
 use App\Http\Controllers\OfficeController;
+use App\Http\Controllers\Doc_typesController;
+
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -52,6 +54,10 @@ Route::post('/intervenent-create', [IntervenantController::class, 'create']);
 Route::get('/intervenants', [IntervenantController::class, 'index']);
 
 
+//DocTypes routes
+Route::post('/docType-create', [Doc_typesController::class, 'create']);
+Route::get('/docTypes', [Doc_typesController::class, 'index']);
+ 
 //Office management routes
 Route::post('/office-create', [OfficeController::class, 'store']);
 Route::get('/offices', [OfficeController::class, 'index']);

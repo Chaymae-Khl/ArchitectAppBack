@@ -33,43 +33,46 @@ class Project extends Model
     protected $casts = [
         'coordinates' => 'array', // Cast coordinates to array
     ];
-   public function getProjectIdAttribute()
-{
+    public function getProjectIdAttribute()
+    {
     $date = now()->format('Y'); // YYYY format
     $paddedId = str_pad($this->id, STR_PAD_LEFT); // 4-digit ID with leading zeros
     
     return "{$paddedId}/{$date}";
-}
-   public function getProjectIdFormatAttribute()
-{
+    }
+    public function getProjectIdFormatAttribute()
+    {
     $date = now()->format('m-Y');
     $paddedId = str_pad($this->id, 4, '0', STR_PAD_LEFT);
     
     return "PR-{$date}-{$paddedId}";
-}
+    }
     protected $appends = ['project_id', 'project_id_Format'];
 
 
-
+    public function AdminDocs()
+    {
+        return $this->hasMany(AdminDocs::class);
+    }
 
     public function offer()
     {
         return $this->belongsTo(Offer::class);
     }
- public function intervenants()
+    public function intervenants()
     {
         return $this->belongsToMany(Intervenant::class, 'intervenant_project');
     }
 
     public static function boot()
-{
+    {
     parent::boot();
 
     static::creating(function ($project) {
        $project->uuid = Str::uuid();
 
     });
-}
+    }
 
 
 
