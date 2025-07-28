@@ -8,7 +8,7 @@ class AdminDocs extends Model
 {
      protected $fillable = [
         'project_id', // foreign key to the projects table
-        'docType', 
+        'doc_type_id', 
         'doc'
     ];
 
@@ -17,10 +17,10 @@ class AdminDocs extends Model
     {
         return $this->belongsTo(Project::class);
     }
-     public function docType()
-    {
-    return $this->hasOne(docType::class);
-    }
+   public function docType()
+{
+    return $this->belongsTo(DocType::class, 'doc_type_id');
+}
      // Accessor for full public URL
     public function getDocUrlAttribute()
     {

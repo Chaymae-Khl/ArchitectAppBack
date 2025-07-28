@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use NumberToWords\NumberToWords;
 use Dompdf\Dompdf;
+use App\Models\AdminDocs;
 
 
 class ProjectController extends Controller
@@ -214,7 +215,6 @@ public function generateContract(Request $request, $projectId)
         $estimation_WithTVA = $CoutprestationArchoitecte * $TVA/100;
         $totalCoutprestationTTc = $estimation_WithTVA + $CoutprestationArchoitecte;
 
-
         // Convert numbers to letters
         $numberToWords = new NumberToWords();
         $frenchTransformer = $numberToWords->getNumberTransformer('fr');
@@ -222,39 +222,39 @@ public function generateContract(Request $request, $projectId)
         $totalCoutprestationTTcLettre = $frenchTransformer->toWords($totalCoutprestationTTc); 
 
         $data = [
-                'project_id' => $project['project_id'] ?? 'N/A',
-                'project_title_prov' => $offer['project_title_prov'] ?? 'N/A',
-                'cus' => $project['cus'] ?? 'N/A',
-                'cos' => $project['cos'] ?? 'N/A',
-                'delai_estimatif_projet' => $project['delai_estimatif_projet'] ?? 'N/A',
-                'surface_plancher' => $project['surface_plancher'] ?? 'N/A',
-                'Hauteur_Constru' => $project['Hauteur_Constru'] ?? 'N/A',
-                'surface_Utile' => $project['surface_Utile'] ?? 'N/A',
-                'prix_Surface_Utile' => isset($project['prix_Surface_Utile']) ? number_format($project['prix_Surface_Utile'], 2, ',', ' ') : 'N/A',
-                'Totale_Prix_Utile' => isset($project['Totale_Prix_Utile']) ? number_format($project['Totale_Prix_Utile'], 2, ',', ' ') : 'N/A',
-                'Taux_Intere_moratoire' => isset($project['Taux_Intere_moratoire']) ? number_format($project['Taux_Intere_moratoire'], 2, ',', ' ') : 'N/A',
-                'Taux_Indemnite' => $project['Taux_Indemnite'] ?? 'N/A', 
-                'ArchitecteName' => $office['ArchitecteName'] ?? 'N/A',
-                'Address' => $office['Adress'] ?? 'N/A',
-                'numAutorisation' => $office['numAutorisation'] ?? 'N/A',
-                'DATEautorisation' => $office['DATEautorisation'] ?? 'N/A',
-                'Conseil_Regional' => $office['Conseil_Regional'] ?? 'N/A',
-                'Patente_Num' => $office['Patente_Num'] ?? 'N/A',
-                'TVA_Num' => $office['TVA_Num'] ?? 'N/A',
-                'CnssNum' => $office['CnssNum'] ?? 'N/A',
-                'maitre_ouvrage_details' => $maitreOuvrageDetails['details'] ?? 'N/A',
-                'foncier_details' => $foncierDetails['details'] ?? 'N/A',
-                'maitre_ouvrage_full_names' => $maitreOuvrageDetails['full_names'] ?? 'N/A',
-                'surface' => $offer['surface'] ?? 'N/A',
-                'ProjectCategory' => $offer['ProjectCategory'] ?? 'N/A',
-                'construction_cost_per_m2' => isset($offer['construction_cost_per_m2']) ? number_format($offer['construction_cost_per_m2'], 2, ',', ' ') : 'N/A',
-                'estimation_prov' => isset($offer['estimation_prov']) ? number_format($offer['estimation_prov'], 2, ',', ' ') : 'N/A',
-                'Taux_Indemnite_Resiliation' => $project['Taux_Indemnite_Resiliation'] ?? 'N/A',
-                'tauxPrestationHTLettre' => $tauxPrestationHTLettre ?? 'N/A',
-                'tauxPrestationHT' => $tauxPrestationHT ?? 'N/A',
-                'coutPrestationHT' => $offer['cout_prestation'] ?? 'N/A',
-                'totalCoutprestationTTc' => isset($totalCoutprestationTTc) ? number_format($totalCoutprestationTTc, 2, ',', ' ') : 'N/A',
-                'totalCoutprestationTTcLettre' => $totalCoutprestationTTcLettre ?? 'N/A',
+            'project_id' => $project['project_id'] ?? 'N/A',
+            'project_title_prov' => $offer['project_title_prov'] ?? 'N/A',
+            'cus' => $project['cus'] ?? 'N/A',
+            'cos' => $project['cos'] ?? 'N/A',
+            'delai_estimatif_projet' => $project['delai_estimatif_projet'] ?? 'N/A',
+            'surface_plancher' => $project['surface_plancher'] ?? 'N/A',
+            'Hauteur_Constru' => $project['Hauteur_Constru'] ?? 'N/A',
+            'surface_Utile' => $project['surface_Utile'] ?? 'N/A',
+            'prix_Surface_Utile' => isset($project['prix_Surface_Utile']) ? number_format($project['prix_Surface_Utile'], 2, ',', ' ') : 'N/A',
+            'Totale_Prix_Utile' => isset($project['Totale_Prix_Utile']) ? number_format($project['Totale_Prix_Utile'], 2, ',', ' ') : 'N/A',
+            'Taux_Intere_moratoire' => isset($project['Taux_Intere_moratoire']) ? number_format($project['Taux_Intere_moratoire'], 2, ',', ' ') : 'N/A',
+            'Taux_Indemnite' => $project['Taux_Indemnite'] ?? 'N/A', 
+            'ArchitecteName' => $office['ArchitecteName'] ?? 'N/A',
+            'Address' => $office['Adress'] ?? 'N/A',
+            'numAutorisation' => $office['numAutorisation'] ?? 'N/A',
+            'DATEautorisation' => $office['DATEautorisation'] ?? 'N/A',
+            'Conseil_Regional' => $office['Conseil_Regional'] ?? 'N/A',
+            'Patente_Num' => $office['Patente_Num'] ?? 'N/A',
+            'TVA_Num' => $office['TVA_Num'] ?? 'N/A',
+            'CnssNum' => $office['CnssNum'] ?? 'N/A',
+            'maitre_ouvrage_details' => $maitreOuvrageDetails['details'] ?? 'N/A',
+            'foncier_details' => $foncierDetails['details'] ?? 'N/A',
+            'maitre_ouvrage_full_names' => $maitreOuvrageDetails['full_names'] ?? 'N/A',
+            'surface' => $offer['surface'] ?? 'N/A',
+            'ProjectCategory' => $offer['ProjectCategory'] ?? 'N/A',
+            'construction_cost_per_m2' => isset($offer['construction_cost_per_m2']) ? number_format($offer['construction_cost_per_m2'], 2, ',', ' ') : 'N/A',
+            'estimation_prov' => isset($offer['estimation_prov']) ? number_format($offer['estimation_prov'], 2, ',', ' ') : 'N/A',
+            'Taux_Indemnite_Resiliation' => $project['Taux_Indemnite_Resiliation'] ?? 'N/A',
+            'tauxPrestationHTLettre' => $tauxPrestationHTLettre ?? 'N/A',
+            'tauxPrestationHT' => $tauxPrestationHT ?? 'N/A',
+            'coutPrestationHT' => $offer['cout_prestation'] ?? 'N/A',
+            'totalCoutprestationTTc' => isset($totalCoutprestationTTc) ? number_format($totalCoutprestationTTc, 2, ',', ' ') : 'N/A',
+            'totalCoutprestationTTcLettre' => $totalCoutprestationTTcLettre ?? 'N/A',
         ];
 
         // 5. Process template
@@ -288,13 +288,13 @@ public function generateContract(Request $request, $projectId)
         }
 
         // 6. Convert to PDF using LibreOffice
-        $libreOfficePath = env('LIBREOFFICE_PATH'); // from .env libreOffice is a software that help converting the word to a pdf 
+        $libreOfficePath = env('LIBREOFFICE_PATH');
         if (str_contains($libreOfficePath, ' ')) {
             $libreOfficePath = '"' . $libreOfficePath . '"';
         }
 
         $command = $libreOfficePath 
-            . ' --headless --convert-to pdf --outdir ' //--headless → runs without opening the GUI ,  --convert-to pdf → says “save as PDF.”,--outdir
+            . ' --headless --convert-to pdf --outdir '
             . escapeshellarg($tempDir) . ' '
             . escapeshellarg($tempWordPath);
 
@@ -312,20 +312,31 @@ public function generateContract(Request $request, $projectId)
             File::makeDirectory($finalDir, 0755, true, true);
         }
 
-        $finalFilename = 'architect_contract_' . $projectId . '_' . time() . '.pdf';
+        // Use consistent filename without timestamp for the final file
+        $finalFilename = 'architect_contract_' . $projectId . '.pdf';
         $finalPath = $finalDir . $finalFilename;
+
+        // Delete old contract if exists
+        if (file_exists($finalPath)) {
+            unlink($finalPath);
+        }
+
+        // Move the new file
         rename($tempPdfPath, $finalPath);
 
         // Clean temp Word file
         unlink($tempWordPath);
-         $project->update([
+
+        $project->update([
             'Architectcontractfilepath' => $finalPath
         ]);
+
         return response()->json([
             'contractUrl' => asset('documents/projects/contracts/'. $finalFilename),
             'filePath' => $finalPath,
             'message' => 'PDF contract generated successfully'
         ]);
+
     } catch (\Exception $e) {
         // Clean temp files on error
         if (isset($tempWordPath) && file_exists($tempWordPath)) unlink($tempWordPath);
@@ -583,4 +594,116 @@ private function prepareFoncierDetails($foncierList)
         'details' => implode("\n\n", $foncierBlocks),
     ];
 }
+public function uploadDocs(Request $request)
+{
+    \Log::info('Upload request received', $request->all());
+    
+    $request->validate([
+        'project_id' => 'nullable|exists:projects,id',
+        'doc_type_id' => 'nullable|exists:doc_types,id',
+        'doc' => 'nullable' // 5MB max
+    ]);
+
+    try {
+        \Log::info('Starting file upload');
+        
+        $file = $request->file('doc');
+        $projectId = $request->project_id;
+        
+        // Create the target directory if it doesn't exist
+        $targetDir = public_path("documents/projects/AdminDocs/{$projectId}/");
+        if (!File::exists($targetDir)) {
+            File::makeDirectory($targetDir, 0755, true);
+        }
+
+        // Generate a unique filename
+        $filename = time() . '_' . $file->getClientOriginalName();
+        
+        // Move the file to the desired location
+        $file->move($targetDir, $filename);
+        
+        // The path to store in database (relative to public directory)
+        $relativePath = "documents/projects/AdminDocs/{$projectId}/{$filename}";
+
+        \Log::info('File stored at: ' . $relativePath);
+
+        $adminDoc = AdminDocs::create([
+            'project_id' => $projectId,
+            'doc_type_id' => $request->doc_type_id,
+            'doc' => $relativePath
+        ]);
+
+        \Log::info('Document created successfully', $adminDoc->toArray());
+
+        return response()->json([
+            'success' => true,
+            'data' => $adminDoc,
+            'file_url' => asset($relativePath) // Full URL to access the file
+        ], 201);
+        
+    } catch (\Exception $e) {
+        \Log::error('Upload failed: ' . $e->getMessage(), [
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return response()->json([
+            'success' => false,
+            'message' => 'Failed to upload document: ' . $e->getMessage()
+        ], 500);
+    }
+}
+public function getProjectDocuments($projectId)
+{
+    try {
+        $documents = AdminDocs::where('project_id', $projectId)
+            ->with(['docType' => function($query) {
+                $query->select('id', 'docName'); // Only select needed columns
+            }])
+            ->get(['id','project_id', 'doc_type_id', 'doc']); // Select specific columns
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $documents
+        ], 200);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve documents',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function deleteDocument($projectId, $docId)
+{
+    try {
+        // Find document by project_id and id
+        $document = AdminDocs::where('project_id', $projectId)
+                             ->where('id', $docId)
+                             ->firstOrFail();
+
+        // Build absolute file path
+        $filePath = public_path($document->doc);
+
+        // Delete physical file if it exists
+        if (file_exists($filePath)) {
+            unlink($filePath);
+        }
+
+        // Delete DB record
+        $document->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Document deleted successfully'
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to delete document',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
 }

@@ -10,4 +10,9 @@ class docType extends Model
         'docName'
     
     ];
+
+    public function adminDocs()
+{
+    return $this->hasMany(AdminDocs::class, 'doc_type_id');
+}
 }

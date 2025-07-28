@@ -46,8 +46,15 @@ Route::get('/projects/project/{uuid}', [ProjectController::class, 'getByuuid']);
 Route::put('/projects/project-update/{id}', [ProjectController::class, 'update']);
 Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destroy']);
 Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generateContract']);
+Route::post('/admin-docs', [ProjectController::class, 'uploadDocs']);
+    
+    // Document management sub-routes
+   Route::prefix('/projects/{projectId}/documents')->group(function () {
+    Route::get('/', [ProjectController::class, 'getProjectDocuments']);
+    Route::post('/', [ProjectController::class, 'uploadDocs']);
+   Route::delete('/{docId}', [ProjectController::class, 'deleteDocument']);
 
-
+});
 
 //Intervenant routes
 Route::post('/intervenent-create', [IntervenantController::class, 'create']);
