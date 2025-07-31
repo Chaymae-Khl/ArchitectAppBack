@@ -6,6 +6,7 @@ use App\Services\OfficeService;
 use Illuminate\Http\JsonResponse;
 use PhpOffice\PhpWord\TemplateProcessor;
 use Illuminate\Support\Facades\File;
+use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\Settings;
 use App\Http\Controllers\Controller;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Log;
 use NumberToWords\NumberToWords;
 use Dompdf\Dompdf;
 use App\Models\AdminDocs;
+use App\Models\MO_Meeting;
+use App\Models\ProjectphaseEtude;
 
 
 class ProjectController extends Controller
@@ -701,6 +704,212 @@ public function deleteDocument($projectId, $docId)
         return response()->json([
             'status' => 'error',
             'message' => 'Failed to delete document',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonResponse
+{
+    try {
+        $validated = $request->validate([
+            'Agent_Projet' => 'nullable|string',
+            'Dessin_Tech' => 'nullable|string',
+            'Agent_Verification' => 'nullable|string',
+            'Date_Debut_phase' => 'nullable|date',
+            'Date_Fin_phase' => 'nullable|date',
+            'meetings' => 'nullable|array',
+            'meetings.*.id' => 'nullable|exists:m_o__meetings,id',
+            'meetings.*.Date_Reunion' => 'nullable|date',
+            'meetings.*.Lieu_Reunion' => 'nullable|string',
+            'meetings.*.Doc' => 'nullable',
+            'meetings.*.Doc_url' => 'nullable|string',
+        ]);
+
+        $project = $this->service->getoneProjectById($projectId);
+        if (!$project) {
+            return response()->json(['error' => 'Project not found'], 404);
+        }
+
+        // Create or update the phase etude
+        $phaseEtude = ProjectphaseEtude::updateOrCreate(
+            ['project_id' => $project->id],
+            [
+                'Agent_Projet' => $validated['Agent_Projet'],
+                'Dessin_Tech' => $validated['Dessin_Tech'],
+                'Agent_Verification' => $validated['Agent_Verification'],
+                'Date_Debut_phase' => $validated['Date_Debut_phase'],
+                'Date_Fin_phase' => $validated['Date_Fin_phase'],
+            ]
+        );
+
+        $existingMeetingIds = [];
+        $createdMeetings = [];
+
+        foreach ($validated['meetings'] as $meetingData) {
+            $meetingData = (array)$meetingData;
+            
+            $meetingDataToSave = [
+                'Date_Reunion' => $meetingData['Date_Reunion'],
+                'Lieu_Reunion' => $meetingData['Lieu_Reunion'],
+                'project_phase_etude_id' => $phaseEtude->id
+            ];
+
+            // Handle file upload if present
+            if (isset($meetingData['Doc']) && $meetingData['Doc'] instanceof UploadedFile) {
+                // If updating an existing meeting, delete the old file first
+                if (isset($meetingData['id'])) {
+                    $existingMeeting = MO_Meeting::find($meetingData['id']);
+                    if ($existingMeeting && $existingMeeting->Doc) {
+                        $this->deleteMeetingDocument($existingMeeting->Doc);
+                    }
+                }
+                
+                $path = $this->storeMeetingDocument($meetingData['Doc'], $project->id);
+                $meetingDataToSave['Doc'] = $path;
+            } elseif (isset($meetingData['Doc_url'])) {
+                // Keep existing document URL if no new file was uploaded
+                $meetingDataToSave['Doc'] = $meetingData['Doc_url'];
+            }
+
+            if (isset($meetingData['id'])) {
+                // Update existing meeting
+                $meeting = MO_Meeting::find($meetingData['id']);
+                if ($meeting) {
+                    $meeting->update($meetingDataToSave);
+                    $existingMeetingIds[] = $meeting->id;
+                    $createdMeetings[] = $meeting;
+                }
+            } else {
+                // Create new meeting
+                $meeting = $phaseEtude->moMeetings()->create($meetingDataToSave);
+                $createdMeetings[] = $meeting;
+                $existingMeetingIds[] = $meeting->id;
+            }
+        }
+
+        // Delete meetings that were removed from the UI
+        $meetingsToDelete = MO_Meeting::where('project_phase_etude_id', $phaseEtude->id)
+            ->whereNotIn('id', $existingMeetingIds)
+            ->get();
+
+        foreach ($meetingsToDelete as $meeting) {
+            if ($meeting->Doc) {
+                $this->deleteMeetingDocument($meeting->Doc);
+            }
+            $meeting->delete();
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Project phase etude with meetings saved successfully',
+            'data' => [
+                'phase_etude' => $phaseEtude,
+                'meetings' => $createdMeetings
+            ]
+        ], 201);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to save project phase etude with meetings',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+/**
+ * Store meeting document and return the path
+ * 
+ * @param UploadedFile $file
+ * @param int $projectId
+ * @return string
+ */
+private function storeMeetingDocument(UploadedFile $file, int $projectId): string
+{
+    $directory = public_path("documents/projects/PhaseEtude/meetings/{$projectId}/");
+    if (!File::exists($directory)) {
+        File::makeDirectory($directory, 0755, true);
+    }
+
+    $filename = time() . '_' . $file->getClientOriginalName();
+    $file->move($directory, $filename);
+
+    return "documents/projects/PhaseEtude/meetings/{$projectId}/{$filename}";
+}
+public function deleteMeetingWithDocument($meetingId): JsonResponse
+{
+    try {
+        $meeting = MO_Meeting::find($meetingId);
+        
+        if (!$meeting) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Meeting not found'
+            ], 404);
+        }
+
+        // Delete the associated document file if it exists
+        if ($meeting->Doc) {
+            $this->deleteMeetingDocument($meeting->Doc);
+        }
+
+        // Delete the meeting record
+        $meeting->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Meeting and associated document deleted successfully'
+        ]);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to delete meeting',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+/**
+ * Delete meeting document from storage
+ * 
+ * @param string $filePath
+ * @return bool
+ */
+private function deleteMeetingDocument(string $filePath): bool
+{
+    $fullPath = public_path($filePath);
+    if (File::exists($fullPath)) {
+        return File::delete($fullPath);
+    }
+    return false;
+}
+public function getPhaseEtudeDetails($projectId)
+{
+    try {
+        // Find the project phase étude with its meetings
+        $phaseEtude = ProjectphaseEtude::with('moMeetings')
+            ->where('project_id', $projectId)
+            ->first();
+
+        if (!$phaseEtude) {
+            return response()->json([
+                'status' => 'success',
+                'data' => null,
+                'message' => 'No phase étude details found for this project'
+            ], 200);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $phaseEtude,
+            'message' => 'Phase étude details retrieved successfully'
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve phase étude details',
             'error' => $e->getMessage()
         ], 500);
     }
