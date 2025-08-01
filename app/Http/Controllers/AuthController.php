@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Facades\Cookie;
 use App\Interfaces\AuthServiceInterface;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -22,44 +24,53 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8',
+            'password' => 'required|string',
         ]);
 
         $user = $this->authService->register($validated);
         return response()->json($user, Response::HTTP_CREATED);
     }
 
-   public function login(Request $request)
-{
-    $request->validate([
-        'name' => 'required|string',
-        'password' => 'required|string',
-    ]);
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|string|email',
+            'password' => 'required|string',
+        ]);
 
-    try {
-        $loginData = $this->authService->login($request->only('name', 'password'));
+        try {
+            $loginData = $this->authService->login($request->only('email', 'password'));
 
-        return response()->json([
-            'user' => $loginData['user'],
-        'plain_text_token' => $loginData['token'], // Temporary debug
-        'message' => 'Login successful'
-        ])->withCookie(cookie(
-            'auth_token',
-            $loginData['token'],
-            config('sanctum.expiration', 1440), // Expiration in minutes
-            '/',
-            null, // domain - null works for localhost
-            false, // secure - false for localhost, true in production
-            true,  // httpOnly
-            false,
-            'Lax'  // sameSite
-        ));
+            return response()->json([
+                'user' => $loginData['user'],
+                'message' => 'Login successful'
+            ])->withCookie($this->createSecureCookie($loginData['token']));
 
-    } catch (\Exception $e) {
-        return response()->json([
-            'message' => 'Invalid credentials'
-        ], Response::HTTP_UNAUTHORIZED);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'errors' => $e->errors()
+            ], Response::HTTP_UNAUTHORIZED);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Authentication failed'
+            ], Response::HTTP_UNAUTHORIZED);
+        }
     }
+
+ protected function createSecureCookie(string $token)
+{
+    return cookie(
+        'auth_token',
+        $token,
+        config('sanctum.expiration', 1440),
+        '/',
+        null, // domain - set to null for localhost
+        false, // secure - false for localhost
+        true,  // httpOnly
+        false,
+        'Lax'
+    );
 }
 
     public function logout(Request $request)

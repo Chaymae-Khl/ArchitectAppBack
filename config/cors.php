@@ -3,7 +3,7 @@
 return [
 
     // Allow CORS on all routes
-    'paths' => ['*'],
+    'paths' => ['*', 'sanctum/csrf-cookie'],
 
     // Allow all HTTP methods (GET, POST, PUT, DELETE, etc.)
     'allowed_methods' => ['*'],
