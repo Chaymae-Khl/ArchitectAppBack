@@ -16,9 +16,19 @@ class ProjectphaseEtude extends Model
         'Dessin_Tech',
         'Agent_Verification',
         'Date_Debut_phase',
-        'Date_Fin_phase'
+        'Date_Fin_phase',
+        'Agents_externes',
     ];
-    
+     protected $casts = [
+        'Agents_externes' => 'array',
+        'Date_Debut_phase' => 'date',
+        'Date_Fin_phase' => 'date',
+    ];
+
+    public function subphases()
+    {
+        return $this->hasMany(ProjectphaseEtudeSubphase::class);
+    }
     public function project()
     {
         return $this->belongsTo(Project::class);

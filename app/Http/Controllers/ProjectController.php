@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 use NumberToWords\NumberToWords;
 use Dompdf\Dompdf;
 use App\Models\AdminDocs;
+use App\Models\ProjectphaseEtudeSubphase;
 use App\Models\MO_Meeting;
 use App\Models\ProjectphaseEtude;
 
@@ -717,12 +718,20 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
             'Agent_Verification' => 'nullable|string',
             'Date_Debut_phase' => 'nullable|date',
             'Date_Fin_phase' => 'nullable|date',
+            'Agents_externes' => 'nullable',
             'meetings' => 'nullable|array',
             'meetings.*.id' => 'nullable|exists:m_o__meetings,id',
             'meetings.*.Date_Reunion' => 'nullable|date',
             'meetings.*.Lieu_Reunion' => 'nullable|string',
             'meetings.*.Doc' => 'nullable',
             'meetings.*.Doc_url' => 'nullable|string',
+            'subphases' => 'nullable',
+            'subphases.*.id' => 'nullable|exists:projectphase_etude_subphases,id',
+            'subphases.*.name' => 'required|in:APS,APD,DCE,PE',
+            'subphases.*.date_debut' => 'nullable|date',
+            'subphases.*.date_fin' => 'nullable|date',
+            'subphases.*.agents' => 'nullable',
+            'subphases.*.documents' => 'nullable',
         ]);
 
         $project = $this->service->getoneProjectById($projectId);
@@ -734,18 +743,20 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
         $phaseEtude = ProjectphaseEtude::updateOrCreate(
             ['project_id' => $project->id],
             [
-                'Agent_Projet' => $validated['Agent_Projet'],
-                'Dessin_Tech' => $validated['Dessin_Tech'],
-                'Agent_Verification' => $validated['Agent_Verification'],
-                'Date_Debut_phase' => $validated['Date_Debut_phase'],
-                'Date_Fin_phase' => $validated['Date_Fin_phase'],
+                'Agent_Projet' => $validated['Agent_Projet'] ?? null,
+                'Dessin_Tech' => $validated['Dessin_Tech'] ?? null,
+                'Agent_Verification' => $validated['Agent_Verification'] ?? null,
+                'Date_Debut_phase' => $validated['Date_Debut_phase'] ?? null,
+                'Date_Fin_phase' => $validated['Date_Fin_phase'] ?? null,
+                'Agents_externes' => $validated['Agents_externes'] ?? null,
             ]
         );
 
+        // Handle meetings (existing code)
         $existingMeetingIds = [];
         $createdMeetings = [];
-
-        foreach ($validated['meetings'] as $meetingData) {
+        
+         foreach ($validated['meetings'] as $meetingData) {
             $meetingData = (array)$meetingData;
             
             $meetingDataToSave = [
@@ -799,19 +810,56 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
             $meeting->delete();
         }
 
+        // Handle subphases
+        $existingSubphaseIds = [];
+        $createdSubphases = [];
+        
+        foreach ($validated['subphases'] ?? [] as $subphaseData) {
+            $subphaseData = (array)$subphaseData;
+            
+            $subphaseDataToSave = [
+                'name' => $subphaseData['name'],
+                'date_debut' => $subphaseData['date_debut'] ?? null,
+                'date_fin' => $subphaseData['date_fin'] ?? null,
+                'agents' => $subphaseData['agents'] ?? null,
+                'documents' => $subphaseData['documents'] ?? null,
+            ];
+
+            if (isset($subphaseData['id'])) {
+                // Update existing subphase
+                $subphase = ProjectphaseEtudeSubphase::find($subphaseData['id']);
+                if ($subphase) {
+                    $subphase->update($subphaseDataToSave);
+                    $existingSubphaseIds[] = $subphase->id;
+                    $createdSubphases[] = $subphase;
+                }
+            } else {
+                // Create new subphase
+                $subphase = $phaseEtude->subphases()->create($subphaseDataToSave);
+                $createdSubphases[] = $subphase;
+                $existingSubphaseIds[] = $subphase->id;
+            }
+        }
+
+        // Delete subphases that were removed from the UI
+        ProjectphaseEtudeSubphase::where('projectphase_etude_id', $phaseEtude->id)
+            ->whereNotIn('id', $existingSubphaseIds)
+            ->delete();
+
         return response()->json([
             'status' => 'success',
-            'message' => 'Project phase etude with meetings saved successfully',
+            'message' => 'Project phase etude with meetings and subphases saved successfully',
             'data' => [
                 'phase_etude' => $phaseEtude,
-                'meetings' => $createdMeetings
+                'meetings' => $createdMeetings,
+                'subphases' => $createdSubphases
             ]
         ], 201);
 
     } catch (\Exception $e) {
         return response()->json([
             'status' => 'error',
-            'message' => 'Failed to save project phase etude with meetings',
+            'message' => 'Failed to save project phase etude with meetings and subphases',
             'error' => $e->getMessage()
         ], 500);
     }

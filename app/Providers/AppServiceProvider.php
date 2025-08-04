@@ -12,6 +12,8 @@ use App\Interfaces\IntervenantInterface;
 use App\Interfaces\OfficeInterface;
 use App\Interfaces\Doc_typesServiceInterface;
 
+use App\Observers\ProjectphaseEtudeObserver;
+use App\Models\ProjectphaseEtude;
 
 use App\Repositories\StatutJuridiqueRepository;
 use App\Repositories\OfferRepository;
@@ -45,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+            ProjectphaseEtude::observe(ProjectphaseEtudeObserver::class);
+
     }
 }

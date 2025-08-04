@@ -19,6 +19,8 @@ return new class extends Migration
             $table->string('Agent_Verification')->nullable();
             $table->date('Date_Debut_phase')->nullable();
             $table->date('Date_Fin_phase')->nullable();
+            $table->json('Agents_externes')->nullable();
+
             $table->timestamps();
         });
     }
