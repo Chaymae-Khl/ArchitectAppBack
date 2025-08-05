@@ -50,7 +50,7 @@ Route::post('/admin-docs', [ProjectController::class, 'uploadDocs']);
 Route::post('/projects/{uuid}/phase-etude-with-meetings', [ProjectController::class, 'storePhaseEtudeWithMeetings']);
 Route::get('projects/{projectId}/phase-etude', [ProjectController::class, 'getPhaseEtudeDetails']);
 Route::delete('projects/phase-etude/meetings/{meeting}', [ProjectController::class, 'deleteMeetingWithDocument']);
-
+Route::get('/projects/{projectId}/subphases/{subphaseName}/documents/{filename}', [ProjectController::class, 'viewSubphaseDocument']);
     // Document management sub-routes
    Route::prefix('/projects/{projectId}/documents')->group(function () {
     Route::get('/', [ProjectController::class, 'getProjectDocuments']);

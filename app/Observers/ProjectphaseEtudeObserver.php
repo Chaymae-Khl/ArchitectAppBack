@@ -11,11 +11,15 @@ class ProjectphaseEtudeObserver
      */
     public function created(ProjectphaseEtude $projectphaseEtude): void
     {
-        foreach (ProjectphaseEtudeSubphase::TYPES as $type) {
-            $phaseEtude->subphases()->create([
-                'name' => $type,
-            ]);
-        }
+         foreach (ProjectphaseEtudeSubphase::TYPES as $type) {
+        $projectphaseEtude->subphases()->create([
+            'name' => $type,
+            'date_debut' => null,
+            'date_fin' => null,
+            'agents' => [],
+            'documents' => []
+        ]);
+    }
     }
 
     /**
