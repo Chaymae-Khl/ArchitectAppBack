@@ -739,7 +739,7 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
             return response()->json(['error' => 'Project not found'], 404);
         }
 
-        // Create or update the phase etude
+        // Create or update the Phase Etude
         $phaseEtude = ProjectphaseEtude::updateOrCreate(
             ['project_id' => $project->id],
             [
@@ -748,7 +748,7 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
                 'Agent_Verification' => $validated['Agent_Verification'] ?? null,
                 'Date_Debut_phase' => $validated['Date_Debut_phase'] ?? null,
                 'Date_Fin_phase' => $validated['Date_Fin_phase'] ?? null,
-                'Agents_externes' => isset($validated['Agents_externes']) ? 
+                'Agents_externes' => isset($validated['Agents_externes']) ?
                     (is_array($validated['Agents_externes']) ? $validated['Agents_externes'] : json_decode($validated['Agents_externes'], true)) : null,
             ]
         );
@@ -756,26 +756,25 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
         // Handle meetings
         $existingMeetingIds = [];
         $createdMeetings = [];
-        
+
         foreach ($validated['meetings'] ?? [] as $meetingData) {
-            $meetingData = (array)$meetingData;
-            
+            $meetingData = (array) $meetingData;
+
             $meetingDataToSave = [
-                'Date_Reunion' => $meetingData['Date_Reunion'],
-                'Lieu_Reunion' => $meetingData['Lieu_Reunion'],
+                'Date_Reunion' => $meetingData['Date_Reunion'] ?? null,
+                'Lieu_Reunion' => $meetingData['Lieu_Reunion'] ?? null,
                 'project_phase_etude_id' => $phaseEtude->id
             ];
 
-            // Handle file upload if present
+            // Handle meeting file upload
             if (isset($meetingData['Doc']) && $meetingData['Doc'] instanceof UploadedFile) {
-                // If updating an existing meeting, delete the old file first
                 if (isset($meetingData['id'])) {
                     $existingMeeting = MO_Meeting::find($meetingData['id']);
                     if ($existingMeeting && $existingMeeting->Doc) {
                         $this->deleteMeetingDocument($existingMeeting->Doc);
                     }
                 }
-                
+
                 $path = $this->storeMeetingDocument($meetingData['Doc'], $project->id);
                 $meetingDataToSave['Doc'] = $path;
             } elseif (isset($meetingData['Doc_url'])) {
@@ -796,65 +795,64 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
             }
         }
 
-        // Delete meetings that were removed
-        $meetingsToDelete = MO_Meeting::where('project_phase_etude_id', $phaseEtude->id)
+        // Delete removed meetings
+        MO_Meeting::where('project_phase_etude_id', $phaseEtude->id)
             ->whereNotIn('id', $existingMeetingIds)
-            ->get();
-
-        foreach ($meetingsToDelete as $meeting) {
-            if ($meeting->Doc) {
-                $this->deleteMeetingDocument($meeting->Doc);
-            }
-            $meeting->delete();
-        }
+            ->get()
+            ->each(function ($meeting) {
+                if ($meeting->Doc) {
+                    $this->deleteMeetingDocument($meeting->Doc);
+                }
+                $meeting->delete();
+            });
 
         // Handle subphases
-    $existingSubphaseIds = [];
-$createdSubphases = [];
-        
-        foreach($validated['subphases'] ?? [] as $index => $subphaseData) {
-    $subphaseData = (array)$subphaseData;
-    
-    // Initialize documents array
-    $documents = [];
-    if (isset($subphaseData['documents'])) {
-        $documents = is_array($subphaseData['documents']) ? 
-            $subphaseData['documents'] : 
-            json_decode($subphaseData['documents'], true) ?? [];
-    }
+        $existingSubphaseIds = [];
+        $createdSubphases = [];
 
-    // Handle new document uploads
-    if ($request->hasFile("subphases.{$index}.new_documents")) {
-        Log::info("Found new documents for subphase {$subphaseData['name']}");
-        
-        foreach ($request->file("subphases.{$index}.new_documents") as $file) {
-            try {
-                if ($file->isValid()) {
-                    Log::info("Processing file: " . $file->getClientOriginalName());
-                    $path = $this->storeSubphaseDocument($file, $project->id, $subphaseData['name']);
-                    
-                    $documents[] = [
-                        'name' => $file->getClientOriginalName(),
-                        'url' => $path
-                    ];
-                    
-                    Log::info("File stored successfully at: {$path}");
-                } else {
-                    Log::warning("Invalid file uploaded: " . $file->getClientOriginalName());
-                }
-            } catch (\Exception $e) {
-                Log::error("Failed to process file: " . $e->getMessage());
-                continue; // Skip this file but continue with others
+        foreach ($validated['subphases'] ?? [] as $index => $subphaseData) {
+            $subphaseData = (array) $subphaseData;
+
+            // Decode documents (if present)
+            $documents = [];
+            if (isset($subphaseData['documents'])) {
+                $documents = is_array($subphaseData['documents'])
+                    ? $subphaseData['documents']
+                    : json_decode($subphaseData['documents'], true) ?? [];
             }
-        }
-    }
+
+            // Handle new file uploads
+            if ($request->hasFile("subphases.{$index}.new_documents")) {
+                Log::info("Found new documents for subphase {$subphaseData['name']}");
+
+                foreach ($request->file("subphases.{$index}.new_documents") as $file) {
+                    try {
+                        if ($file->isValid()) {
+                            Log::info("Processing file: " . $file->getClientOriginalName());
+
+                            $path = $this->storeSubphaseDocument($file, $project->id, $subphaseData['name']);
+
+                            $documents[] = [
+                                'name' => $file->getClientOriginalName(),
+                                'url' => $path
+                            ];
+
+                            Log::info("File stored at: {$path}");
+                        } else {
+                            Log::warning("Invalid file: " . $file->getClientOriginalName());
+                        }
+                    } catch (\Exception $e) {
+                        Log::error("Error processing subphase file: " . $e->getMessage());
+                        continue;
+                    }
+                }
+            }
 
             $subphaseDataToSave = [
                 'name' => $subphaseData['name'],
                 'date_debut' => $subphaseData['date_debut'] ?? null,
                 'date_fin' => $subphaseData['date_fin'] ?? null,
-                'agents' => isset($subphaseData['agents']) ? 
-                    json_decode($subphaseData['agents'], true) : [],
+                'agents' => isset($subphaseData['agents']) ? json_decode($subphaseData['agents'], true) : [],
                 'documents' => $documents,
             ];
 
@@ -872,7 +870,7 @@ $createdSubphases = [];
             }
         }
 
-        // Delete subphases that were removed
+        // Delete removed subphases
         ProjectphaseEtudeSubphase::where('projectphase_etude_id', $phaseEtude->id)
             ->whereNotIn('id', $existingSubphaseIds)
             ->delete();
@@ -889,6 +887,7 @@ $createdSubphases = [];
 
     } catch (\Exception $e) {
         Log::error('Error in storePhaseEtudeWithMeetings: ' . $e->getMessage());
+
         return response()->json([
             'status' => 'error',
             'message' => 'Failed to save project phase etude with meetings and subphases',
@@ -897,36 +896,22 @@ $createdSubphases = [];
     }
 }
 
-private function storeSubphaseDocument(UploadedFile $file, int $projectId, string $subphaseName): string
+private function storeSubphaseDocument(UploadedFile $file, $projectId, $subphaseName): string
 {
-    $directory = public_path("documents/projects/PhaseEtude/subphases/{$projectId}/{$subphaseName}/");
+    $destination = public_path("documents/projects/PhaseEtude/subphases/{$projectId}/{$subphaseName}");
     
-    // Debug directory creation
-    if (!File::exists($directory)) {
-        Log::info("Creating directory: {$directory}");
-        $created = File::makeDirectory($directory, 0755, true);
-        if (!$created) {
-            Log::error("Failed to create directory: {$directory}");
-            throw new \Exception("Failed to create directory for documents");
-        }
+    // Create directory if it doesn't exist
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
     }
 
-    $filename = time() . '_' . $file->getClientOriginalName();
-    $fullPath = $directory . $filename;
+    // Generate unique filename
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
     
-    try {
-        // Debug file move
-        Log::info("Attempting to move file to: {$fullPath}");
-        $moved = $file->move($directory, $filename);
-        if (!$moved) {
-            throw new \Exception("File move operation failed");
-        }
-        
-        return "documents/projects/PhaseEtude/subphases/{$projectId}/{$subphaseName}/{$filename}";
-    } catch (\Exception $e) {
-        Log::error("Failed to move file: " . $e->getMessage());
-        throw $e;
-    }
+    // Move the file
+    $file->move($destination, $filename);
+
+    return "documents/projects/PhaseEtude/subphases/{$projectId}/{$subphaseName}/{$filename}";
 }
 
 private function deleteMeetingDocument(string $filePath): bool
@@ -944,17 +929,16 @@ private function deleteMeetingDocument(string $filePath): bool
  * @param int $projectId
  * @return string
  */
-private function storeMeetingDocument(UploadedFile $file, int $projectId): string
+private function storeMeetingDocument(UploadedFile $file, $projectId): string
 {
-    $directory = public_path("documents/projects/PhaseEtude/meetings/{$projectId}/");
-    if (!File::exists($directory)) {
-        File::makeDirectory($directory, 0755, true);
+    $destination = public_path("documents/projects/PhaseEtude/meetings/{$projectId}");
+    if (!file_exists($destination)) {
+        mkdir($destination, 0777, true);
     }
 
-    $filename = time() . '_' . $file->getClientOriginalName();
-    $file->move($directory, $filename);
+    $file->move($destination, $file->getClientOriginalName());
 
-    return "documents/projects/PhaseEtude/meetings/{$projectId}/{$filename}";
+    return "documents/projects/PhaseEtude/meetings/{$projectId}/" . $file->getClientOriginalName();
 }
 public function deleteMeetingWithDocument($meetingId): JsonResponse
 {
@@ -1052,4 +1036,5 @@ public function viewSubphaseDocument($projectId, $subphaseName, $filename)
         ], 500);
     }
 }
+
 }

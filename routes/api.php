@@ -51,6 +51,8 @@ Route::post('/projects/{uuid}/phase-etude-with-meetings', [ProjectController::cl
 Route::get('projects/{projectId}/phase-etude', [ProjectController::class, 'getPhaseEtudeDetails']);
 Route::delete('projects/phase-etude/meetings/{meeting}', [ProjectController::class, 'deleteMeetingWithDocument']);
 Route::get('/projects/{projectId}/subphases/{subphaseName}/documents/{filename}', [ProjectController::class, 'viewSubphaseDocument']);
+Route::delete('projects/{projectId}/subphases/{subphaseId}/documents/{docIndex}', [ProjectController::class, 'deleteSubphaseDocument']);
+    
     // Document management sub-routes
    Route::prefix('/projects/{projectId}/documents')->group(function () {
     Route::get('/', [ProjectController::class, 'getProjectDocuments']);
