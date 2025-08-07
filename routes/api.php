@@ -46,18 +46,27 @@ Route::get('/projects/project/{uuid}', [ProjectController::class, 'getByuuid']);
 Route::put('/projects/project-update/{id}', [ProjectController::class, 'update']);
 Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destroy']);
 Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generateContract']);
-Route::post('/admin-docs', [ProjectController::class, 'uploadDocs']);
+
+
+   //Phase etude - subPhaseEtude - meeting with project
 Route::post('/projects/{uuid}/phase-etude-with-meetings', [ProjectController::class, 'storePhaseEtudeWithMeetings']);
 Route::get('projects/{projectId}/phase-etude', [ProjectController::class, 'getPhaseEtudeDetails']);
 Route::delete('projects/phase-etude/meetings/{meeting}', [ProjectController::class, 'deleteMeetingWithDocument']);
 Route::get('/projects/{projectId}/subphases/{subphaseName}/documents/{filename}', [ProjectController::class, 'viewSubphaseDocument']);
 Route::delete('projects/{projectId}/subphases/{subphaseId}/documents/{docIndex}', [ProjectController::class, 'deleteSubphaseDocument']);
-    
+
+
+  //Autorisation - meeting with project
+Route::post('/projects/{projectId}/store-autorisation', [ProjectController::class, 'createAutorisationWithCommissions']);
+Route::get('/projects/{projectId}/autorisation', [ProjectController::class, 'getPhaseEtudeDetails']);
+
+
     // Document management sub-routes
-   Route::prefix('/projects/{projectId}/documents')->group(function () {
-    Route::get('/', [ProjectController::class, 'getProjectDocuments']);
-    Route::post('/', [ProjectController::class, 'uploadDocs']);
-   Route::delete('/{docId}', [ProjectController::class, 'deleteDocument']);
+Route::post('/admin-docs', [ProjectController::class, 'uploadDocs']);
+Route::prefix('/projects/{projectId}/documents')->group(function () {
+Route::get('/', [ProjectController::class, 'getProjectDocuments']);
+Route::post('/', [ProjectController::class, 'uploadDocs']);
+Route::delete('/{docId}', [ProjectController::class, 'deleteDocument']);
 
 });
 

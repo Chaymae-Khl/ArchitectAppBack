@@ -18,7 +18,8 @@ use App\Models\AdminDocs;
 use App\Models\ProjectphaseEtudeSubphase;
 use App\Models\MO_Meeting;
 use App\Models\ProjectphaseEtude;
-
+use App\Models\Commision;
+use App\Models\Autorisation;
 
 class ProjectController extends Controller
 {
@@ -709,6 +710,9 @@ public function deleteDocument($projectId, $docId)
         ], 500);
     }
 }
+
+//___________________________ PHASE ETUDE - MEETNGS - SUBPHASEETUDE (APS APD DCE PE)___________________________________________________________
+//add the phase etuse to the project inculding the meetings 
 public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonResponse
 {
     try {
@@ -1036,5 +1040,187 @@ public function viewSubphaseDocument($projectId, $subphaseName, $filename)
         ], 500);
     }
 }
+//___________________________AUTORISATION - COMMISIONS___________________________________________________________
+public function createAutorisationWithCommissions(Request $request, $projectId): JsonResponse
+{
+    try {
+        $validated = $request->validate([
+            'Date_Depot_Autorisation' => 'nullable|date',
+            'Date_Avis_Favorable' => 'nullable|date',
+            'Date_Recuperation_Autorisation' => 'nullable|date',
+            'Num_Autorisation' => 'nullable|string',
+            'Doc_Autorisation' => 'nullable|file',
+            'Doc_ODP' => 'nullable|file',
+            'Docs_Depose' => 'nullable',
+            'Docs_supplementaire' => 'nullable',
+            'commissions' => 'nullable',
+            'commissions.*.Date_Comision' => 'nullable|date',
+            'commissions.*.Agents_Admin' => 'nullable',
+            'commissions.*.PV' => 'nullable|file',
+        ]);
+
+        $project = $this->service->getoneProjectById($projectId);
+        if (!$project) {
+            return response()->json(['error' => 'Project not found'], 404);
+        }
+
+        // Create or update the Autorisation
+        $autorisationData = [
+            'Date_Depot_Autorisation' => $validated['Date_Depot_Autorisation'] ?? null,
+            'Date_Avis_Favorable' => $validated['Date_Avis_Favorable'] ?? null,
+            'Date_Recuperation_Autorisation' => $validated['Date_Recuperation_Autorisation'] ?? null,
+            'Num_Autorisation' => $validated['Num_Autorisation'] ?? null,
+             'Docs_Depose'  => isset($validated['Docs_Depose']) ?
+                    (is_array($validated['Docs_Depose']) ? $validated['Docs_Depose'] : json_decode($validated['Docs_Depose'], true)) : null,
+    'Docs_supplementaire'  => isset($validated['Docs_supplementaire']) ?
+                    (is_array($validated['Docs_supplementaire']) ? $validated['Docs_supplementaire'] : json_decode($validated['Docs_supplementaire'], true)) : null,
+        ];
+
+        // Handle file uploads for Autorisation
+        if ($request->hasFile('Doc_Autorisation')) {
+            $path = $this->storeAutorisationDocument($request->file('Doc_Autorisation'), $projectId);
+            $autorisationData['Doc_Autorisation'] = $path;
+        }
+
+        if ($request->hasFile('Doc_ODP')) {
+            $path = $this->storeAutorisationDocument($request->file('Doc_ODP'), $projectId);
+            $autorisationData['Doc_ODP'] = $path;
+        }
+
+        $autorisation = Autorisation::updateOrCreate(
+            ['project_id' => $project->id],
+            $autorisationData
+        );
+
+        // Handle commissions
+        $existingCommissionIds = [];
+        $createdCommissions = [];
+
+        foreach ($validated['commissions'] ?? [] as $commissionData) {
+            $commissionData = (array) $commissionData;
+            
+            $commissionDataToSave = [
+                'Date_Comision' => $commissionData['Date_Comision'] ?? null,
+                'Agents_Admin' => $commissionData['Agents_Admin'] ?? null,
+            ];
+
+            // Handle PV file upload
+            if (isset($commissionData['PV']) && $commissionData['PV'] instanceof UploadedFile) {
+                if (isset($commissionData['id'])) {
+                    $existingCommission = Commision::find($commissionData['id']);
+                    if ($existingCommission && $existingCommission->PV) {
+                        $this->deleteCommissionDocument($existingCommission->PV);
+                    }
+                }
+
+                $path = $this->storeCommissionDocument($commissionData['PV'], $projectId);
+                $commissionDataToSave['PV'] = $path;
+            }
+
+            if (isset($commissionData['id'])) {
+                $commission = Commision::find($commissionData['id']);
+                if ($commission) {
+                    $commission->update($commissionDataToSave);
+                    $existingCommissionIds[] = $commission->id;
+                    $createdCommissions[] = $commission;
+                }
+            } else {
+                $commission = $autorisation->Commision()->create($commissionDataToSave);
+                $createdCommissions[] = $commission;
+                $existingCommissionIds[] = $commission->id;
+            }
+        }
+
+        // Delete removed commissions
+        Commision::where('autorisation_id', $autorisation->id)
+            ->whereNotIn('id', $existingCommissionIds)
+            ->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Autorisation with commissions created/updated successfully',
+            'data' => [
+                'autorisation' => $autorisation,
+                'commissions' => $createdCommissions
+            ]
+        ], 201);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to create/update autorisation with commissions',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+private function storeAutorisationDocument(UploadedFile $file, $projectId): string
+{
+    $destination = public_path("documents/projects/autorisations/{$projectId}");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/autorisations/{$projectId}/{$filename}";
+}
+
+private function storeCommissionDocument(UploadedFile $file, $projectId): string
+{
+    $destination = public_path("documents/projects/autorisations/commissions/{$projectId}");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/autorisations/commissions/{$projectId}/{$filename}";
+}
+
+private function deleteCommissionDocument(string $filePath): bool
+{
+    $fullPath = public_path($filePath);
+    if (File::exists($fullPath)) {
+        return File::delete($fullPath);
+    }
+    return false;
+}
+
+public function getAutorisationDetails($projectId)
+{
+    try {
+        // Find the project phase étude with its meetings
+        $autorisation = Autorisation::with('Commision')
+            ->where('project_id', $projectId)
+            ->first();
+
+        if (!$phaseEtude) {
+            return response()->json([
+                'status' => 'success',
+                'data' => null,
+                'message' => 'No phase étude details found for this project'
+            ], 200);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $phaseEtude,
+            'message' => 'Phase étude details retrieved successfully'
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve phase étude details',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
 
 }

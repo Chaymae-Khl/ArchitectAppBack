@@ -69,7 +69,10 @@ class Project extends Model
     {
         return $this->hasOne(ProjectphaseEtude::class);
     }
-
+    public function Autorisation()
+    {
+        return $this->hasOne(Autorisation::class);
+    }
     public static function boot()
     {
         parent::boot();
