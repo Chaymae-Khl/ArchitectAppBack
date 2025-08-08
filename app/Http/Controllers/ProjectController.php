@@ -1044,8 +1044,9 @@ public function viewSubphaseDocument($projectId, $subphaseName, $filename)
 public function createAutorisationWithCommissions(Request $request, $projectId): JsonResponse
 {
     try {
+        // Validate the request
         $validated = $request->validate([
-            'Date_Depot_Autorisation' => 'nullable|date',
+              'Date_Depot_Autorisation' => 'nullable|date',
             'Date_Avis_Favorable' => 'nullable|date',
             'Date_Recuperation_Autorisation' => 'nullable|date',
             'Num_Autorisation' => 'nullable|string',
@@ -1070,22 +1071,24 @@ public function createAutorisationWithCommissions(Request $request, $projectId):
             'Date_Avis_Favorable' => $validated['Date_Avis_Favorable'] ?? null,
             'Date_Recuperation_Autorisation' => $validated['Date_Recuperation_Autorisation'] ?? null,
             'Num_Autorisation' => $validated['Num_Autorisation'] ?? null,
-             'Docs_Depose'  => isset($validated['Docs_Depose']) ?
-                    (is_array($validated['Docs_Depose']) ? $validated['Docs_Depose'] : json_decode($validated['Docs_Depose'], true)) : null,
-    'Docs_supplementaire'  => isset($validated['Docs_supplementaire']) ?
-                    (is_array($validated['Docs_supplementaire']) ? $validated['Docs_supplementaire'] : json_decode($validated['Docs_supplementaire'], true)) : null,
+            'Docs_Depose' => isset($validated['Docs_Depose']) ? json_decode($validated['Docs_Depose'], true) : null,
+            'Docs_supplementaire' => isset($validated['Docs_supplementaire']) ? json_decode($validated['Docs_supplementaire'], true) : null,
         ];
 
         // Handle file uploads for Autorisation
-        if ($request->hasFile('Doc_Autorisation')) {
-            $path = $this->storeAutorisationDocument($request->file('Doc_Autorisation'), $projectId);
-            $autorisationData['Doc_Autorisation'] = $path;
-        }
-
-        if ($request->hasFile('Doc_ODP')) {
-            $path = $this->storeAutorisationDocument($request->file('Doc_ODP'), $projectId);
-            $autorisationData['Doc_ODP'] = $path;
-        }
+      if ($request->hasFile('Doc_Autorisation')) {
+    // Get the existing autorisation if it exists
+    $autorisation = Autorisation::where('project_id', $project->id)->first();
+    $oldPath = $autorisation->Doc_Autorisation ?? null;
+    $path = $this->storeAutorisationDocument($request->file('Doc_Autorisation'), $projectId, $oldPath);
+    $autorisationData['Doc_Autorisation'] = $path;
+}
+if ($request->hasFile('Doc_ODP')) {
+    $autorisation = Autorisation::where('project_id', $project->id)->first();
+    $oldPath = $autorisation->Doc_ODP ?? null;
+    $path = $this->storeAutorisationDocument($request->file('Doc_ODP'), $projectId, $oldPath);
+    $autorisationData['Doc_ODP'] = $path;
+}
 
         $autorisation = Autorisation::updateOrCreate(
             ['project_id' => $project->id],
@@ -1104,18 +1107,22 @@ public function createAutorisationWithCommissions(Request $request, $projectId):
                 'Agents_Admin' => $commissionData['Agents_Admin'] ?? null,
             ];
 
-            // Handle PV file upload
-            if (isset($commissionData['PV']) && $commissionData['PV'] instanceof UploadedFile) {
-                if (isset($commissionData['id'])) {
-                    $existingCommission = Commision::find($commissionData['id']);
-                    if ($existingCommission && $existingCommission->PV) {
-                        $this->deleteCommissionDocument($existingCommission->PV);
-                    }
-                }
 
-                $path = $this->storeCommissionDocument($commissionData['PV'], $projectId);
-                $commissionDataToSave['PV'] = $path;
-            }
+            // Handle PV file upload
+           if (isset($commissionData['PV']) && $commissionData['PV'] instanceof UploadedFile) {
+    // Get the old file path if this is an update
+    $oldPath = null;
+    if (isset($commissionData['id'])) {
+        $existingCommission = Commision::find($commissionData['id']);
+        $oldPath = $existingCommission->PV ?? null;
+    }
+    
+    $path = $this->storeCommissionDocument($commissionData['PV'], $projectId, $oldPath);
+    $commissionDataToSave['PV'] = $path;
+} elseif (isset($commissionData['PV_url'])) {
+    // If no new file but existing path, keep the existing path
+    $commissionDataToSave['PV'] = $commissionData['PV_url'];
+}
 
             if (isset($commissionData['id'])) {
                 $commission = Commision::find($commissionData['id']);
@@ -1154,34 +1161,79 @@ public function createAutorisationWithCommissions(Request $request, $projectId):
     }
 }
 
-private function storeAutorisationDocument(UploadedFile $file, $projectId): string
+private function storeAutorisationDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
 {
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
     $destination = public_path("documents/projects/autorisations/{$projectId}");
     
     if (!File::exists($destination)) {
         File::makeDirectory($destination, 0755, true, true);
     }
 
+    // Generate a unique filename to prevent conflicts
     $filename = uniqid() . '_' . $file->getClientOriginalName();
     $file->move($destination, $filename);
 
     return "documents/projects/autorisations/{$projectId}/{$filename}";
 }
-
-private function storeCommissionDocument(UploadedFile $file, $projectId): string
+private function storeCommissionDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
 {
-    $destination = public_path("documents/projects/autorisations/commissions/{$projectId}");
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/autorisations/{$projectId}/commissions");
     
     if (!File::exists($destination)) {
         File::makeDirectory($destination, 0755, true, true);
     }
 
+    // Generate a unique filename to prevent conflicts
     $filename = uniqid() . '_' . $file->getClientOriginalName();
     $file->move($destination, $filename);
 
-    return "documents/projects/autorisations/commissions/{$projectId}/{$filename}";
+    return "documents/projects/autorisations/{$projectId}/commissions/{$filename}";
 }
 
+
+public function deleteCommission($commissionId): JsonResponse
+{
+    try {
+        $commission = Commision::find($commissionId);
+        
+        if (!$commission) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Commission not found'
+            ], 404);
+        }
+
+        // Delete the associated PV file if it exists
+        if ($commission->PV) {
+            $this->deleteCommissionDocument($commission->PV);
+        }
+
+        // Delete the commission record
+        $commission->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Commission and associated document deleted successfully'
+        ]);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to delete commission',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 private function deleteCommissionDocument(string $filePath): bool
 {
     $fullPath = public_path($filePath);
@@ -1190,37 +1242,111 @@ private function deleteCommissionDocument(string $filePath): bool
     }
     return false;
 }
-
-public function getAutorisationDetails($projectId)
+public function viewAutorisationDocument($projectId, $filename)
 {
     try {
-        // Find the project phase étude with its meetings
-        $autorisation = Autorisation::with('Commision')
-            ->where('project_id', $projectId)
-            ->first();
-
-        if (!$phaseEtude) {
+        $filePath = public_path("documents/projects/autorisations/{$projectId}/{$filename}");
+        
+        if (!file_exists($filePath)) {
             return response()->json([
-                'status' => 'success',
-                'data' => null,
-                'message' => 'No phase étude details found for this project'
-            ], 200);
+                'status' => 'error',
+                'message' => 'Document not found'
+            ], 404);
         }
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $phaseEtude,
-            'message' => 'Phase étude details retrieved successfully'
-        ], 200);
-
+        return response()->file($filePath);
     } catch (\Exception $e) {
         return response()->json([
             'status' => 'error',
-            'message' => 'Failed to retrieve phase étude details',
+            'message' => 'Failed to retrieve document',
             'error' => $e->getMessage()
         ], 500);
     }
 }
 
+public function viewCommissionPV($projectId, $filename)
+{
+    try {
+        $filePath = public_path("documents/projects/autorisations/{$projectId}/commissions/{$filename}");
+        
+        if (!file_exists($filePath)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Document not found'
+            ], 404);
+        }
+
+        return response()->file($filePath);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve document',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function getAutorisationDetails($projectId)
+{
+    try {
+        // Find the autorisation with its commissions
+        $autorisation = Autorisation::with('Commision')
+            ->where('project_id', $projectId)
+            ->first();
+
+        if (!$autorisation) {
+            return response()->json([
+                'status' => 'success',
+                'data' => null,
+                'message' => 'No autorisation details found for this project'
+            ], 200);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $autorisation,
+            'message' => 'Autorisation details retrieved successfully'
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve autorisation details',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+
+
+
+private function storeOrReplaceDocument(UploadedFile $file, string $directory, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath && File::exists(public_path($oldFilePath))) {
+        File::delete(public_path($oldFilePath));
+    }
+
+    // Create directory if it doesn't exist
+    if (!File::exists(public_path($directory))) {
+        File::makeDirectory(public_path($directory), 0755, true, true);
+    }
+
+    // Use original filename (sanitized)
+    $filename = preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
+    $file->move(public_path($directory), $filename);
+
+    return "$directory/$filename";
+}
+
+/**
+ * Delete a document if it exists
+ */
+private function deleteDocumentIfExists(?string $filePath): bool
+{
+    if ($filePath && File::exists(public_path($filePath))) {
+        return File::delete(public_path($filePath));
+    }
+    return false;
+}
 
 }

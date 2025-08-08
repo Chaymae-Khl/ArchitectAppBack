@@ -58,8 +58,10 @@ Route::delete('projects/{projectId}/subphases/{subphaseId}/documents/{docIndex}'
 
   //Autorisation - meeting with project
 Route::post('/projects/{projectId}/store-autorisation', [ProjectController::class, 'createAutorisationWithCommissions']);
-Route::get('/projects/{projectId}/autorisation', [ProjectController::class, 'getPhaseEtudeDetails']);
-
+Route::get('/projects/{projectId}/autorisation', [ProjectController::class, 'getAutorisationDetails']);
+Route::get('projects/{projectId}/autorisation/document/{filename}', [ProjectController::class, 'viewAutorisationDocument']);
+Route::get('projects/{projectId}/commissions/pv/{filename}', [ProjectController::class, 'viewCommissionPV']);
+Route::delete('projects/commissions/{commissionId}', [ProjectController::class, 'deleteCommission']);
 
     // Document management sub-routes
 Route::post('/admin-docs', [ProjectController::class, 'uploadDocs']);
