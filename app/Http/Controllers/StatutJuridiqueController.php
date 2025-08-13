@@ -30,5 +30,30 @@ class StatutJuridiqueController extends Controller
 
         return response()->json($statuts);
     }
+    public function destroy($id)
+    {
+        $this->service->delete($id);
+
+        return response()->json([
+            'message' => 'Statut Juridique deleted successfully'
+        ], 200);
+    }
+    public function deleteMaitreOuvrageById($maitreOuvrageId)
+    {
+        $this->service->deleteMaitreOuvrageById($maitreOuvrageId);
+
+        return response()->json([
+            'message' => 'Maitre Ouvrage deleted successfully'
+        ], 200);
+    }
+    public function update($id, StoreStatutJuridiqueRequest $request)
+    {
+        $statut = $this->service->update($id, $request->validated());
+
+        return response()->json([
+            'message' => 'Statut Juridique updated successfully',
+            'data' => $statut
+        ], 200);
+    }
 
 }

@@ -21,6 +21,9 @@ Route::post('/login', [AuthController::class, 'login']);
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);
 Route::get('/statutjuridiques', [StatutJuridiqueController::class, 'index']);
+Route::delete('/statut-juridiques-delete/{id}', [StatutJuridiqueController::class, 'destroy']);
+Route::delete('/maitre-ouvrage-delete/{maitreOuvrageId}', [StatutJuridiqueController::class, 'deleteMaitreOuvrageById']);
+Route::put('/statut-juridiques-update/{id}', [StatutJuridiqueController::class, 'update']);
 
 //prestation routes
 Route::apiResource('prestations', PrestationController::class);

@@ -21,4 +21,17 @@ class StatutJuridiqueService
 {
     return $this->repository->getAll();
 }
+public function delete($id)
+{
+    return $this->repository->deleteWithMaitresOuvrages($id);
+}
+public function deleteMaitreOuvrageById($maitreOuvrageId)
+{
+    return $this->repository->deleteMaitreOuvrageById($maitreOuvrageId);
+}
+public function update($id, array $data)
+{
+    return $this->repository->updateWithMaitresOuvrages($id, $data);
+}
+
 }
