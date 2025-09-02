@@ -12,6 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthService implements AuthServiceInterface
 {
+      protected const TOKEN_EXPIRATION_HOURS = 1;
+    protected const MAX_LOGIN_ATTEMPTS = 5;
+
     public function register(array $data): User
     {
         return User::create([
@@ -21,38 +24,45 @@ class AuthService implements AuthServiceInterface
         ]);
     }
 
-    public function login(array $credentials): array
-    {
-        $this->ensureIsNotRateLimited($credentials['email']);
-        
-        if (!Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']])) {
-            RateLimiter::hit($this->throttleKey($credentials['email']));
-            
-            throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
-            ]);
-        }
-
-        RateLimiter::clear($this->throttleKey($credentials['email']));
-        
-        $user = Auth::user();
-        $token = $user->createToken(
-        'auth_token', 
-        ['basic'],
-        now()->addMinutes(config('sanctum.expiration'))
-    )->plainTextToken;
+   public function login(array $credentials): array
+{
+    $this->ensureIsNotRateLimited($credentials['email']);
     
-    \Log::debug('Token created for user: ' . $user->id, ['token' => $token]);
+    $user = User::where('email', $credentials['email'])->first();
+    if (!$user || !Hash::check($credentials['password'], $user->password)) {
+        throw ValidationException::withMessages([
+            'email' => ['The provided credentials are incorrect.'],
+        ]);
+    }
+
+    $token = $this->createToken($user);
     
     return [
         'user' => $user,
-        'token' => $token
+        'token' => $token,
+        'token_expires_at' => now()->addHours(self::TOKEN_EXPIRATION_HOURS)
     ];
+}
+
+    protected function createToken(User $user): string
+    {
+        $token = $user->createToken(
+            'auth_token', 
+            ['basic'],
+            now()->addHours(self::TOKEN_EXPIRATION_HOURS)
+        )->plainTextToken;
+
+        \Log::debug('Token created for user: ' . $user->id, [
+            'token' => $token,
+            'expires_at' => now()->addHours(self::TOKEN_EXPIRATION_HOURS)
+        ]);
+
+        return $token;
     }
 
     protected function ensureIsNotRateLimited(string $email): void
     {
-        if (!RateLimiter::tooManyAttempts($this->throttleKey($email), 5)) {
+        if (!RateLimiter::tooManyAttempts($this->throttleKey($email), self::MAX_LOGIN_ATTEMPTS)) {
             return;
         }
 
@@ -78,7 +88,7 @@ class AuthService implements AuthServiceInterface
 
     public function logout(User $user): void
     {
-        $user->currentAccessToken()->delete(); // Delete only current token
+        $user->currentAccessToken()->delete();
     }
 
     public function getAllUsers()

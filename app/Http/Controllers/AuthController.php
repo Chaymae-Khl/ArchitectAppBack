@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    private $authService;
+   private $authService;
 
     public function __construct(AuthServiceInterface $authService)
     {
@@ -24,11 +24,15 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string',
+            'password' => 'required|string|min:8',
         ]);
 
         $user = $this->authService->register($validated);
-        return response()->json($user, Response::HTTP_CREATED);
+        
+        return response()->json([
+            'user' => $user,
+            'message' => 'User registered successfully'
+        ], Response::HTTP_CREATED);
     }
 
     public function login(Request $request)
@@ -41,10 +45,14 @@ class AuthController extends Controller
         try {
             $loginData = $this->authService->login($request->only('email', 'password'));
 
+          
+
             return response()->json([
                 'user' => $loginData['user'],
-                'message' => 'Login successful'
-            ])->withCookie($this->createSecureCookie($loginData['token']));
+                'message' => 'Login successful',
+                'token' => $loginData['token'],
+                'token_expires_at' => $loginData['token_expires_at']
+            ]);
 
         } catch (ValidationException $e) {
             return response()->json([
@@ -53,42 +61,34 @@ class AuthController extends Controller
             ], Response::HTTP_UNAUTHORIZED);
         } catch (\Exception $e) {
             return response()->json([
-                'message' => 'Authentication failed'
+                'message' => 'Authentication failed',
+                'error' => $e->getMessage()
             ], Response::HTTP_UNAUTHORIZED);
         }
     }
-
- protected function createSecureCookie(string $token)
-{
-    return cookie(
-        'auth_token',
-        $token,
-        config('sanctum.expiration', 1440),
-        '/',
-        null, // domain - set to null for localhost
-        false, // secure - false for localhost
-        true,  // httpOnly
-        false,
-        'Lax'
-    );
-}
 
     public function logout(Request $request)
     {
         $this->authService->logout($request->user());
 
         $cookie = Cookie::forget('auth_token');
-        return response()->json(['message' => 'Logged out'])->withCookie($cookie);
+        return response()->json([
+            'message' => 'Logged out successfully'
+        ])->withCookie($cookie);
     }
 
     public function user(Request $request)
     {
-        return response()->json($this->authService->user());
+        return response()->json([
+            'user' => $this->authService->user()
+        ]);
     }
 
     public function index()
     {
         $users = $this->authService->getAllUsers();
-        return response()->json($users);
+        return response()->json([
+            'users' => $users
+        ]);
     }
 }
