@@ -11,6 +11,7 @@ use App\Http\Controllers\StatutJuridiqueController;
 use App\Http\Controllers\IntervenantController;
 use App\Http\Controllers\OfficeController;
 use App\Http\Controllers\Doc_typesController;
+use App\Http\Controllers\HRController;
 
 
 Route::post('/register', [AuthController::class, 'register']);
@@ -89,3 +90,7 @@ Route::post('/office-create', [OfficeController::class, 'store']);
 Route::get('/offices', [OfficeController::class, 'index']);
 Route::delete('/office/delete/{id}', [OfficeController::class, 'destroy']);
 Route::get('/offices/contract', [OfficeController::class, 'getContract']);
+
+
+//Rh management routes
+Route::get('/users', [HRController::class, 'index']);

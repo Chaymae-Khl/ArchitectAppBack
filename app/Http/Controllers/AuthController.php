@@ -84,11 +84,4 @@ class AuthController extends Controller
         ]);
     }
 
-    public function index()
-    {
-        $users = $this->authService->getAllUsers();
-        return response()->json([
-            'users' => $users
-        ]);
-    }
 }

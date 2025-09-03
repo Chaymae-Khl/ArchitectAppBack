@@ -11,6 +11,10 @@ use App\Interfaces\ProjectServiceInterface;
 use App\Interfaces\IntervenantInterface;
 use App\Interfaces\OfficeInterface;
 use App\Interfaces\Doc_typesServiceInterface;
+use App\Interfaces\HRServiceInterface;
+
+
+use App\Services\HRService;
 
 use App\Observers\ProjectphaseEtudeObserver;
 use App\Models\ProjectphaseEtude;
@@ -33,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(AuthServiceInterface::class, AuthService::class);
+        $this->app->bind(HRServiceInterface::class, HRService::class);
         $this->app->bind(OfferServiceInterface::class, OfferRepository::class);
         $this->app->bind(StatutJuridiqueRepositoryInterface::class,StatutJuridiqueRepository::class);
         $this->app->bind(PrestationRepositoryInterface::class, PrestationRepository::class);
