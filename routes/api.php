@@ -94,3 +94,8 @@ Route::get('/offices/contract', [OfficeController::class, 'getContract']);
 
 //Rh management routes
 Route::get('/users', [HRController::class, 'index']);
+Route::delete('/users/deleteUser/{id}', [HRController::class, 'deleteUser']);
+Route::put('/users/updateUser/{id}', [HRController::class, 'updateUser']);
+
+Route::post('/users/{id}/assign-role', [HRController::class, 'assignRole']);
+Route::get('/roles', [HRController::class, 'getRoles']);
