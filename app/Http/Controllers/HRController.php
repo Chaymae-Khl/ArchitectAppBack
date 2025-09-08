@@ -60,7 +60,19 @@ class HRController extends Controller
             'user' => $user->load('roles') // return user with roles
         ]);
     }
+  public function updatePassword(Request $request, $id)
+    {
+        $request->validate([
+            'password' => 'required|string|min:8|confirmed'
+        ]);
 
+        $user = $this->hrService->updateUserPassword($id, $request->password);
+
+        return response()->json([
+            'message' => 'Password updated successfully',
+            'user' => $user
+        ]);
+    }
 
 
     // Role Management

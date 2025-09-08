@@ -4,6 +4,7 @@ namespace App\Services;
 use App\Interfaces\HRServiceInterface;
 use App\Models\User; 
 use \Spatie\Permission\Models\Role; 
+use Illuminate\Support\Facades\Hash;
 
 
 class HRService implements HRServiceInterface
@@ -20,14 +21,7 @@ class HRService implements HRServiceInterface
         $user->assignRole($role);
         return $user;
     }
-
-    // Role Management
-    public function getRoles()
-    {
-    return Role::select('id', 'name')->get();
-    }
-
-    public function deleteUser(int $userId)
+  public function deleteUser(int $userId)
     {
     $user = User::findOrFail($userId);
     $user->delete();
@@ -48,4 +42,23 @@ class HRService implements HRServiceInterface
 
         return $user;
     }
+
+ public function updateUserPassword(int $userId, string $password)
+    {
+        $user = User::findOrFail($userId);
+        $user->update([
+            'password' => Hash::make($password)
+        ]);
+        
+        return $user;
+    }
+
+
+    // Role Management
+    public function getRoles()
+    {
+    return Role::select('id', 'name')->get();
+    }
+
+  
 }

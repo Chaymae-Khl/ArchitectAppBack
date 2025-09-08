@@ -9,6 +9,7 @@ interface HRServiceInterface
     public function getAllUsers();
     public function deleteUser(int $userId);
     public function updateUser(int $userId, array $data);
+    public function updateUserPassword(int $userId, string $password); 
 
 
 

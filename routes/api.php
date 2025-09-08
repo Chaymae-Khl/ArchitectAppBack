@@ -17,7 +17,7 @@ use App\Http\Controllers\HRController;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
-// Route::middleware('auth:sanctum')->group(function () {});
+Route::middleware('auth:sanctum')->group(function () {});
 
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);
@@ -92,10 +92,12 @@ Route::delete('/office/delete/{id}', [OfficeController::class, 'destroy']);
 Route::get('/offices/contract', [OfficeController::class, 'getContract']);
 
 
-//Rh management routes
+//Users management routes
 Route::get('/users', [HRController::class, 'index']);
 Route::delete('/users/deleteUser/{id}', [HRController::class, 'deleteUser']);
 Route::put('/users/updateUser/{id}', [HRController::class, 'updateUser']);
+Route::put('/users/{id}/password', [HRController::class, 'updatePassword']);
 
 Route::post('/users/{id}/assign-role', [HRController::class, 'assignRole']);
+//Roles management routes
 Route::get('/roles', [HRController::class, 'getRoles']);
