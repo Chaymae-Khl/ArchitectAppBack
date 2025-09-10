@@ -9,6 +9,7 @@ class Project extends Model
 {
     protected $fillable = [
         'offer_id',
+        'chantier_id',
         'coordinates',
         'surface_batie',
         'surface_plancher',
@@ -73,6 +74,11 @@ class Project extends Model
     {
         return $this->hasOne(Autorisation::class);
     }
+        public function chantier()
+    {
+        return $this->belongsTo(Chantier::class);
+    }
+    
     public static function boot()
     {
         parent::boot();

@@ -12,7 +12,17 @@ class Intervenant extends Model
     protected $fillable = [
         'id',
         'intervenantName',
-        'intervenantType'
+        'intervenantType',
+        'TypePersone',//Personne physique , Personne morale
+        'Denomination',
+        'RC',
+        'CIN',
+        'Contact',
+        'LettreAffectation',
+        'DebutAssurance',
+        'FinAssurance',
+        'NumPolice',
+        'Assurance'
     ];
     
 public function projects()
