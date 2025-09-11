@@ -12,7 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('projects', function (Blueprint $table) {
-           $table->foreignId('chantier_id')->constrained()->onDelete('cascade')->nullable()->nullable();
+            $table->unsignedBigInteger('chantier_id')->nullable();
+            $table->foreign('chantier_id')->references('id')->on('chantiers')->onDelete('cascade');
 
         });
     }

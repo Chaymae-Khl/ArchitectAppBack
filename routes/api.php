@@ -50,6 +50,8 @@ Route::get('/projects/project/{uuid}', [ProjectController::class, 'getByuuid']);
 Route::put('/projects/project-update/{id}', [ProjectController::class, 'update']);
 Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destroy']);
 Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generateContract']);
+Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updateProjectIntervenants']);
+Route::get('/projects/{uuid}/intervenants', [ProjectController::class, 'getProjectIntervenants']);
 
 
    //Phase etude - subPhaseEtude - meeting with project

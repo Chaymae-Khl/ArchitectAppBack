@@ -15,6 +15,16 @@ return new class extends Migration
             $table->id();
             $table->foreignId('intervenant_id')->constrained('_intervenants')->onDelete('cascade');
             $table->foreignId('project_id')->constrained('projects')->onDelete('cascade');
+             $table->string('TypePersone')->nullable(); //Personne physique , Personne morale
+          $table->string('Denomination')->nullable();
+          $table->string('RC')->nullable();
+          $table->string('CIN')->nullable();
+          $table->string('Contact')->nullable();
+          $table->string('LettreAffectation')->nullable();
+          $table->date('DebutAssurance')->nullable();
+          $table->date('FinAssurance')->nullable();
+          $table->string('NumPolice')->nullable();
+          $table->string('Assurance')->nullable();
             $table->timestamps();
         });
     }

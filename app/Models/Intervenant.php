@@ -13,16 +13,7 @@ class Intervenant extends Model
         'id',
         'intervenantName',
         'intervenantType',
-        'TypePersone',//Personne physique , Personne morale
-        'Denomination',
-        'RC',
-        'CIN',
-        'Contact',
-        'LettreAffectation',
-        'DebutAssurance',
-        'FinAssurance',
-        'NumPolice',
-        'Assurance'
+       
     ];
     
 public function projects()

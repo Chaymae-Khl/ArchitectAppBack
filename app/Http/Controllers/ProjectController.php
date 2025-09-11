@@ -1349,4 +1349,121 @@ private function deleteDocumentIfExists(?string $filePath): bool
     return false;
 }
 
+public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
+{
+    try {
+        $validated = $request->validate([
+            'intervenants' => 'required|array',
+            'intervenants.*' => 'exists:_intervenants,id',
+            'intervenant_details' => 'sometimes|array',
+            'intervenant_details.*.intervenant_id' => 'required|exists:_intervenants,id',
+            'intervenant_details.*.TypePersone' => 'nullable|string',
+            'intervenant_details.*.Denomination' => 'nullable|string',
+            'intervenant_details.*.RC' => 'nullable|string',
+            'intervenant_details.*.CIN' => 'nullable|string',
+            'intervenant_details.*.Contact' => 'nullable|string',
+            'intervenant_details.*.LettreAffectation' => 'nullable|string',
+            'intervenant_details.*.DebutAssurance' => 'nullable|date',
+            'intervenant_details.*.FinAssurance' => 'nullable|date',
+            'intervenant_details.*.NumPolice' => 'nullable|string',
+            'intervenant_details.*.Assurance' => 'nullable|string',
+        ]);
+
+        $project = $this->service->getoneProjectById($uuid);
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        // Sync intervenants (basic many-to-many relationship)
+        $project->intervenants()->sync($validated['intervenants']);
+
+        // Update pivot table details if provided
+        if (isset($validated['intervenant_details'])) {
+            foreach ($validated['intervenant_details'] as $detail) {
+                $pivotData = [
+                    'TypePersone' => $detail['TypePersone'] ?? null,
+                    'Denomination' => $detail['Denomination'] ?? null,
+                    'RC' => $detail['RC'] ?? null,
+                    'CIN' => $detail['CIN'] ?? null,
+                    'Contact' => $detail['Contact'] ?? null,
+                    'LettreAffectation' => $detail['LettreAffectation'] ?? null,
+                    'DebutAssurance' => $detail['DebutAssurance'] ?? null,
+                    'FinAssurance' => $detail['FinAssurance'] ?? null,
+                    'NumPolice' => $detail['NumPolice'] ?? null,
+                    'Assurance' => $detail['Assurance'] ?? null,
+                ];
+
+                // Remove null values to avoid overwriting existing data with null
+                $pivotData = array_filter($pivotData, function ($value) {
+                    return $value !== null;
+                });
+
+                if (!empty($pivotData)) {
+                    $project->intervenants()->updateExistingPivot($detail['intervenant_id'], $pivotData);
+                }
+            }
+        }
+
+        // Reload the project with intervenants
+        $project->load('intervenants');
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Project intervenants updated successfully',
+            'data' => $project
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to update project intervenants',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+public function getProjectIntervenants($uuid): JsonResponse
+{
+    try {
+        $project = $this->service->getoneProjectById($uuid);
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        // Load intervenants with pivot data
+        $intervenants = $project->intervenants()->withPivot([
+            'TypePersone',
+            'Denomination',
+            'RC',
+            'CIN',
+            'Contact',
+            'LettreAffectation',
+            'DebutAssurance',
+            'FinAssurance',
+            'NumPolice',
+            'Assurance'
+        ])->get();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $intervenants
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve project intervenants',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
 }

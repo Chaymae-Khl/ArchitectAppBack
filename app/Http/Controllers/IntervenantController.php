@@ -29,6 +29,8 @@ class IntervenantController extends Controller
        $validated = $request->validate([
             'intervenantName' => 'required|string|max:255',
             'intervenantType' => 'required|string|max:255',
+            
+
         ]);
   try {
         $intervenant = $this->service->create($request->all());
