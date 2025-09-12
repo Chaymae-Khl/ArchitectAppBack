@@ -20,6 +20,9 @@ use App\Models\MO_Meeting;
 use App\Models\ProjectphaseEtude;
 use App\Models\Commision;
 use App\Models\Autorisation;
+use App\Models\ResponsableChantier;
+use App\Models\Chantier;
+
 
 class ProjectController extends Controller
 {
@@ -1352,25 +1355,28 @@ private function deleteDocumentIfExists(?string $filePath): bool
 public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
 {
     try {
-        $validated = $request->validate([
-            'intervenants' => 'required|array',
-            'intervenants.*' => 'exists:_intervenants,id',
-            'intervenant_details' => 'sometimes|array',
-            'intervenant_details.*.intervenant_id' => 'required|exists:_intervenants,id',
-            'intervenant_details.*.TypePersone' => 'nullable|string',
-            'intervenant_details.*.Denomination' => 'nullable|string',
-            'intervenant_details.*.RC' => 'nullable|string',
-            'intervenant_details.*.CIN' => 'nullable|string',
-            'intervenant_details.*.Contact' => 'nullable|string',
-            'intervenant_details.*.LettreAffectation' => 'nullable|string',
-            'intervenant_details.*.DebutAssurance' => 'nullable|date',
-            'intervenant_details.*.FinAssurance' => 'nullable|date',
-            'intervenant_details.*.NumPolice' => 'nullable|string',
-            'intervenant_details.*.Assurance' => 'nullable|string',
-        ]);
+  $validated = $request->validate([
+    'intervenant_details' => 'required|array',
+    'intervenant_details.*.intervenant_id' => 'nullable|exists:_intervenants,id',
+
+    // Only required when intervenant_id is null
+    'intervenant_details.*.intervenantName' => 'required_without:intervenant_details.*.intervenant_id|string',
+    'intervenant_details.*.intervenantType' => 'required_without:intervenant_details.*.intervenant_id|string',
+
+    'intervenant_details.*.Denomination' => 'nullable|string',
+    'intervenant_details.*.RC' => 'nullable|string',
+    'intervenant_details.*.CIN' => 'nullable|string',
+    'intervenant_details.*.Contact' => 'nullable|string',
+    'intervenant_details.*.LettreAffectation' => 'nullable|string',
+    'intervenant_details.*.DebutAssurance' => 'nullable|date',
+    'intervenant_details.*.FinAssurance' => 'nullable|date',
+    'intervenant_details.*.NumPolice' => 'nullable|string',
+    'intervenant_details.*.Assurance' => 'nullable|string',
+    'intervenant_details.*.TypePersone' => 'nullable|string',
+]);
 
         $project = $this->service->getoneProjectById($uuid);
-        
+
         if (!$project) {
             return response()->json([
                 'status' => 'error',
@@ -1378,37 +1384,46 @@ public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
             ], 404);
         }
 
-        // Sync intervenants (basic many-to-many relationship)
-        $project->intervenants()->sync($validated['intervenants']);
+        $intervenantIds = [];
 
-        // Update pivot table details if provided
-        if (isset($validated['intervenant_details'])) {
-            foreach ($validated['intervenant_details'] as $detail) {
-                $pivotData = [
-                    'TypePersone' => $detail['TypePersone'] ?? null,
-                    'Denomination' => $detail['Denomination'] ?? null,
-                    'RC' => $detail['RC'] ?? null,
-                    'CIN' => $detail['CIN'] ?? null,
-                    'Contact' => $detail['Contact'] ?? null,
-                    'LettreAffectation' => $detail['LettreAffectation'] ?? null,
-                    'DebutAssurance' => $detail['DebutAssurance'] ?? null,
-                    'FinAssurance' => $detail['FinAssurance'] ?? null,
-                    'NumPolice' => $detail['NumPolice'] ?? null,
-                    'Assurance' => $detail['Assurance'] ?? null,
-                ];
+        foreach ($validated['intervenant_details'] ?? [] as $detail) {
+    $intervenantId = $detail['intervenant_id'];
 
-                // Remove null values to avoid overwriting existing data with null
-                $pivotData = array_filter($pivotData, function ($value) {
-                    return $value !== null;
-                });
-
-                if (!empty($pivotData)) {
-                    $project->intervenants()->updateExistingPivot($detail['intervenant_id'], $pivotData);
-                }
-            }
+    // Case 1: Create new intervenant if no id
+    if (!$intervenantId) {
+        $newIntervenant = \App\Models\Intervenant::create([
+            'intervenantName' => $detail['intervenantName'],
+            'intervenantType' => $detail['intervenantType'],
+        ]);
+        $intervenantId = $newIntervenant->id;
+    } else {
+        // Case 2: Update existing intervenant if name/type provided
+        $intervenant = \App\Models\Intervenant::find($intervenantId);
+        if ($intervenant && (isset($detail['intervenantName']) || isset($detail['intervenantType']))) {
+            $intervenant->update(array_filter([
+                'intervenantName' => $detail['intervenantName'] ?? null,
+                'intervenantType' => $detail['intervenantType'] ?? null,
+            ]));
         }
+    }
 
-        // Reload the project with intervenants
+    $intervenantIds[] = $intervenantId;
+
+    // Attach or update pivot
+ $pivotData = collect($detail)->only([
+        'TypePersone', 'Denomination', 'RC', 'CIN', 'Contact',
+        'LettreAffectation', 'DebutAssurance', 'FinAssurance',
+        'NumPolice', 'Assurance'
+    ])->filter()->toArray();
+
+    $project->intervenants()->syncWithoutDetaching([
+        $intervenantId => $pivotData
+    ]);
+}
+
+// Remove ones not included
+$project->intervenants()->sync($intervenantIds);
+
         $project->load('intervenants');
 
         return response()->json([
@@ -1425,6 +1440,204 @@ public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
         ], 500);
     }
 }
+
+
+
+public function createOrUpdateChantierWithResponsables(Request $request, $projectUuid): JsonResponse
+{
+    try {
+        // Validate the request
+        $validated = $request->validate([
+            // ResponsableChantier fields
+            'responsables' => 'nullable|array',
+            'responsables.*.id' => 'nullable|exists:responsable_chantiers,id',
+            'responsables.*.TypePersone' => 'required|in:Personne physique,Personne morale',
+            'responsables.*.Denomination' => 'nullable|string',
+            'responsables.*.RC' => 'nullable|string',
+            'responsables.*.CIN' => 'nullable|string',
+            'responsables.*.Contact' => 'nullable|string',
+            'responsables.*.LettreAffectation' => 'nullable|string',
+            'responsables.*.DebutAssurance' => 'nullable|date',
+            'responsables.*.FinAssurance' => 'nullable|date',
+            'responsables.*.NumPolice' => 'nullable|string',
+            'responsables.*.Assurance' => 'nullable|string',
+        ]);
+
+        // Find the project
+        $project = $this->service->getoneProjectById($projectUuid);
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        // Create or update Chantier
+        $chantierData = $validated['chantier_data'] ?? [];
+        
+        $chantier = null;
+        if ($project->chantier_id) {
+            // Update existing chantier
+            $chantier = Chantier::find($project->chantier_id);
+            if ($chantier && !empty($chantierData)) {
+                $chantier->update($chantierData);
+            }
+        } else {
+            // Create new chantier if data provided
+            if (!empty($chantierData)) {
+                $chantier = Chantier::create($chantierData);
+                // Update project with chantier_id
+                $project->update(['chantier_id' => $chantier->id]);
+            }
+        }
+
+        // If no chantier exists and no data provided, create empty chantier
+        if (!$chantier) {
+            $chantier = Chantier::create([]);
+            $project->update(['chantier_id' => $chantier->id]);
+        }
+
+        // Handle ResponsableChantier records
+        $existingResponsableIds = [];
+        $createdResponsables = [];
+
+        foreach ($validated['responsables'] ?? [] as $responsableData) {
+            $responsableData = (array) $responsableData;
+
+            $responsableDataToSave = [
+                'chantier_id' => $chantier->id,
+                'TypePersone' => $responsableData['TypePersone'],
+                'Denomination' => $responsableData['Denomination'] ?? null,
+                'RC' => $responsableData['RC'] ?? null,
+                'CIN' => $responsableData['CIN'] ?? null,
+                'Contact' => $responsableData['Contact'] ?? null,
+                'LettreAffectation' => $responsableData['LettreAffectation'] ?? null,
+                'DebutAssurance' => $responsableData['DebutAssurance'] ?? null,
+                'FinAssurance' => $responsableData['FinAssurance'] ?? null,
+                'NumPolice' => $responsableData['NumPolice'] ?? null,
+                'Assurance' => $responsableData['Assurance'] ?? null,
+            ];
+
+            if (isset($responsableData['id']) && $responsableData['id']) {
+                // Update existing responsable
+                $responsable = ResponsableChantier::find($responsableData['id']);
+                if ($responsable && $responsable->chantier_id == $chantier->id) {
+                    $responsable->update($responsableDataToSave);
+                    $existingResponsableIds[] = $responsable->id;
+                    $createdResponsables[] = $responsable;
+                }
+            } else {
+                // Create new responsable
+                $responsable = ResponsableChantier::create($responsableDataToSave);
+                $createdResponsables[] = $responsable;
+                $existingResponsableIds[] = $responsable->id;
+            }
+        }
+
+        // Delete responsables that were removed (not in the current request)
+        if (!empty($existingResponsableIds)) {
+            ResponsableChantier::where('chantier_id', $chantier->id)
+                ->whereNotIn('id', $existingResponsableIds)
+                ->delete();
+        } else {
+            // If no responsables provided, delete all existing ones
+            ResponsableChantier::where('chantier_id', $chantier->id)->delete();
+        }
+
+        // Load the chantier with its responsables for response
+        $chantier->load('ResponsableChantier');
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Chantier with responsables created/updated successfully',
+            'data' => [
+                'chantier' => $chantier,
+                'responsables' => $createdResponsables,
+                'project' => $project->fresh()
+            ]
+        ], 200);
+
+    } catch (\Exception $e) {
+        Log::error('Error in createOrUpdateChantierWithResponsables: ' . $e->getMessage());
+
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to create/update chantier with responsables',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+/**
+ * Get chantier details with responsables for a project
+ */
+public function getChantierDetails($projectUuid): JsonResponse
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        $chantier = null;
+        if ($project->chantier_id) {
+            $chantier = Chantier::with('ResponsableChantier')->find($project->chantier_id);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $chantier,
+            'message' => $chantier ? 'Chantier details retrieved successfully' : 'No chantier found for this project'
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve chantier details',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+/**
+ * Delete a specific responsable chantier
+ */
+public function deleteResponsableChantier($responsableId): JsonResponse
+{
+    try {
+        $responsable = ResponsableChantier::find($responsableId);
+        
+        if (!$responsable) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Responsable chantier not found'
+            ], 404);
+        }
+
+        $responsable->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Responsable chantier deleted successfully'
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to delete responsable chantier',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+
+
+
+
 
 public function getProjectIntervenants($uuid): JsonResponse
 {

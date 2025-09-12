@@ -52,6 +52,9 @@ Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destr
 Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generateContract']);
 Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updateProjectIntervenants']);
 Route::get('/projects/{uuid}/intervenants', [ProjectController::class, 'getProjectIntervenants']);
+Route::put('/projects/{uuid}/CreateResponsablesChantier', [ProjectController::class, 'createOrUpdateChantierWithResponsables']);
+Route::get('/projects/{uuid}/ResponsableChantier', [ProjectController::class, 'getChantierDetails']);
+
 
 
    //Phase etude - subPhaseEtude - meeting with project
