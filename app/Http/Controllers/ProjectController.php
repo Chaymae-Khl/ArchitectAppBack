@@ -22,6 +22,7 @@ use App\Models\Commision;
 use App\Models\Autorisation;
 use App\Models\ResponsableChantier;
 use App\Models\Chantier;
+use App\Models\AssuranceChantier;
 
 
 class ProjectController extends Controller
@@ -1352,6 +1353,11 @@ private function deleteDocumentIfExists(?string $filePath): bool
     return false;
 }
 
+
+
+//ProjectIntervenants 
+ //CreateOrUpdateIntervenants FOR PROJECT
+
 public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
 {
     try {
@@ -1441,8 +1447,50 @@ $project->intervenants()->sync($intervenantIds);
     }
 }
 
+// Get project intervenants
+public function getProjectIntervenants($uuid): JsonResponse
+{
+    try {
+        $project = $this->service->getoneProjectById($uuid);
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
 
+        // Load intervenants with pivot data
+        $intervenants = $project->intervenants()->withPivot([
+            'TypePersone',
+            'Denomination',
+            'RC',
+            'CIN',
+            'Contact',
+            'LettreAffectation',
+            'DebutAssurance',
+            'FinAssurance',
+            'NumPolice',
+            'Assurance'
+        ])->get();
 
+        return response()->json([
+            'status' => 'success',
+            'data' => $intervenants
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve project intervenants',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+//phase chantier with project
+
+ //create or update phase chantier responsables with project 
 public function createOrUpdateChantierWithResponsables(Request $request, $projectUuid): JsonResponse
 {
     try {
@@ -1452,7 +1500,7 @@ public function createOrUpdateChantierWithResponsables(Request $request, $projec
             'responsables' => 'nullable|array',
             'responsables.*.id' => 'nullable|exists:responsable_chantiers,id',
             'responsables.*.TypePersone' => 'required|in:Personne physique,Personne morale',
-            'responsables.*.Denomination' => 'nullable|string',
+            'responsables.*.Denomination' => 'nullable|string', //this field is used for the nom&prenom and denomination beacause we have a condition someytime we display denomination and sometimes we display nom&prenom
             'responsables.*.RC' => 'nullable|string',
             'responsables.*.CIN' => 'nullable|string',
             'responsables.*.Contact' => 'nullable|string',
@@ -1601,48 +1649,81 @@ public function getChantierDetails($projectUuid): JsonResponse
             'error' => $e->getMessage()
         ], 500);
     }
-}
+    }
 
-/**
- * Delete a specific responsable chantier
- */
-public function deleteResponsableChantier($responsableId): JsonResponse
+//Assurance chantier with project
+   //Create Or Update Assurance Chantier with Project
+
+public function createOrUpdateAssurancesChantier(Request $request, $projectUuid): JsonResponse
 {
     try {
-        $responsable = ResponsableChantier::find($responsableId);
-        
-        if (!$responsable) {
+        $project = $this->service->getoneProjectById($projectUuid);
+
+        if (!$project || !$project->chantier) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Responsable chantier not found'
+                'message' => 'Project or its chantier not found'
             ], 404);
         }
 
-        $responsable->delete();
+        $data = $request->validate([
+            'assurances' => 'required|array',
+            'assurances.*.id' => 'sometimes|integer|exists:assurance_chantier,id',
+            'assurances.*.Assurance' => 'nullable|string|max:255',
+            'assurances.*.NumPolice' => 'nullable|string|max:255',
+            'assurances.*.DebutAssurance' => 'nullable|date',
+            'assurances.*.FinAssurance' => 'nullable|date',
+        ]);
+
+        $chantier = $project->chantier;
+        $assurancesProcessed = [];
+        $existingAssuranceIds = [];
+
+        foreach ($data['assurances'] as $assuranceData) {
+            if (isset($assuranceData['id'])) {
+                // Update existing record
+                $assurance = $chantier->AssuranceChantier()->findOrFail($assuranceData['id']);
+                $assurance->update($assuranceData);
+                $existingAssuranceIds[] = $assuranceData['id'];
+            } else {
+                // Create new record
+                $assurance = $chantier->AssuranceChantier()->create($assuranceData);
+                $existingAssuranceIds[] = $assurance->id;
+            }
+            $assurancesProcessed[] = $assurance;
+        }
+
+        // Delete assurances that were not included in the request
+        $chantier->AssuranceChantier()
+            ->whereNotIn('id', $existingAssuranceIds)
+            ->delete();
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Responsable chantier deleted successfully'
+            'message' => 'Assurances Chantier processed successfully',
+            'data' => $assurancesProcessed
         ], 200);
 
+    } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'One or more assurances not found',
+            'error' => $e->getMessage()
+        ], 404);
     } catch (\Exception $e) {
         return response()->json([
             'status' => 'error',
-            'message' => 'Failed to delete responsable chantier',
+            'message' => 'Failed to process Assurances Chantier',
             'error' => $e->getMessage()
         ], 500);
     }
 }
 
-
-
-
-
-
-public function getProjectIntervenants($uuid): JsonResponse
+//get Assurances Chantiers
+public function getAssurancesChantiers($projectUuid): JsonResponse
 {
     try {
-        $project = $this->service->getoneProjectById($uuid);
+        $project = $this->service->getoneProjectById($projectUuid);
         
         if (!$project) {
             return response()->json([
@@ -1651,32 +1732,24 @@ public function getProjectIntervenants($uuid): JsonResponse
             ], 404);
         }
 
-        // Load intervenants with pivot data
-        $intervenants = $project->intervenants()->withPivot([
-            'TypePersone',
-            'Denomination',
-            'RC',
-            'CIN',
-            'Contact',
-            'LettreAffectation',
-            'DebutAssurance',
-            'FinAssurance',
-            'NumPolice',
-            'Assurance'
-        ])->get();
+        $chantier = null;
+        if ($project->chantier_id) {
+            $chantier = AssuranceChantier::where('chantier_id', $project->chantier_id)->get();
+        }
 
         return response()->json([
             'status' => 'success',
-            'data' => $intervenants
+            'data' => $chantier,
+            'message' => $chantier ? 'Assurances Chantier details retrieved successfully' : 'No Assurances Chantier found for this project'
         ], 200);
 
     } catch (\Exception $e) {
         return response()->json([
             'status' => 'error',
-            'message' => 'Failed to retrieve project intervenants',
+            'message' => 'Failed to retrieve chantier details',
             'error' => $e->getMessage()
         ], 500);
     }
-}
+    }
 
 }
