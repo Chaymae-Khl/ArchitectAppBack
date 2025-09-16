@@ -23,6 +23,11 @@ use App\Models\Autorisation;
 use App\Models\ResponsableChantier;
 use App\Models\Chantier;
 use App\Models\AssuranceChantier;
+use App\Models\TimingChantier;
+use App\Models\ArretChantier;
+use Illuminate\Support\Facades\DB;
+
+
 
 
 class ProjectController extends Controller
@@ -1500,6 +1505,7 @@ public function createOrUpdateChantierWithResponsables(Request $request, $projec
             'responsables' => 'nullable|array',
             'responsables.*.id' => 'nullable|exists:responsable_chantiers,id',
             'responsables.*.TypePersone' => 'required|in:Personne physique,Personne morale',
+            'responsables.*.Representant' => 'nullable|string',
             'responsables.*.Denomination' => 'nullable|string', //this field is used for the nom&prenom and denomination beacause we have a condition someytime we display denomination and sometimes we display nom&prenom
             'responsables.*.RC' => 'nullable|string',
             'responsables.*.CIN' => 'nullable|string',
@@ -1556,6 +1562,7 @@ public function createOrUpdateChantierWithResponsables(Request $request, $projec
                 'chantier_id' => $chantier->id,
                 'TypePersone' => $responsableData['TypePersone'],
                 'Denomination' => $responsableData['Denomination'] ?? null,
+                'Representant' => $responsableData['Representant'] ?? null,
                 'RC' => $responsableData['RC'] ?? null,
                 'CIN' => $responsableData['CIN'] ?? null,
                 'Contact' => $responsableData['Contact'] ?? null,
@@ -1651,7 +1658,7 @@ public function getChantierDetails($projectUuid): JsonResponse
     }
     }
 
-//Assurance chantier with project
+//Assurance chantier with chantier
    //Create Or Update Assurance Chantier with Project
 
 public function createOrUpdateAssurancesChantier(Request $request, $projectUuid): JsonResponse
@@ -1752,4 +1759,165 @@ public function getAssurancesChantiers($projectUuid): JsonResponse
     }
     }
 
+//Timing chantier with chantier
+
+  // Create or update TimingChantier
+public function createOrUpdateTimingChantier(Request $request, $projectUuid): JsonResponse
+{
+    try {
+        // Validate the request data
+        $validatedData = $request->validate([
+            'DateOuverture' => 'nullable|date',
+            'DateFinTravaux' => 'nullable|date',
+            'Date_Recuperation_provisoire' => 'nullable|date',
+            'PV_provisoire' => 'nullable|string',
+            'Date_Recuperation_definitive' => 'nullable|date',
+            'PV_definitive' => 'nullable|string',
+            'arrets' => 'nullable|array',
+            'arrets.*.DateArret' => 'nullable|date',
+            'arrets.*.DateReprise' => 'nullable|date',
+            'arrets.*.Motif' => 'nullable|string',
+            'arrets.*.Nbr_jours_arret' => 'nullable|integer|min:0'
+        ]);
+
+        // Find the project by UUID
+        $project = $this->service->getoneProjectById($projectUuid);
+        
+        // Get the chantier associated with the project
+        $chantier = $project->chantier;
+        
+       
+
+        DB::beginTransaction();
+
+        // Create or update the TimingChantier
+        $timingChantier = TimingChantier::updateOrCreate(
+            ['chantier_id' => $chantier->id],
+            [
+                'DateOuverture' => $validatedData['DateOuverture'] ?? null,
+                'DateFinTravaux' => $validatedData['DateFinTravaux'] ?? null,
+                'Date_Recuperation_provisoire' => $validatedData['Date_Recuperation_provisoire'] ?? null,
+                'PV_provisoire' => $validatedData['PV_provisoire'] ?? null,
+                'Date_Recuperation_definitive' => $validatedData['Date_Recuperation_definitive'] ?? null,
+                'PV_definitive' => $validatedData['PV_definitive'] ?? null,
+            ]
+        );
+
+        // Handle ArretChantier records if provided
+        if (isset($validatedData['arrets']) && is_array($validatedData['arrets'])) {
+            $arretIds = [];
+            
+            foreach ($validatedData['arrets'] as $index => $arretData) {
+                // Skip if DateArret is not provided
+                if (empty($arretData['DateArret'])) {
+                    continue;
+                }
+
+                // Calculate Nbr_jours_arret if not provided but dates are available
+                if (!isset($arretData['Nbr_jours_arret']) && 
+                    isset($arretData['DateArret']) && 
+                    isset($arretData['DateReprise'])) {
+                    $dateArret = \Carbon\Carbon::parse($arretData['DateArret']);
+                    $dateReprise = \Carbon\Carbon::parse($arretData['DateReprise']);
+                    $arretData['Nbr_jours_arret'] = $dateArret->diffInDays($dateReprise);
+                }
+
+                // Create or update ArretChantier using a unique identifier
+                // Use the array index or create a temporary ID to ensure uniqueness
+                $arretChantier = ArretChantier::updateOrCreate(
+                    [
+                        'timing_chantier_id' => $timingChantier->id,
+                        'DateArret' => $arretData['DateArret'],
+                        'Motif' => $arretData['Motif'] ?? null // Include Motif in unique key if needed
+                    ],
+                    [
+                        'DateReprise' => $arretData['DateReprise'] ?? null,
+                        'Motif' => $arretData['Motif'] ?? null,
+                        'Nbr_jours_arret' => $arretData['Nbr_jours_arret'] ?? 0
+                    ]
+                );
+                
+                $arretIds[] = $arretChantier->id;
+            }
+
+            // Delete any arrets that weren't included in the request
+            if (!empty($arretIds)) {
+                ArretChantier::where('timing_chantier_id', $timingChantier->id)
+                    ->whereNotIn('id', $arretIds)
+                    ->delete();
+            } else {
+                // If no arrets were provided, delete all existing ones
+                ArretChantier::where('timing_chantier_id', $timingChantier->id)->delete();
+            }
+        } else {
+            // If arrets array is not provided, delete all existing ones
+            ArretChantier::where('timing_chantier_id', $timingChantier->id)->delete();
+        }
+
+        DB::commit();
+
+        // Load the relationship with arrets for the response
+        $timingChantier->load('ArretChantier');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'TimingChantier and associated arrets saved successfully',
+            'data' => $timingChantier
+        ], 200);
+
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        DB::rollBack();
+        return response()->json([
+            'success' => false,
+            'message' => 'Validation error',
+            'errors' => $e->errors()
+        ], 422);
+        
+    } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+        DB::rollBack();
+        return response()->json([
+            'success' => false,
+            'message' => 'Project not found'
+        ], 404);
+        
+    } catch (\Exception $e) {
+        DB::rollBack();
+        Log::error('Error creating/updating TimingChantier: ' . $e->getMessage());
+        
+        return response()->json([
+            'success' => false,
+            'message' => 'An error occurred while saving the timing chantier',
+            'error' => env('APP_DEBUG') ? $e->getMessage() : 'Internal server error'
+        ], 500);
+    }
+}
+
+// GetTimingChantierOfProject
+public function getTimingChantierOfProject($projectUuid)
+{
+    $project = $this->service->getoneProjectById($projectUuid);
+
+    if (!$project) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Project not found'
+        ], 404);
+    }
+
+    $timingChantier = TimingChantier::with(['ArretChantier' => function($query) {
+        $query->orderByDesc('created_at');
+    }])->where('chantier_id', $project->id)->first();
+
+    if (!$timingChantier) {
+        return response()->json([
+            'success' => false,
+            'message' => 'TimingChantier not found'
+        ], 404);
+    }
+
+    return response()->json([
+        'success' => true,
+        'data' => $timingChantier
+    ], 200);
+}
 }

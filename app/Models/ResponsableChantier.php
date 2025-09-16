@@ -12,6 +12,7 @@ class ResponsableChantier extends Model
         'id',
         'chantier_id',
         'TypePersone',//Personne physique , Personne morale
+        'Representant',
         'Denomination',
         'RC',
         'CIN',

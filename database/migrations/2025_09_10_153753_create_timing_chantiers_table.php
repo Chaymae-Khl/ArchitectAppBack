@@ -17,9 +17,9 @@ return new class extends Migration
             $table->date('DateOuverture')->nullable();
             $table->date('DateFinTravaux')->nullable();
             $table->date('Date_Recuperation_provisoire')->nullable();
-            $table->date('PV_provisoire')->nullable();
+            $table->string('PV_provisoire')->nullable();
             $table->date('Date_Recuperation_definitive')->nullable();
-            $table->date('PV_definitive')->nullable();
+            $table->string('PV_definitive')->nullable();
             $table->timestamps();
         });
     }

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('fichiers_complementaire_chantiers', function (Blueprint $table) {
             $table->id();
-              $table->foreignId('visite_chantier_id')->constrained()->onDelete('cascade')->nullable();
+            $table->foreignId('visite_chantier_id')->constrained()->onDelete('cascade')->nullable();
             $table->string('TitreFichier')->nullable();
             $table->string('urlFichier')->nullable();
             $table->timestamps();

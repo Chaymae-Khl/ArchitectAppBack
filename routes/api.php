@@ -56,6 +56,8 @@ Route::put('/projects/{uuid}/CreateResponsablesChantier', [ProjectController::cl
 Route::get('/projects/{uuid}/ResponsableChantier', [ProjectController::class, 'getChantierDetails']);
 Route::put('/projects/{uuid}/CreateAssuranceChantier', [ProjectController::class, 'createOrUpdateAssurancesChantier']);
 Route::get('/projects/{uuid}/AssurancesChantier', [ProjectController::class, 'getAssurancesChantiers']);
+Route::put('/projects/{uuid}/CreateTimingChantier', [ProjectController::class, 'createOrUpdateTimingChantier']);
+Route::get('/projects/{uuid}/TimingChantier', [ProjectController::class, 'getTimingChantierOfProject']);
 
    //Phase etude - subPhaseEtude - meeting with project
 Route::post('/projects/{uuid}/phase-etude-with-meetings', [ProjectController::class, 'storePhaseEtudeWithMeetings']);
