@@ -25,6 +25,9 @@ use App\Models\Chantier;
 use App\Models\AssuranceChantier;
 use App\Models\TimingChantier;
 use App\Models\ArretChantier;
+use App\Models\MotifArret;
+use App\Models\VisiteChantier;
+
 use Illuminate\Support\Facades\DB;
 
 
@@ -1325,28 +1328,6 @@ public function getAutorisationDetails($projectId)
     }
 }
 
-
-
-
-private function storeOrReplaceDocument(UploadedFile $file, string $directory, ?string $oldFilePath = null): string
-{
-    // Delete old file if it exists
-    if ($oldFilePath && File::exists(public_path($oldFilePath))) {
-        File::delete(public_path($oldFilePath));
-    }
-
-    // Create directory if it doesn't exist
-    if (!File::exists(public_path($directory))) {
-        File::makeDirectory(public_path($directory), 0755, true, true);
-    }
-
-    // Use original filename (sanitized)
-    $filename = preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-    $file->move(public_path($directory), $filename);
-
-    return "$directory/$filename";
-}
-
 /**
  * Delete a document if it exists
  */
@@ -1362,29 +1343,25 @@ private function deleteDocumentIfExists(?string $filePath): bool
 
 //ProjectIntervenants 
  //CreateOrUpdateIntervenants FOR PROJECT
-
 public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
 {
     try {
-  $validated = $request->validate([
-    'intervenant_details' => 'required|array',
-    'intervenant_details.*.intervenant_id' => 'nullable|exists:_intervenants,id',
-
-    // Only required when intervenant_id is null
-    'intervenant_details.*.intervenantName' => 'required_without:intervenant_details.*.intervenant_id|string',
-    'intervenant_details.*.intervenantType' => 'required_without:intervenant_details.*.intervenant_id|string',
-
-    'intervenant_details.*.Denomination' => 'nullable|string',
-    'intervenant_details.*.RC' => 'nullable|string',
-    'intervenant_details.*.CIN' => 'nullable|string',
-    'intervenant_details.*.Contact' => 'nullable|string',
-    'intervenant_details.*.LettreAffectation' => 'nullable|string',
-    'intervenant_details.*.DebutAssurance' => 'nullable|date',
-    'intervenant_details.*.FinAssurance' => 'nullable|date',
-    'intervenant_details.*.NumPolice' => 'nullable|string',
-    'intervenant_details.*.Assurance' => 'nullable|string',
-    'intervenant_details.*.TypePersone' => 'nullable|string',
-]);
+        $validated = $request->validate([
+            'intervenant_details' => 'required|array',
+            'intervenant_details.*.intervenant_id' => 'nullable|exists:_intervenants,id',
+            'intervenant_details.*.intervenantName' => 'required_without:intervenant_details.*.intervenant_id|string',
+            'intervenant_details.*.intervenantType' => 'required_without:intervenant_details.*.intervenant_id|string',
+            'intervenant_details.*.Denomination' => 'nullable|string',
+            'intervenant_details.*.RC' => 'nullable|string',
+            'intervenant_details.*.CIN' => 'nullable|string',
+            'intervenant_details.*.Contact' => 'nullable|string',
+            'intervenant_details.*.LettreAffectation' => 'nullable|string',
+            'intervenant_details.*.DebutAssurance' => 'nullable|date',
+            'intervenant_details.*.FinAssurance' => 'nullable|date',
+            'intervenant_details.*.NumPolice' => 'nullable|string',
+            'intervenant_details.*.Assurance' => 'nullable|string',
+            'intervenant_details.*.TypePersone' => 'nullable|string',
+        ]);
 
         $project = $this->service->getoneProjectById($uuid);
 
@@ -1398,42 +1375,50 @@ public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
         $intervenantIds = [];
 
         foreach ($validated['intervenant_details'] ?? [] as $detail) {
-    $intervenantId = $detail['intervenant_id'];
+            $intervenantId = $detail['intervenant_id'] ?? null;
 
-    // Case 1: Create new intervenant if no id
-    if (!$intervenantId) {
-        $newIntervenant = \App\Models\Intervenant::create([
-            'intervenantName' => $detail['intervenantName'],
-            'intervenantType' => $detail['intervenantType'],
-        ]);
-        $intervenantId = $newIntervenant->id;
-    } else {
-        // Case 2: Update existing intervenant if name/type provided
-        $intervenant = \App\Models\Intervenant::find($intervenantId);
-        if ($intervenant && (isset($detail['intervenantName']) || isset($detail['intervenantType']))) {
-            $intervenant->update(array_filter([
-                'intervenantName' => $detail['intervenantName'] ?? null,
-                'intervenantType' => $detail['intervenantType'] ?? null,
-            ]));
+            // Case 1: Create a new intervenant if no id is provided.
+            if (!$intervenantId) {
+                // Check if an intervenant with the same name and type already exists.
+                $existingIntervenant = \App\Models\Intervenant::where('intervenantName', $detail['intervenantName'])
+                    ->where('intervenantType', $detail['intervenantType'])
+                    ->first();
+
+                if ($existingIntervenant) {
+                    $intervenantId = $existingIntervenant->id;
+                } else {
+                    $newIntervenant = \App\Models\Intervenant::create([
+                        'intervenantName' => $detail['intervenantName'],
+                        'intervenantType' => $detail['intervenantType'],
+                    ]);
+                    $intervenantId = $newIntervenant->id;
+                }
+            }
+            // The code will proceed to update the pivot table.
+
+            $intervenantIds[] = $intervenantId;
+
+            // Prepare pivot data.
+            $pivotData = collect($detail)->only([
+            'TypePersone', 'Denomination', 'RC', 'CIN', 'Contact',
+            'LettreAffectation', 'DebutAssurance', 'FinAssurance',
+             'NumPolice', 'Assurance'
+             ])->filter()->toArray();
+
+            // Update or create pivot record
+            if ($project->intervenants()->where('intervenant_id', $intervenantId)->exists()) {
+            // Only update if there is data in the pivotData array
+            if (!empty($pivotData)) {
+            $project->intervenants()->updateExistingPivot($intervenantId, $pivotData);
+            }
+            } else {
+           // Attach the new intervenant with pivot data
+            $project->intervenants()->attach($intervenantId, $pivotData);
+            }
         }
-    }
 
-    $intervenantIds[] = $intervenantId;
-
-    // Attach or update pivot
- $pivotData = collect($detail)->only([
-        'TypePersone', 'Denomination', 'RC', 'CIN', 'Contact',
-        'LettreAffectation', 'DebutAssurance', 'FinAssurance',
-        'NumPolice', 'Assurance'
-    ])->filter()->toArray();
-
-    $project->intervenants()->syncWithoutDetaching([
-        $intervenantId => $pivotData
-    ]);
-}
-
-// Remove ones not included
-$project->intervenants()->sync($intervenantIds);
+        // Remove intervenants not included in the current request.
+        $project->intervenants()->sync($intervenantIds);
 
         $project->load('intervenants');
 
@@ -1450,6 +1435,25 @@ $project->intervenants()->sync($intervenantIds);
             'error' => $e->getMessage()
         ], 500);
     }
+}
+private function storeLetterAffectation_OF_IntervenantsDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/Intervenants/{$projectId}/lettresAffectation");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    // Generate a unique filename to prevent conflicts
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/Intervenants/{$projectId}/lettresAffectation/{$filename}";
 }
 
 // Get project intervenants
@@ -1918,6 +1922,147 @@ public function getTimingChantierOfProject($projectUuid)
     return response()->json([
         'success' => true,
         'data' => $timingChantier
+    ], 200);
+}
+
+//Visite chantier with chantier
+
+  // Create or update VisiteChantier
+public function createOrUpdateVisitesChantier(Request $request, $projectUuid): JsonResponse
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+
+        if (!$project || !$project->chantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project or its chantier not found'
+            ], 404);
+        }
+
+        $data = $request->validate([
+       'visites' => 'nullable|array',
+       'visites.*.id' => 'sometimes|integer|exists:visite_chantier,id',
+       'visites.*.Visite_Type'=> 'nullable',
+       'visites.*.DateVisite'=> 'nullable',
+       'visites.*.FullName_Missionnaire'=> 'nullable',
+       'visites.*.Objet_Visite'=> 'nullable',
+       'visites.*.Avancement_Travaux'=> 'nullable',
+       'visites.*.Remarques'=> 'nullable',
+       'visites.*.PV_Manuscrit'=> 'nullable',
+       'visites.*.PV_Reception_Provisoire'=> 'nullable',
+       'visites.*.PV_Reception_Definitive'=> 'nullable',
+       'visites.*.Presents'=> 'nullable',
+        ]);
+
+        $chantier = $project->chantier;
+        $visitesProcessed = [];
+        $existingVisiteIds = [];
+
+        foreach ($data['visites'] as $visiteData) {
+            if (isset($visiteData['id'])) {
+                // Update existing record
+                $visite = $chantier->VisiteChantier()->findOrFail($visiteData['id']);
+                $visite->update($visiteData);
+                $existingVisiteIds[] = $visiteData['id'];
+            } else {
+                // Create new record
+                $visite = $chantier->VisiteChantier()->create($visiteData);
+                $existingVisiteIds[] = $visite->id;
+            }
+            $visitesProcessed[] = $visite;
+        }
+
+        // Delete visites that were not included in the request
+        $chantier->VisiteChantier()
+            ->whereNotIn('id', $existingVisiteIds)
+            ->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Visites Chantier processed successfully',
+            'data' => $visitesProcessed
+        ], 200);
+
+    } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'One or more visites not found',
+            'error' => $e->getMessage()
+        ], 404);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to process Visites Chantier',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+//get Visites Chantiers
+public function getVisistesChantiers($projectUuid): JsonResponse
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        $chantier = null;
+        if ($project->chantier_id) {
+            $chantier = VisiteChantier::where('chantier_id', $project->chantier_id)->get();
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $chantier,
+            'message' => $chantier ? 'Assurances Chantier details retrieved successfully' : 'No Assurances Chantier found for this project'
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve chantier details',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+    }
+
+
+
+
+
+
+
+
+//MotifArretManagement
+public function CreateMotifArret(Request $request)
+{
+    $validated = $request->validate([
+        'MotifArretName' => 'required|string|max:255',
+    ]);
+
+    $motifArret = MotifArret::updateOrCreate(
+        ['id' => $request->input('id')],
+        $validated
+    );
+
+    return response()->json([
+        'success' => true,
+        'data' => $motifArret
+    ], 200);
+}
+
+public function GetMotifArret(Request $request)
+{
+    $motifArret = MotifArret::all();
+
+    return response()->json([
+        'success' => true,
+        'data' => $motifArret
     ], 200);
 }
 }

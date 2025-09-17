@@ -50,14 +50,25 @@ Route::get('/projects/project/{uuid}', [ProjectController::class, 'getByuuid']);
 Route::put('/projects/project-update/{id}', [ProjectController::class, 'update']);
 Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destroy']);
 Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generateContract']);
+//Intervenants routes
 Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updateProjectIntervenants']);
 Route::get('/projects/{uuid}/intervenants', [ProjectController::class, 'getProjectIntervenants']);
+//Responsable Chantier routes
 Route::put('/projects/{uuid}/CreateResponsablesChantier', [ProjectController::class, 'createOrUpdateChantierWithResponsables']);
 Route::get('/projects/{uuid}/ResponsableChantier', [ProjectController::class, 'getChantierDetails']);
+//Assurances chantier routes
 Route::put('/projects/{uuid}/CreateAssuranceChantier', [ProjectController::class, 'createOrUpdateAssurancesChantier']);
 Route::get('/projects/{uuid}/AssurancesChantier', [ProjectController::class, 'getAssurancesChantiers']);
+//Timing chantier Routes
 Route::put('/projects/{uuid}/CreateTimingChantier', [ProjectController::class, 'createOrUpdateTimingChantier']);
 Route::get('/projects/{uuid}/TimingChantier', [ProjectController::class, 'getTimingChantierOfProject']);
+//Visite chantier Routes
+Route::put('/projects/{uuid}/CreateVisiteChantier', [ProjectController::class, 'createOrUpdateVisitesChantier']);
+Route::get('/projects/{uuid}/VisiteChantier', [ProjectController::class, 'getVisistesChantiers']);
+
+//MotifArret Routes
+Route::get('/MotifArret/motif-arret-list', [ProjectController::class, 'GetMotifArret']);
+Route::post('/MotifArret/create-motif-arret', [ProjectController::class, 'CreateMotifArret']);
 
    //Phase etude - subPhaseEtude - meeting with project
 Route::post('/projects/{uuid}/phase-etude-with-meetings', [ProjectController::class, 'storePhaseEtudeWithMeetings']);
