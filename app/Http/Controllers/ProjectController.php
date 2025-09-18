@@ -27,8 +27,8 @@ use App\Models\TimingChantier;
 use App\Models\ArretChantier;
 use App\Models\MotifArret;
 use App\Models\VisiteChantier;
-
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 
 
@@ -195,6 +195,7 @@ public function generateContract(Request $request, $projectId)
             'offer.maitreOuvrageSections',
             'offer.foncierSections'
         ]);
+        $project_UUID = $project['uuid'] ?? null;
         if (!$project) {
             return response()->json(['error' => 'Project not found'], 404);
         }
@@ -324,7 +325,7 @@ public function generateContract(Request $request, $projectId)
         }
 
         // Move final PDF
-        $finalDir = public_path('documents/projects/contracts/');
+        $finalDir = public_path("documents/projects/{$project_UUID}/contracts/");
         if (!File::exists($finalDir)) {
             File::makeDirectory($finalDir, 0755, true, true);
         }
@@ -349,7 +350,7 @@ public function generateContract(Request $request, $projectId)
         ]);
 
         return response()->json([
-            'contractUrl' => asset('documents/projects/contracts/'. $finalFilename),
+            'contractUrl' => asset("documents/projects/{$project_UUID}/contracts/{$finalFilename}"),
             'filePath' => $finalPath,
             'message' => 'PDF contract generated successfully'
         ]);
@@ -424,7 +425,7 @@ private function processVisitBasedPhaseSuivi($templateProcessor, $data)
         'suivi_cout_total' => number_format($totalCost, 2, ',', ' '),
     ];
 
-    $templateProcessor->cloneRowAndSetValues('suivi_num', $rows);
+    $templateProcessor->cloneRowAndSetValues('suivi_num', $rows); 
     $templateProcessor->setValue('phase_suivi_total', number_format($totalCost, 2, ',', ' '));
     
     // Clear percentage-based table
@@ -614,21 +615,22 @@ private function prepareFoncierDetails($foncierList)
 public function uploadDocs(Request $request)
 {
     \Log::info('Upload request received', $request->all());
-    
+      
+
     $request->validate([
         'project_id' => 'nullable|exists:projects,id',
         'doc_type_id' => 'nullable|exists:doc_types,id',
         'doc' => 'nullable' // 5MB max
     ]);
-
+  $project = $this->service->getoneProjectByID_Not_UUID($request->project_id);
     try {
         \Log::info('Starting file upload');
         
         $file = $request->file('doc');
         $projectId = $request->project_id;
-        
+        $project_UUID = $project['uuid'] ?? null;
         // Create the target directory if it doesn't exist
-        $targetDir = public_path("documents/projects/AdminDocs/{$projectId}/");
+        $targetDir = public_path("documents/projects/{$project_UUID}/AdminDocs/");
         if (!File::exists($targetDir)) {
             File::makeDirectory($targetDir, 0755, true);
         }
@@ -640,7 +642,7 @@ public function uploadDocs(Request $request)
         $file->move($targetDir, $filename);
         
         // The path to store in database (relative to public directory)
-        $relativePath = "documents/projects/AdminDocs/{$projectId}/{$filename}";
+        $relativePath = "documents/projects/{$project_UUID}/AdminDocs/{$filename}";
 
         \Log::info('File stored at: ' . $relativePath);
 
@@ -914,8 +916,11 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
 
 private function storeSubphaseDocument(UploadedFile $file, $projectId, $subphaseName): string
 {
-    $destination = public_path("documents/projects/PhaseEtude/subphases/{$projectId}/{$subphaseName}");
-    
+  $project = $this->service->getoneProjectByID_Not_UUID($projectId);
+  $project_UUID = $project['uuid'] ?? null;
+
+    $destination = public_path("documents/projects/{$project_UUID}/PhaseEtude/subphases/{$subphaseName}");
+
     // Create directory if it doesn't exist
     if (!File::exists($destination)) {
         File::makeDirectory($destination, 0755, true, true);
@@ -927,7 +932,7 @@ private function storeSubphaseDocument(UploadedFile $file, $projectId, $subphase
     // Move the file
     $file->move($destination, $filename);
 
-    return "documents/projects/PhaseEtude/subphases/{$projectId}/{$subphaseName}/{$filename}";
+    return "documents/projects/{$project_UUID}/PhaseEtude/subphases/{$subphaseName}/{$filename}";
 }
 
 private function deleteMeetingDocument(string $filePath): bool
@@ -947,14 +952,16 @@ private function deleteMeetingDocument(string $filePath): bool
  */
 private function storeMeetingDocument(UploadedFile $file, $projectId): string
 {
-    $destination = public_path("documents/projects/PhaseEtude/meetings/{$projectId}");
+      $project = $this->service->getoneProjectByID_Not_UUID($projectId);
+  $project_UUID = $project['uuid'] ?? null;
+    $destination = public_path("documents/projects/{$project_UUID}/PhaseEtude/meetings");
     if (!file_exists($destination)) {
         mkdir($destination, 0777, true);
     }
 
     $file->move($destination, $file->getClientOriginalName());
 
-    return "documents/projects/PhaseEtude/meetings/{$projectId}/" . $file->getClientOriginalName();
+    return "documents/projects/{$project_UUID}/PhaseEtude/meetings/" . $file->getClientOriginalName();
 }
 public function deleteMeetingWithDocument($meetingId): JsonResponse
 {
@@ -1023,10 +1030,12 @@ public function getPhaseEtudeDetails($projectId)
 }
 public function viewSubphaseDocument($projectId, $subphaseName, $filename)
 {
+      $project = $this->service->getoneProjectByID_Not_UUID($projectId);
+  $project_UUID = $project['uuid'] ?? null;
     try {
         // Construct the full file path
-        $filePath = public_path("documents/projects/PhaseEtude/subphases/{$projectId}/{$subphaseName}/{$filename}");
-        
+        $filePath = public_path("documents/projects/{$project_UUID}/PhaseEtude/subphases/{$subphaseName}/{$filename}");
+
         // Check if file exists
         if (!file_exists($filePath)) {
             return response()->json([
@@ -1175,13 +1184,17 @@ if ($request->hasFile('Doc_ODP')) {
 
 private function storeAutorisationDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
 {
+  $project = $this->service->getoneProjectByID_Not_UUID($projectId);
+  $project_UUID = $project['uuid'] ?? null;
+
+
     // Delete old file if it exists
     if ($oldFilePath) {
         $this->deleteDocumentIfExists($oldFilePath);
     }
 
-    $destination = public_path("documents/projects/autorisations/{$projectId}");
-    
+    $destination = public_path("documents/projects/{$project_UUID}/autorisations");
+
     if (!File::exists($destination)) {
         File::makeDirectory($destination, 0755, true, true);
     }
@@ -1190,17 +1203,20 @@ private function storeAutorisationDocument(UploadedFile $file, $projectId, ?stri
     $filename = uniqid() . '_' . $file->getClientOriginalName();
     $file->move($destination, $filename);
 
-    return "documents/projects/autorisations/{$projectId}/{$filename}";
+    return "documents/projects/{$project_UUID}/autorisations/{$filename}";
 }
 private function storeCommissionDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
-{
+{  
+    $project = $this->service->getoneProjectByID_Not_UUID($projectId);
+    $project_UUID = $project['uuid'] ?? null;
+
     // Delete old file if it exists
     if ($oldFilePath) {
         $this->deleteDocumentIfExists($oldFilePath);
     }
 
-    $destination = public_path("documents/projects/autorisations/{$projectId}/commissions");
-    
+    $destination = public_path("documents/projects/{$project_UUID}/autorisations/commissions");
+
     if (!File::exists($destination)) {
         File::makeDirectory($destination, 0755, true, true);
     }
@@ -1209,7 +1225,7 @@ private function storeCommissionDocument(UploadedFile $file, $projectId, ?string
     $filename = uniqid() . '_' . $file->getClientOriginalName();
     $file->move($destination, $filename);
 
-    return "documents/projects/autorisations/{$projectId}/commissions/{$filename}";
+    return "documents/projects/{$projectId}/autorisations/commissions/{$filename}";
 }
 
 
@@ -1256,9 +1272,12 @@ private function deleteCommissionDocument(string $filePath): bool
 }
 public function viewAutorisationDocument($projectId, $filename)
 {
+    $project = $this->service->getoneProjectByID_Not_UUID($projectId);
+    $project_UUID = $project['uuid'] ?? null;
+
     try {
-        $filePath = public_path("documents/projects/autorisations/{$projectId}/{$filename}");
-        
+        $filePath = public_path("documents/projects/{$project_UUID}/autorisations/{$filename}");
+
         if (!file_exists($filePath)) {
             return response()->json([
                 'status' => 'error',
@@ -1278,9 +1297,12 @@ public function viewAutorisationDocument($projectId, $filename)
 
 public function viewCommissionPV($projectId, $filename)
 {
+    $project = $this->service->getoneProjectByID_Not_UUID($projectId);
+    $project_UUID = $project['uuid'] ?? null;
+
     try {
-        $filePath = public_path("documents/projects/autorisations/{$projectId}/commissions/{$filename}");
-        
+        $filePath = public_path("documents/projects/{$project_UUID}/autorisations/commissions/{$filename}");
+
         if (!file_exists($filePath)) {
             return response()->json([
                 'status' => 'error',
@@ -1346,7 +1368,8 @@ private function deleteDocumentIfExists(?string $filePath): bool
 public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
 {
     try {
-        $validated = $request->validate([
+        // Manually validate the request data
+        $validator = Validator::make($request->all(), [
             'intervenant_details' => 'required|array',
             'intervenant_details.*.intervenant_id' => 'nullable|exists:_intervenants,id',
             'intervenant_details.*.intervenantName' => 'required_without:intervenant_details.*.intervenant_id|string',
@@ -1363,6 +1386,15 @@ public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
             'intervenant_details.*.TypePersone' => 'nullable|string',
         ]);
 
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Validation failed',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $validated = $validator->validated();
         $project = $this->service->getoneProjectById($uuid);
 
         if (!$project) {
@@ -1372,6 +1404,7 @@ public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
             ], 404);
         }
 
+        // Rest of your method remains the same...
         $intervenantIds = [];
 
         foreach ($validated['intervenant_details'] ?? [] as $detail) {
@@ -1394,26 +1427,25 @@ public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
                     $intervenantId = $newIntervenant->id;
                 }
             }
-            // The code will proceed to update the pivot table.
 
             $intervenantIds[] = $intervenantId;
 
             // Prepare pivot data.
             $pivotData = collect($detail)->only([
-            'TypePersone', 'Denomination', 'RC', 'CIN', 'Contact',
-            'LettreAffectation', 'DebutAssurance', 'FinAssurance',
-             'NumPolice', 'Assurance'
-             ])->filter()->toArray();
+                'TypePersone', 'Denomination', 'RC', 'CIN', 'Contact',
+                'LettreAffectation', 'DebutAssurance', 'FinAssurance',
+                'NumPolice', 'Assurance'
+            ])->filter()->toArray();
 
             // Update or create pivot record
             if ($project->intervenants()->where('intervenant_id', $intervenantId)->exists()) {
-            // Only update if there is data in the pivotData array
-            if (!empty($pivotData)) {
-            $project->intervenants()->updateExistingPivot($intervenantId, $pivotData);
-            }
+                // Only update if there is data in the pivotData array
+                if (!empty($pivotData)) {
+                    $project->intervenants()->updateExistingPivot($intervenantId, $pivotData);
+                }
             } else {
-           // Attach the new intervenant with pivot data
-            $project->intervenants()->attach($intervenantId, $pivotData);
+                // Attach the new intervenant with pivot data
+                $project->intervenants()->attach($intervenantId, $pivotData);
             }
         }
 
@@ -1429,6 +1461,9 @@ public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
         ], 200);
 
     } catch (\Exception $e) {
+        \Log::error('Error in updateProjectIntervenants: ' . $e->getMessage());
+        \Log::error('Stack trace: ' . $e->getTraceAsString());
+        
         return response()->json([
             'status' => 'error',
             'message' => 'Failed to update project intervenants',
@@ -1436,14 +1471,69 @@ public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
         ], 500);
     }
 }
-private function storeLetterAffectation_OF_IntervenantsDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+
+public function uploadIntervenantFiles(Request $request, $projectUuid, $intervenantId)
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+        
+        $pivotData = [];
+        
+        // Get existing pivot record to retrieve old file paths
+        $existingPivot = DB::table('intervenant_project')
+            ->where('project_id', $project->id)
+            ->where('intervenant_id', $intervenantId)
+            ->first();
+        
+        // Handle LettreAffectation file upload
+        if ($request->hasFile('LettreAffectation')) {
+            $file = $request->file('LettreAffectation');
+            $oldFilePath = $existingPivot->LettreAffectation ?? null;
+            $pivotData['LettreAffectation'] = $this->storeLetterAffectation_OF_IntervenantsDocument($file, $projectUuid, $oldFilePath);
+        }
+
+        // Handle Assurance file upload
+        if ($request->hasFile('Assurance')) {
+            $file = $request->file('Assurance');
+            $oldFilePath = $existingPivot->Assurance ?? null;
+            $pivotData['Assurance'] = $this->storeAssuranceDocument($file, $projectUuid, $oldFilePath);
+        }
+        
+        if (!empty($pivotData)) {
+            $project->intervenants()->updateExistingPivot($intervenantId, $pivotData);
+        }
+        
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Files uploaded successfully'
+        ], 200);
+        
+    } catch (\Exception $e) {
+        Log::error('Error in uploadIntervenantFiles: ' . $e->getMessage());
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to upload files',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+
+private function storeAssuranceDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
 {
     // Delete old file if it exists
     if ($oldFilePath) {
         $this->deleteDocumentIfExists($oldFilePath);
     }
 
-    $destination = public_path("documents/projects/Intervenants/{$projectId}/lettresAffectation");
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/Intervenants/assurances");
     
     if (!File::exists($destination)) {
         File::makeDirectory($destination, 0755, true, true);
@@ -1453,7 +1543,26 @@ private function storeLetterAffectation_OF_IntervenantsDocument(UploadedFile $fi
     $filename = uniqid() . '_' . $file->getClientOriginalName();
     $file->move($destination, $filename);
 
-    return "documents/projects/Intervenants/{$projectId}/lettresAffectation/{$filename}";
+    return "documents/projects/{$projectId}/Chantiers/Intervenants/assurances/{$filename}";
+}
+
+private function storeLetterAffectation_OF_IntervenantsDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/Intervenants/lettresAffectation");
+
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/Chantiers/Intervenants/lettresAffectation/{$filename}";
 }
 
 // Get project intervenants
@@ -1627,6 +1736,126 @@ public function createOrUpdateChantierWithResponsables(Request $request, $projec
     }
 }
 
+public function uploadResponsableChantierFiles(Request $request, $projectUuid, $responsableId)
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        if (!$project->chantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project chantier not found'
+            ], 404);
+        }
+        
+        // Find the responsable chantier
+        $responsable = ResponsableChantier::where('id', $responsableId)
+            ->where('chantier_id', $project->chantier->id)
+            ->first();
+            
+        if (!$responsable) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Responsable chantier not found'
+            ], 404);
+        }
+        
+        $updateData = [];
+        
+        // Handle LettreAffectation file upload
+        if ($request->hasFile('LettreAffectation')) {
+            $file = $request->file('LettreAffectation');
+            $oldFilePath = $responsable->LettreAffectation;
+            $updateData['LettreAffectation'] = $this->storeLetterAffectation_OF_ResponsableChantierDocument($file, $projectUuid, $oldFilePath);
+        }
+
+        // Handle Assurance file upload
+        if ($request->hasFile('Assurance')) {
+            $file = $request->file('Assurance');
+            $oldFilePath = $responsable->Assurance;
+            $updateData['Assurance'] = $this->storeAssuranceResponsableChantierDocument($file, $projectUuid, $oldFilePath);
+        }
+        
+        if (!empty($updateData)) {
+            $responsable->update($updateData);
+        }
+        
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Files uploaded successfully',
+            'data' => $responsable->fresh()
+        ], 200);
+        
+    } catch (\Exception $e) {
+        Log::error('Error in uploadResponsableChantierFiles: ' . $e->getMessage());
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to upload files',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+
+private function storeAssuranceResponsableChantierDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/ResponsablesChantier/assurances");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    // Generate a unique filename to prevent conflicts
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/Chantiers/ResponsablesChantier/assurances/{$filename}";
+}
+
+private function storeLetterAffectation_OF_ResponsableChantierDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/ResponsablesChantier/lettresAffectation");
+
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/Chantiers/ResponsablesChantier/lettresAffectation/{$filename}";
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /**
  * Get chantier details with responsables for a project
  */
@@ -1679,7 +1908,7 @@ public function createOrUpdateAssurancesChantier(Request $request, $projectUuid)
 
         $data = $request->validate([
             'assurances' => 'required|array',
-            'assurances.*.id' => 'sometimes|integer|exists:assurance_chantier,id',
+            'assurances.*.id' => 'sometimes|integer|exists:assurance_chantiers,id',
             'assurances.*.Assurance' => 'nullable|string|max:255',
             'assurances.*.NumPolice' => 'nullable|string|max:255',
             'assurances.*.DebutAssurance' => 'nullable|date',
@@ -1688,26 +1917,27 @@ public function createOrUpdateAssurancesChantier(Request $request, $projectUuid)
 
         $chantier = $project->chantier;
         $assurancesProcessed = [];
-        $existingAssuranceIds = [];
+        $keptIds = [];
 
         foreach ($data['assurances'] as $assuranceData) {
             if (isset($assuranceData['id'])) {
-                // Update existing record
+                // Update existing
                 $assurance = $chantier->AssuranceChantier()->findOrFail($assuranceData['id']);
                 $assurance->update($assuranceData);
-                $existingAssuranceIds[] = $assuranceData['id'];
+                $keptIds[] = $assurance->id;
             } else {
-                // Create new record
+                // Create new
                 $assurance = $chantier->AssuranceChantier()->create($assuranceData);
-                $existingAssuranceIds[] = $assurance->id;
+                $keptIds[] = $assurance->id;
             }
             $assurancesProcessed[] = $assurance;
         }
 
-        // Delete assurances that were not included in the request
-        $chantier->AssuranceChantier()
-            ->whereNotIn('id', $existingAssuranceIds)
-            ->delete();
+        if (!empty($keptIds)) {
+            $chantier->AssuranceChantier()
+                ->whereNotIn('id', $keptIds)
+                ->delete();
+        }
 
         return response()->json([
             'status' => 'success',
@@ -1729,6 +1959,97 @@ public function createOrUpdateAssurancesChantier(Request $request, $projectUuid)
         ], 500);
     }
 }
+
+
+public function uploadAssurancesChantierFiles(Request $request, $projectUuid, $AssuranceChantierId)
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        if (!$project->chantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project chantier not found'
+            ], 404);
+        }
+
+        // Find assurance chantier
+        $AssuranceChantier = AssuranceChantier::where('id', $AssuranceChantierId)
+            ->where('chantier_id', $project->chantier->id)
+            ->first();
+
+        if (!$AssuranceChantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Assurance chantier not found'
+            ], 404);
+        }
+
+        $updateData = [];
+
+        // Handle Assurance file upload
+        if ($request->hasFile('Assurance')) {
+            $file = $request->file('Assurance');
+            $oldFilePath = $AssuranceChantier->Assurance;
+            $updateData['Assurance'] = $this->storeAssurance_AssuranceChantierDocument(
+                $file,
+                $projectUuid,
+                $oldFilePath
+            );
+        }
+
+        if (!empty($updateData)) {
+            $AssuranceChantier->update($updateData);
+        }
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Files uploaded successfully',
+            'data'    => $AssuranceChantier->fresh() 
+        ], 200);
+
+    } catch (\Exception $e) {
+        Log::error('Error in uploadAssurancesChantierFiles: ' . $e->getMessage());
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to upload files',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+
+private function storeAssurance_AssuranceChantierDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/AssuranceChantier/assurances");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    // Generate a unique filename to prevent conflicts
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/Chantiers/AssuranceChantier/assurances/{$filename}";
+}
+
+
+
+
+
 
 //get Assurances Chantiers
 public function getAssurancesChantiers($projectUuid): JsonResponse

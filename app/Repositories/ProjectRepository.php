@@ -43,6 +43,10 @@ public function getProjectById($uuid)
 {
    return  $project = Project::where('uuid', $uuid)->with('offer.maitreOuvrageSections','intervenants')->first();
 }
+public function getProjectByID_Not_UUID($id)
+{
+   return  $project = Project::where('id', $id)->first();
+}
 public function updateProject($id, array $data)
 {
     $project = Project::where('id', $id)->firstOrFail();

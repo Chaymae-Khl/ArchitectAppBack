@@ -53,12 +53,20 @@ Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generat
 //Intervenants routes
 Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updateProjectIntervenants']);
 Route::get('/projects/{uuid}/intervenants', [ProjectController::class, 'getProjectIntervenants']);
+Route::post('/projects/{project}/intervenants/{intervenant}/files', [ProjectController::class, 'uploadIntervenantFiles']);
+
+
+
 //Responsable Chantier routes
 Route::put('/projects/{uuid}/CreateResponsablesChantier', [ProjectController::class, 'createOrUpdateChantierWithResponsables']);
 Route::get('/projects/{uuid}/ResponsableChantier', [ProjectController::class, 'getChantierDetails']);
+Route::post('/projects/{project}/ResponsableChantier/{Responsable}/files', [ProjectController::class, 'uploadResponsableChantierFiles']);
+
 //Assurances chantier routes
 Route::put('/projects/{uuid}/CreateAssuranceChantier', [ProjectController::class, 'createOrUpdateAssurancesChantier']);
 Route::get('/projects/{uuid}/AssurancesChantier', [ProjectController::class, 'getAssurancesChantiers']);
+Route::post('/projects/{project}/AssurancesChantier/{assuranceId}/files', [ProjectController::class, 'uploadAssurancesChantierFiles']);
+
 //Timing chantier Routes
 Route::put('/projects/{uuid}/CreateTimingChantier', [ProjectController::class, 'createOrUpdateTimingChantier']);
 Route::get('/projects/{uuid}/TimingChantier', [ProjectController::class, 'getTimingChantierOfProject']);

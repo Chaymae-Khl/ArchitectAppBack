@@ -30,6 +30,10 @@ class ProjectService
     {
         return $this->repository->getProjectById($id);
     }
+        public function getoneProjectByID_Not_UUID($id)
+        {
+            return $this->repository->getProjectByID_Not_UUID($id);
+        }
     public function updateProject($id, array $data)
     {
         return $this->repository->updateProject($id, $data);
