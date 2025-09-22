@@ -74,6 +74,11 @@ Route::post('/projects/{uuid}/TimingChantier/arrets/{arretChantierId}/files', [P
 //Visite chantier Routes
 Route::put('/projects/{uuid}/CreateVisiteChantier', [ProjectController::class, 'createOrUpdateVisitesChantier']);
 Route::get('/projects/{uuid}/VisiteChantier', [ProjectController::class, 'getVisistesChantiers']);
+Route::post('/projects/{projectUuid}/visites-chantier', [ProjectController::class, 'createOrUpdateVisitesChantier']);
+Route::post('/projects/{projectUuid}/visites-chantier/{visiteId}/upload-files', [ProjectController::class, 'uploadVisiteChantierFiles']);
+Route::delete('projects/{projectUuid}/visites/{visiteId}/photos/{photoId}', [ProjectController::class, 'deleteVisiteChantierPhoto']);
+Route::delete('projects/{projectUuid}/visites/{visiteId}/complementary-files/{fileId}', [ProjectController::class, 'deleteVisiteChantierComplementaryFile']);
+
 
 //MotifArret Routes
 Route::get('/MotifArret/motif-arret-list', [ProjectController::class, 'GetMotifArret']);

@@ -23,7 +23,7 @@ return new class extends Migration
             $table->string('PV_Manuscrit')->nullable();
             $table->string('PV_Reception_Provisoire')->nullable();
             $table->string('PV_Reception_Definitive')->nullable();
-            $table->string('Presents')->nullable();
+            $table->json('Presents')->nullable();
             $table->string('Rapport')->nullable();
             $table->timestamps();
         });

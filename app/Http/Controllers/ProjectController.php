@@ -27,6 +27,9 @@ use App\Models\TimingChantier;
 use App\Models\ArretChantier;
 use App\Models\MotifArret;
 use App\Models\VisiteChantier;
+use App\Models\FichiersComplementaire_Chantier;
+use App\Models\PhotosChantier;
+
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -2346,18 +2349,15 @@ public function createOrUpdateVisitesChantier(Request $request, $projectUuid): J
         }
 
         $data = $request->validate([
-       'visites' => 'nullable|array',
-       'visites.*.id' => 'sometimes|integer|exists:visite_chantier,id',
-       'visites.*.Visite_Type'=> 'nullable',
-       'visites.*.DateVisite'=> 'nullable',
-       'visites.*.FullName_Missionnaire'=> 'nullable',
-       'visites.*.Objet_Visite'=> 'nullable',
-       'visites.*.Avancement_Travaux'=> 'nullable',
-       'visites.*.Remarques'=> 'nullable',
-       'visites.*.PV_Manuscrit'=> 'nullable',
-       'visites.*.PV_Reception_Provisoire'=> 'nullable',
-       'visites.*.PV_Reception_Definitive'=> 'nullable',
-       'visites.*.Presents'=> 'nullable',
+            'visites' => 'nullable|array',
+            'visites.*.id' => 'nullable',
+            'visites.*.Visite_Type' => 'nullable',
+            'visites.*.DateVisite' => 'nullable|date',
+            'visites.*.FullName_Missionnaire' => 'nullable|string|max:255',
+            'visites.*.Objet_Visite' => 'nullable|string|max:500',
+            'visites.*.Avancement_Travaux' => 'nullable|string',
+            'visites.*.Remarques' => 'nullable|string',
+            'visites.*.Presents' => 'nullable|json', // Validate as JSON
         ]);
 
         $chantier = $project->chantier;
@@ -2365,6 +2365,18 @@ public function createOrUpdateVisitesChantier(Request $request, $projectUuid): J
         $existingVisiteIds = [];
 
         foreach ($data['visites'] as $visiteData) {
+            // Ensure Presents is valid JSON
+            if (isset($visiteData['Presents']) && !empty($visiteData['Presents'])) {
+                // Validate that it's proper JSON
+                json_decode($visiteData['Presents']);
+                if (json_last_error() !== JSON_ERROR_NONE) {
+                    // If it's not valid JSON, try to encode it
+                    $visiteData['Presents'] = json_encode($visiteData['Presents']);
+                }
+            } else {
+                $visiteData['Presents'] = '[]'; // Default to empty array
+            }
+
             if (isset($visiteData['id'])) {
                 // Update existing record
                 $visite = $chantier->VisiteChantier()->findOrFail($visiteData['id']);
@@ -2403,6 +2415,334 @@ public function createOrUpdateVisitesChantier(Request $request, $projectUuid): J
         ], 500);
     }
 }
+
+// New method to handle file uploads for VisiteChantier
+public function uploadVisiteChantierFiles(Request $request, $projectUuid, $visiteId)
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        if (!$project->chantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project chantier not found'
+            ], 404);
+        }
+
+        // Find visite chantier
+        $visiteChantier = VisiteChantier::where('id', $visiteId)
+            ->where('chantier_id', $project->chantier->id)
+            ->first();
+
+        if (!$visiteChantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Visite chantier not found'
+            ], 404);
+        }
+
+        $updateData = [];
+
+        // Handle PV files upload - FIXED: Replace old files
+        $pvTypes = ['PV_Manuscrit', 'PV_Reception_Provisoire', 'PV_Reception_Definitive'];
+        
+        foreach ($pvTypes as $pvType) {
+            if ($request->hasFile($pvType)) {
+                $file = $request->file($pvType);
+                $oldFilePath = $visiteChantier->$pvType;
+                
+                // Delete old file if it exists
+                if ($oldFilePath && file_exists(public_path($oldFilePath))) {
+                    unlink(public_path($oldFilePath));
+                }
+                
+                $updateData[$pvType] = $this->storeVisiteChantierDocument(
+                    $file,
+                    $projectUuid,
+                    $visiteId,
+                    $pvType
+                );
+            }
+        }
+
+        // Handle photos upload - FIXED: No replacement, always add new photos
+        if ($request->hasFile('photos')) {
+            $photos = $request->file('photos');
+            
+            if (is_array($photos)) {
+                foreach ($photos as $photo) {
+                    if ($photo->isValid()) {
+                        $photoPath = $this->storeVisiteChantierPhoto(
+                            $photo,
+                            $projectUuid,
+                            $visiteId
+                        );
+                        
+                        // Create photo record in database
+                        PhotosChantier::create([
+                            'visite_chantier_id' => $visiteId,
+                            'urlPhoto' => $photoPath,
+                            'datePhoto' => now()
+                        ]);
+                    }
+                }
+            } else {
+                if ($photos->isValid()) {
+                    $photoPath = $this->storeVisiteChantierPhoto(
+                        $photos,
+                        $projectUuid,
+                        $visiteId
+                    );
+                    
+                    PhotosChantier::create([
+                        'visite_chantier_id' => $visiteId,
+                        'urlPhoto' => $photoPath,
+                        'datePhoto' => now()
+                    ]);
+                }
+            }
+        }
+
+        // Handle complementary files upload - FIXED: Proper file replacement
+        if ($request->hasFile('complementary_files')) {
+            $files = $request->file('complementary_files');
+            $titles = $request->input('complementary_titles', []);
+            $ids = $request->input('complementary_ids', []);
+
+            // Convert to arrays if they are JSON strings
+            if (is_string($titles)) {
+                $titles = json_decode($titles, true) ?? [];
+            }
+            if (is_string($ids)) {
+                $ids = json_decode($ids, true) ?? [];
+            }
+
+            // Ensure we have arrays
+            if (!is_array($files)) {
+                $files = [$files];
+            }
+            if (!is_array($titles)) {
+                $titles = [$titles];
+            }
+            if (!is_array($ids)) {
+                $ids = [$ids];
+            }
+
+            foreach ($files as $index => $file) {
+                if ($file && $file->isValid()) {
+                    $title = $titles[$index] ?? $file->getClientOriginalName();
+                    $id = $ids[$index] ?? null;
+
+                    if ($id) {
+                        // Update existing file - Delete old file first
+                        $record = FichiersComplementaire_Chantier::where('id', $id)
+                            ->where('visite_chantier_id', $visiteId)
+                            ->first();
+                        
+                        if ($record) {
+                            // Delete old file from filesystem
+                            if ($record->urlFichier && file_exists(public_path($record->urlFichier))) {
+                                unlink(public_path($record->urlFichier));
+                            }
+                            
+                            $filePath = $this->storeVisiteChantierComplementaryFile(
+                                $file,
+                                $projectUuid,
+                                $visiteId
+                            );
+
+                            $record->update([
+                                'TitreFichier' => $title,
+                                'urlFichier' => $filePath
+                            ]);
+                        }
+                    } else {
+                        // Create new file record
+                        $filePath = $this->storeVisiteChantierComplementaryFile(
+                            $file,
+                            $projectUuid,
+                            $visiteId
+                        );
+
+                        FichiersComplementaire_Chantier::create([
+                            'visite_chantier_id' => $visiteId,
+                            'TitreFichier' => $title,
+                            'urlFichier' => $filePath
+                        ]);
+                    }
+                }
+            }
+        }
+
+        // Handle title updates for existing complementary files (without file upload)
+        if ($request->has('complementary_titles')) {
+            $titles = $request->input('complementary_titles', []);
+            $ids = $request->input('complementary_ids', []);
+
+            // Convert to arrays if they are JSON strings
+            if (is_string($titles)) {
+                $titles = json_decode($titles, true) ?? [];
+            }
+            if (is_string($ids)) {
+                $ids = json_decode($ids, true) ?? [];
+            }
+
+            // Update titles for existing files
+            foreach ($ids as $index => $id) {
+                if ($id && isset($titles[$index])) {
+                    $record = FichiersComplementaire_Chantier::where('id', $id)
+                        ->where('visite_chantier_id', $visiteId)
+                        ->first();
+                    
+                    if ($record) {
+                        $record->update([
+                            'TitreFichier' => $titles[$index]
+                        ]);
+                    }
+                }
+            }
+        }
+
+        if (!empty($updateData)) {
+            $visiteChantier->update($updateData);
+        }
+
+        // Load relationships for response
+        $visiteChantier->load(['PhotosChantier', 'FichiersComplementaire_Chantier']);
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Files uploaded successfully',
+            'data'    => $visiteChantier
+        ], 200);
+
+    } catch (\Exception $e) {
+        Log::error('Error in uploadVisiteChantierFiles: ' . $e->getMessage());
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to upload files',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+private function storeVisiteChantierDocument(UploadedFile $file, $projectId, $visiteId, $documentType): string
+{
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/Visites/{$visiteId}/{$documentType}");
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    // Generate a unique filename to prevent conflicts
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/Chantiers/Visites/{$visiteId}/{$documentType}/{$filename}";
+}
+
+
+private function storeVisiteChantierPhoto(UploadedFile $file, $projectId, $visiteId): string
+{
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/Visites/{$visiteId}/Photos");
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/Chantiers/Visites/{$visiteId}/Photos/{$filename}";
+}
+private function storeVisiteChantierComplementaryFile(UploadedFile $file, $projectId, $visiteId): string
+{
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/Visites/{$visiteId}/FichiersComplementaires");
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/Chantiers/Visites/{$visiteId}/FichiersComplementaires/{$filename}";
+}
+public function deleteVisiteChantierPhoto($projectUuid, $visiteId, $photoId)
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+
+        if (!$project || !$project->chantier) {
+            return response()->json(['status' => 'error', 'message' => 'Project or chantier not found'], 404);
+        }
+
+        $photo = PhotosChantier::where('id', $photoId)
+            ->where('visite_chantier_id', $visiteId)
+            ->first();
+
+        if (!$photo) {
+            return response()->json(['status' => 'error', 'message' => 'Photo not found'], 404);
+        }
+
+        // Delete file from storage
+        if ($photo->urlPhoto && file_exists(public_path($photo->urlPhoto))) {
+            unlink(public_path($photo->urlPhoto));
+        }
+
+        $photo->delete();
+
+        return response()->json(['status' => 'success', 'message' => 'Photo deleted successfully'], 200);
+
+    } catch (\Exception $e) {
+        Log::error('Error deleting photo: ' . $e->getMessage());
+        return response()->json(['status' => 'error', 'message' => 'Failed to delete photo'], 500);
+    }
+}
+
+// Delete complementary file
+public function deleteVisiteChantierComplementaryFile($projectUuid, $visiteId, $fileId)
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+
+        if (!$project || !$project->chantier) {
+            return response()->json(['status' => 'error', 'message' => 'Project or chantier not found'], 404);
+        }
+
+        $file = FichiersComplementaire_Chantier::where('id', $fileId)
+            ->where('visite_chantier_id', $visiteId)
+            ->first();
+
+        if (!$file) {
+            return response()->json(['status' => 'error', 'message' => 'Complementary file not found'], 404);
+        }
+
+        if ($file->urlFichier && file_exists(public_path($file->urlFichier))) {
+            unlink(public_path($file->urlFichier));
+        }
+
+        $file->delete();
+
+        return response()->json(['status' => 'success', 'message' => 'File deleted successfully'], 200);
+
+    } catch (\Exception $e) {
+        Log::error('Error deleting complementary file: ' . $e->getMessage());
+        return response()->json(['status' => 'error', 'message' => 'Failed to delete file'], 500);
+    }
+}
+
+
+
+
+
+
+
+
 //get Visites Chantiers
 public function getVisistesChantiers($projectUuid): JsonResponse
 {
@@ -2418,7 +2758,10 @@ public function getVisistesChantiers($projectUuid): JsonResponse
 
         $chantier = null;
         if ($project->chantier_id) {
-            $chantier = VisiteChantier::where('chantier_id', $project->chantier_id)->get();
+            // Get all VisiteChantier with their complementary files and photos
+            $chantier = VisiteChantier::where('chantier_id', $project->chantier_id)
+            ->with(['FichiersComplementaire_Chantier', 'PhotosChantier'])
+            ->get();
         }
 
         return response()->json([
