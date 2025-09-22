@@ -13,7 +13,8 @@ class ArretChantier extends Model
         'DateArret',
         'DateReprise',
         'Motif',
-        'Nbr_jours_arret'
+        'Nbr_jours_arret',
+        'PV',
     ];
     public function timingChantier()
     {

@@ -18,6 +18,7 @@ return new class extends Migration
             $table->date('DateReprise')->nullable();
             $table->string('Motif')->nullable();
             $table->integer('Nbr_jours_arret')->nullable();
+            $table->string('PV')->nullable();
             $table->timestamps();
         });
     }
