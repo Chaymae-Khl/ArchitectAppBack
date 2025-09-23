@@ -20,4 +20,8 @@ class ArretChantier extends Model
     {
         return $this->belongsTo(TimingChantier::class, 'timing_chantier_id');
     }
+    public function getPVUrlAttribute()
+    {
+        return $this->PV ? url($this->PV) : null;
+    }
 }

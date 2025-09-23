@@ -70,7 +70,8 @@ Route::post('/projects/{project}/AssurancesChantier/{assuranceId}/files', [Proje
 //Timing chantier Routes
 Route::put('/projects/{uuid}/CreateTimingChantier', [ProjectController::class, 'createOrUpdateTimingChantier']);
 Route::get('/projects/{uuid}/TimingChantier', [ProjectController::class, 'getTimingChantierOfProject']);
-Route::post('/projects/{uuid}/TimingChantier/arrets/{arretChantierId}/files', [ProjectController::class, 'uploadArretChantierFiles']);
+Route::post('/projects/{uuid}/TimingChantier/arrets/{arretId}/files', [ProjectController::class, 'uploadArretChantierFiles']);
+
 //Visite chantier Routes
 Route::put('/projects/{uuid}/CreateVisiteChantier', [ProjectController::class, 'createOrUpdateVisitesChantier']);
 Route::get('/projects/{uuid}/VisiteChantier', [ProjectController::class, 'getVisistesChantiers']);

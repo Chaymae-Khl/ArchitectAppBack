@@ -2092,6 +2092,9 @@ public function getAssurancesChantiers($projectUuid): JsonResponse
   // Create or update TimingChantier
 public function createOrUpdateTimingChantier(Request $request, $projectUuid): JsonResponse
 {
+
+       \Log::info('Request data: ', $request->all());
+
     try {
         // Validate the request data
         $validatedData = $request->validate([
@@ -2106,16 +2109,12 @@ public function createOrUpdateTimingChantier(Request $request, $projectUuid): Js
             'arrets.*.DateReprise' => 'nullable|date',
             'arrets.*.Motif' => 'nullable|string',
             'arrets.*.Nbr_jours_arret' => 'nullable',
-            'arrets.*.PV' => 'nullable|string',
+            'arrets.*.PV' => 'nullable|string', // Allow PV as string for file path
         ]);
 
         // Find the project by UUID
         $project = $this->service->getoneProjectById($projectUuid);
-        
-        // Get the chantier associated with the project
         $chantier = $project->chantier;
-        
-       
 
         DB::beginTransaction();
 
@@ -2142,21 +2141,30 @@ public function createOrUpdateTimingChantier(Request $request, $projectUuid): Js
                     continue;
                 }
 
-                // Create or update ArretChantier using a unique identifier
-                // Use the array index or create a temporary ID to ensure uniqueness
-                $arretChantier = ArretChantier::updateOrCreate(
-                    [
+                if (!empty($arretData['id'])) {
+                    $arretChantier = ArretChantier::where('timing_chantier_id', $timingChantier->id)
+                        ->where('id', $arretData['id'])
+                        ->first();
+
+                    if ($arretChantier) {
+                        $arretChantier->update([
+                            'DateArret' => $arretData['DateArret'],
+                            'DateReprise' => $arretData['DateReprise'] ?? null,
+                            'Motif' => $arretData['Motif'] ?? null,
+                            'Nbr_jours_arret' => $arretData['Nbr_jours_arret'] ?? 0,
+                            'PV' => $arretData['PV'] ?? null, // Include PV path
+                        ]);
+                    }
+                } else {
+                    $arretChantier = ArretChantier::create([
                         'timing_chantier_id' => $timingChantier->id,
                         'DateArret' => $arretData['DateArret'],
-                        'Motif' => $arretData['Motif'] ?? null, // Include Motif in unique key if needed
-                    ],
-                    [
                         'DateReprise' => $arretData['DateReprise'] ?? null,
                         'Motif' => $arretData['Motif'] ?? null,
                         'Nbr_jours_arret' => $arretData['Nbr_jours_arret'] ?? 0,
-                    ]
-                );
-                
+                        'PV' => $arretData['PV'] ?? null, // Include PV path
+                    ]);
+                }
                 $arretIds[] = $arretChantier->id;
             }
 
@@ -2166,11 +2174,9 @@ public function createOrUpdateTimingChantier(Request $request, $projectUuid): Js
                     ->whereNotIn('id', $arretIds)
                     ->delete();
             } else {
-                // If no arrets were provided, delete all existing ones
                 ArretChantier::where('timing_chantier_id', $timingChantier->id)->delete();
             }
         } else {
-            // If arrets array is not provided, delete all existing ones
             ArretChantier::where('timing_chantier_id', $timingChantier->id)->delete();
         }
 
@@ -2178,28 +2184,14 @@ public function createOrUpdateTimingChantier(Request $request, $projectUuid): Js
 
         // Load the relationship with arrets for the response
         $timingChantier->load('ArretChantier');
-        //  Log::error(' TimiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiingChantier: ' .$timingChantier);
+        
         return response()->json([
             'success' => true,
             'message' => 'TimingChantier and associated arrets saved successfully',
-            'data' => $timingChantier
+            'data' => $timingChantier,
+            'arrets' => $timingChantier->ArretChantier
         ], 200);
 
-    } catch (\Illuminate\Validation\ValidationException $e) {
-        DB::rollBack();
-        return response()->json([
-            'success' => false,
-            'message' => 'Validation error',
-            'errors' => $e->errors()
-        ], 422);
-        
-    } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-        DB::rollBack();
-        return response()->json([
-            'success' => false,
-            'message' => 'Project not found'
-        ], 404);
-        
     } catch (\Exception $e) {
         DB::rollBack();
         Log::error('Error creating/updating TimingChantier: ' . $e->getMessage());
@@ -2212,82 +2204,77 @@ public function createOrUpdateTimingChantier(Request $request, $projectUuid): Js
     }
 }
 
-public function uploadArretChantierFiles(Request $request, $projectUuid, $arretChantierId)
+public function uploadArretChantierFiles(Request $request, $projectUuid, $arretId): JsonResponse
 {
-   
-
     try {
+        $request->validate([
+            'PV' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
+        ]);
+
+        if (!$request->hasFile('PV')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No PV file provided'
+            ], 400);
+        }
+
+        // Find the project by UUID
         $project = $this->service->getoneProjectById($projectUuid);
-
-        if (!$project) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Project not found'
-            ], 404);
-        }
-
-        if (!$project->chantier) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Project chantier not found'
-            ], 404);
-        }
-
-        // Find arret chantier
-        $arretChantier = ArretChantier::where('id', $arretChantierId)
-            ->whereHas('timingChantier', function($query) use ($project) {
-                $query->where('chantier_id', $project->chantier->id);
+        $chantier = $project->chantier;
+        
+        // Find the arret chantier
+        $arretChantier = ArretChantier::where('id', $arretId)
+            ->whereHas('timingChantier', function($query) use ($chantier) {
+                $query->where('chantier_id', $chantier->id);
             })
-            ->first();
+            ->firstOrFail();
 
-        if (!$arretChantier) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Arret chantier not found'
-            ], 404);
-        }
+        DB::beginTransaction();
 
-        $updateData = [];
+        // Store the file and get the path
+        $filePath = $this->storeArretChantierDocument($request->file('PV'), $projectUuid, $arretChantier->PV);
+        
+        // Update the arret with the file path
+        $arretChantier->update(['PV' => $filePath]);
 
-        // Handle PV file upload for arret chantier
-         if ($request->hasFile('PV')) {
-            $file = $request->file('PV');
-            $oldFilePath = $arretChantier->PV;
-            $updateData['PV'] = $this->storeTimingChantierDocument(
-                $file,
-                $projectUuid,
-                $oldFilePath
-            );
-        }
-
-        if (!empty($updateData)) {
-            $arretChantier->update($updateData);
-        }
+        DB::commit();
 
         return response()->json([
-            'status'  => 'success',
-            'message' => 'Files uploaded successfully',
-            'data'    => $arretChantier->fresh() 
+            'success' => true,
+            'message' => 'PV file uploaded successfully',
+            'data' => [
+                'PV' => $filePath
+            ]
         ], 200);
 
-    } catch (\Exception $e) {
-        Log::error('Error in uploadArretChantierFiles: ' . $e->getMessage());
+    } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+        DB::rollBack();
         return response()->json([
-            'status' => 'error',
-            'message' => 'Failed to upload files',
-            'error' => $e->getMessage()
+            'success' => false,
+            'message' => 'Arret chantier not found'
+        ], 404);
+    } catch (\Exception $e) {
+        DB::rollBack();
+        Log::error('Error uploading arret chantier files: ' . $e->getMessage());
+        
+        return response()->json([
+            'success' => false,
+            'message' => 'An error occurred while uploading files',
+            'error' => env('APP_DEBUG') ? $e->getMessage() : 'Internal server error'
         ], 500);
     }
 }
 
-private function storeTimingChantierDocument(UploadedFile $file, $projectId,?string $oldFilePath = null): string
+// Add this private method to store the documents
+private function storeArretChantierDocument(UploadedFile $file, $projectUuid, ?string $oldFilePath = null): string
 {
     // Delete old file if it exists
-    if ($oldFilePath) {
-        $this->deleteDocumentIfExists($oldFilePath);
+    if ($oldFilePath && File::exists(public_path($oldFilePath))) {
+        File::delete(public_path($oldFilePath));
     }
 
-    $destination = public_path("documents/projects/{$projectId}/Chantiers/TimingChantier/PV");
+    $destination = public_path("documents/projects/{$projectUuid}/Chantiers/TimingChantier/arrets");
+    
     if (!File::exists($destination)) {
         File::makeDirectory($destination, 0755, true, true);
     }
@@ -2296,11 +2283,8 @@ private function storeTimingChantierDocument(UploadedFile $file, $projectId,?str
     $filename = uniqid() . '_' . $file->getClientOriginalName();
     $file->move($destination, $filename);
 
-    return "documents/projects/{$projectId}/Chantiers/TimingChantier/PV/{$filename}";
+    return "documents/projects/{$projectUuid}/Chantiers/TimingChantier/arrets/{$filename}";
 }
-
-
-
 
 
 
