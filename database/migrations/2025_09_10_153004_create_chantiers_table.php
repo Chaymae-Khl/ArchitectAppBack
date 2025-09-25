@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('chantiers', function (Blueprint $table) {
             $table->id();
+            $table->string('Photo_Page_Garde');
             $table->timestamps();
         });
     }

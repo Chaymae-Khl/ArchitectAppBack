@@ -15,6 +15,8 @@ class ProjectphaseEtudeSubphase extends Model
         'date_fin',
         'agents',
         'documents',
+        'Montant_Marche',
+        'Numero_Marche'
     ];
 
     protected $casts = [

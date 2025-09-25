@@ -17,6 +17,8 @@ return new class extends Migration
            // Enum to restrict to predefined names
             $table->enum('name', ['APS', 'APD', 'DCE', 'PE']);
             $table->date('date_debut')->nullable();
+            $table->string('Montant_Marche');
+            $table->string('Numero_Marche');
              $table->date('date_fin')->nullable();
              $table->json('agents')->nullable();
              $table->json('documents')->nullable();

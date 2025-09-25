@@ -2022,7 +2022,7 @@ public function uploadAssurancesChantierFiles(Request $request, $projectUuid, $A
         Log::error('Error in uploadAssurancesChantierFiles: ' . $e->getMessage());
         return response()->json([
             'status' => 'error',
-            'message' => 'Failed to upload files',
+            'message' => 'Failed to upload files', 
             'error' => $e->getMessage()
         ], 500);
     }
@@ -2092,8 +2092,7 @@ public function getAssurancesChantiers($projectUuid): JsonResponse
   // Create or update TimingChantier
 public function createOrUpdateTimingChantier(Request $request, $projectUuid): JsonResponse
 {
-
-       \Log::info('Request data: ', $request->all());
+    \Log::info('Request data: ', $request->all());
 
     try {
         // Validate the request data
@@ -2109,7 +2108,8 @@ public function createOrUpdateTimingChantier(Request $request, $projectUuid): Js
             'arrets.*.DateReprise' => 'nullable|date',
             'arrets.*.Motif' => 'nullable|string',
             'arrets.*.Nbr_jours_arret' => 'nullable',
-            'arrets.*.PV' => 'nullable|string', // Allow PV as string for file path
+            'arrets.*.PV' => 'nullable|string',
+            'arrets.*.id' => 'nullable|integer|exists:arret_chantiers,id',
         ]);
 
         // Find the project by UUID
@@ -2135,6 +2135,10 @@ public function createOrUpdateTimingChantier(Request $request, $projectUuid): Js
         if (isset($validatedData['arrets']) && is_array($validatedData['arrets'])) {
             $arretIds = [];
             
+            // Get existing arrets before modification
+            $existingArrets = ArretChantier::where('timing_chantier_id', $timingChantier->id)->get();
+            $arretsToDelete = $existingArrets->pluck('id')->toArray();
+            
             foreach ($validatedData['arrets'] as $index => $arretData) {
                 // Skip if DateArret is not provided
                 if (empty($arretData['DateArret'])) {
@@ -2147,12 +2151,21 @@ public function createOrUpdateTimingChantier(Request $request, $projectUuid): Js
                         ->first();
 
                     if ($arretChantier) {
+                        // Remove from delete list since it's being kept
+                        $arretsToDelete = array_diff($arretsToDelete, [$arretData['id']]);
+                        
+                        // Check if PV is being removed (set to null or empty)
+                        if (($arretData['PV'] === null || $arretData['PV'] === '') && $arretChantier->PV) {
+                            // Delete the old file
+                            $this->deleteDocumentIfExists($arretChantier->PV);
+                        }
+                        
                         $arretChantier->update([
                             'DateArret' => $arretData['DateArret'],
                             'DateReprise' => $arretData['DateReprise'] ?? null,
                             'Motif' => $arretData['Motif'] ?? null,
                             'Nbr_jours_arret' => $arretData['Nbr_jours_arret'] ?? 0,
-                            'PV' => $arretData['PV'] ?? null, // Include PV path
+                            'PV' => $arretData['PV'] ?? null,
                         ]);
                     }
                 } else {
@@ -2162,21 +2175,37 @@ public function createOrUpdateTimingChantier(Request $request, $projectUuid): Js
                         'DateReprise' => $arretData['DateReprise'] ?? null,
                         'Motif' => $arretData['Motif'] ?? null,
                         'Nbr_jours_arret' => $arretData['Nbr_jours_arret'] ?? 0,
-                        'PV' => $arretData['PV'] ?? null, // Include PV path
+                        'PV' => $arretData['PV'] ?? null,
                     ]);
                 }
                 $arretIds[] = $arretChantier->id;
             }
 
             // Delete any arrets that weren't included in the request
-            if (!empty($arretIds)) {
-                ArretChantier::where('timing_chantier_id', $timingChantier->id)
-                    ->whereNotIn('id', $arretIds)
-                    ->delete();
-            } else {
-                ArretChantier::where('timing_chantier_id', $timingChantier->id)->delete();
+            if (!empty($arretsToDelete)) {
+                // First, get the arrets to be deleted to access their file paths
+                $arretsToDeleteWithFiles = ArretChantier::whereIn('id', $arretsToDelete)->get();
+                
+                // Delete the associated files
+                foreach ($arretsToDeleteWithFiles as $arretToDelete) {
+                    if ($arretToDelete->PV) {
+                        $this->deleteDocumentIfExists($arretToDelete->PV);
+                    }
+                }
+                
+                // Then delete the database records
+                ArretChantier::whereIn('id', $arretsToDelete)->delete();
             }
         } else {
+            // If no arrets provided, delete all existing ones
+            $existingArrets = ArretChantier::where('timing_chantier_id', $timingChantier->id)->get();
+            
+            foreach ($existingArrets as $existingArret) {
+                if ($existingArret->PV) {
+                    $this->deleteDocumentIfExists($existingArret->PV);
+                }
+            }
+            
             ArretChantier::where('timing_chantier_id', $timingChantier->id)->delete();
         }
 
@@ -2203,89 +2232,145 @@ public function createOrUpdateTimingChantier(Request $request, $projectUuid): Js
         ], 500);
     }
 }
-
-public function uploadArretChantierFiles(Request $request, $projectUuid, $arretId): JsonResponse
+public function removeArretChantierPV(Request $request, $projectUuid, $arretChantierId)
 {
     try {
-        $request->validate([
-            'PV' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
-        ]);
+        $project = $this->service->getoneProjectById($projectUuid);
 
-        if (!$request->hasFile('PV')) {
+        if (!$project || !$project->chantier) {
             return response()->json([
-                'success' => false,
-                'message' => 'No PV file provided'
-            ], 400);
+                'status' => 'error',
+                'message' => 'Project or chantier not found'
+            ], 404);
         }
 
-        // Find the project by UUID
-        $project = $this->service->getoneProjectById($projectUuid);
-        $chantier = $project->chantier;
-        
-        // Find the arret chantier
-        $arretChantier = ArretChantier::where('id', $arretId)
-            ->whereHas('timingChantier', function($query) use ($chantier) {
-                $query->where('chantier_id', $chantier->id);
+        // Find arret chantier
+        $arretChantier = ArretChantier::where('id', $arretChantierId)
+            ->whereHas('timingChantier.chantier', function($query) use ($project) {
+                $query->where('id', $project->chantier->id);
             })
-            ->firstOrFail();
+            ->first();
 
-        DB::beginTransaction();
+        if (!$arretChantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Arret chantier not found'
+            ], 404);
+        }
 
-        // Store the file and get the path
-        $filePath = $this->storeArretChantierDocument($request->file('PV'), $projectUuid, $arretChantier->PV);
-        
-        // Update the arret with the file path
-        $arretChantier->update(['PV' => $filePath]);
+        // Delete the file if it exists
+        if ($arretChantier->PV) {
+            $this->deleteDocumentIfExists($arretChantier->PV);
+        }
 
-        DB::commit();
+        // Update the record to remove the PV path
+        $arretChantier->update(['PV' => null]);
 
         return response()->json([
-            'success' => true,
-            'message' => 'PV file uploaded successfully',
-            'data' => [
-                'PV' => $filePath
-            ]
+            'status'  => 'success',
+            'message' => 'PV file removed successfully',
+            'data'    => $arretChantier->fresh()
         ], 200);
 
-    } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-        DB::rollBack();
-        return response()->json([
-            'success' => false,
-            'message' => 'Arret chantier not found'
-        ], 404);
     } catch (\Exception $e) {
-        DB::rollBack();
-        Log::error('Error uploading arret chantier files: ' . $e->getMessage());
-        
+        Log::error('Error in removeArretChantierPV: ' . $e->getMessage());
         return response()->json([
-            'success' => false,
-            'message' => 'An error occurred while uploading files',
-            'error' => env('APP_DEBUG') ? $e->getMessage() : 'Internal server error'
+            'status' => 'error',
+            'message' => 'Failed to remove PV file',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function uploadArretChantierPV(Request $request, $projectUuid, $arretChantierId)
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        if (!$project->chantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project chantier not found'
+            ], 404);
+        }
+
+        // Find arret chantier
+        $arretChantier = ArretChantier::where('id', $arretChantierId)
+            ->whereHas('timingChantier.chantier', function($query) use ($project) {
+                $query->where('id', $project->chantier->id);
+            })
+            ->first();
+
+        if (!$arretChantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Arret chantier not found'
+            ], 404);
+        }
+
+        // Validate file upload
+        $request->validate([
+            'PV' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240', // 10MB max
+        ]);
+
+        $updateData = [];
+
+        // Handle PV file upload
+        if ($request->hasFile('PV')) {
+            $file = $request->file('PV');
+            $oldFilePath = $arretChantier->PV;
+            $updateData['PV'] = $this->storeArretChantierPVDocument(
+                $file,
+                $projectUuid,
+                $oldFilePath
+            );
+        }
+
+        if (!empty($updateData)) {
+            $arretChantier->update($updateData);
+        }
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'PV file uploaded successfully',
+            'data'    => $arretChantier->fresh() 
+        ], 200);
+
+    } catch (\Exception $e) {
+        Log::error('Error in uploadArretChantierPV: ' . $e->getMessage());
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to upload PV file', 
+            'error' => $e->getMessage()
         ], 500);
     }
 }
 
-// Add this private method to store the documents
-private function storeArretChantierDocument(UploadedFile $file, $projectUuid, ?string $oldFilePath = null): string
+private function storeArretChantierPVDocument(UploadedFile $file, $projectUuid, ?string $oldFilePath = null): string
 {
     // Delete old file if it exists
-    if ($oldFilePath && File::exists(public_path($oldFilePath))) {
-        File::delete(public_path($oldFilePath));
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
     }
 
-    $destination = public_path("documents/projects/{$projectUuid}/Chantiers/TimingChantier/arrets");
+    $destination = public_path("documents/projects/{$projectUuid}/Chantiers/TimingChantier/ArretChantier/PV");
     
-    if (!File::exists($destination)) {
-        File::makeDirectory($destination, 0755, true, true);
+    if (!file_exists($destination)) {
+        mkdir($destination, 0755, true);
     }
 
     // Generate a unique filename to prevent conflicts
     $filename = uniqid() . '_' . $file->getClientOriginalName();
     $file->move($destination, $filename);
 
-    return "documents/projects/{$projectUuid}/Chantiers/TimingChantier/arrets/{$filename}";
+    return "documents/projects/{$projectUuid}/Chantiers/TimingChantier/ArretChantier/PV/{$filename}";
 }
-
 
 
 // GetTimingChantierOfProject

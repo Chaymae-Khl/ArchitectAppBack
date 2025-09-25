@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Chantier extends Model
 {
     protected $fillable = [
+    'Photo_Page_Garde',
         
 
     ];
