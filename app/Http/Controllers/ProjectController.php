@@ -740,6 +740,8 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
             'Date_Debut_phase' => 'nullable|date',
             'Date_Fin_phase' => 'nullable|date',
             'Agents_externes' => 'nullable',
+            'Numero_Marche' => 'nullable',
+            'Montant_Marche' => 'nullable',
             'meetings' => 'nullable|array',
             'meetings.*.id' => 'nullable|exists:m_o__meetings,id',
             'meetings.*.Date_Reunion' => 'nullable|date',
@@ -751,6 +753,7 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
             'subphases.*.name' => 'required|in:APS,APD,DCE,PE',
             'subphases.*.date_debut' => 'nullable|date',
             'subphases.*.date_fin' => 'nullable|date',
+            
             'subphases.*.agents' => 'nullable',
             'subphases.*.documents' => 'nullable',
         ]);
@@ -769,6 +772,8 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
                 'Agent_Verification' => $validated['Agent_Verification'] ?? null,
                 'Date_Debut_phase' => $validated['Date_Debut_phase'] ?? null,
                 'Date_Fin_phase' => $validated['Date_Fin_phase'] ?? null,
+                'Numero_Marche' => $validated['Numero_Marche'] ?? null,
+                'Montant_Marche' => $validated['Montant_Marche'] ?? null,
                 'Agents_externes' => isset($validated['Agents_externes']) ?
                     (is_array($validated['Agents_externes']) ? $validated['Agents_externes'] : json_decode($validated['Agents_externes'], true)) : null,
             ]
@@ -873,6 +878,7 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
                 'name' => $subphaseData['name'],
                 'date_debut' => $subphaseData['date_debut'] ?? null,
                 'date_fin' => $subphaseData['date_fin'] ?? null,
+                
                 'agents' => isset($subphaseData['agents']) ? json_decode($subphaseData['agents'], true) : [],
                 'documents' => $documents,
             ];
@@ -2848,7 +2854,124 @@ public function getVisistesChantiers($projectUuid): JsonResponse
     }
     }
 
+public function uploadPageGardePhoto(Request $request, $projectUuid)
+{
+    try {
+        $request->validate([
+            'Photo_Page_Garde' => 'required|file|mimes:jpg,jpeg,png|max:5120', // 5MB max, image files only
+        ]);
 
+        $project = $this->service->getoneProjectById($projectUuid);
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        if (!$project->chantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project chantier not found'
+            ], 404);
+        }
+
+        $chantier = $project->chantier;
+        $file = $request->file('Photo_Page_Garde');
+        
+        // Delete old file if it exists
+        if ($chantier->Photo_Page_Garde) {
+            $this->deleteDocumentIfExists($chantier->Photo_Page_Garde);
+        }
+
+        // Store new file
+        $photoPath = $this->storePageGardePhoto($file, $projectUuid);
+        
+        // Update chantier record
+        $chantier->update(['Photo_Page_Garde' => $photoPath]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Photo page de garde uploaded successfully',
+            'data' => [
+                'photo_url' => asset($photoPath),
+                'file_path' => $photoPath
+            ]
+        ], 200);
+
+    } catch (\Exception $e) {
+        Log::error('Error uploading page de garde photo: ' . $e->getMessage());
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to upload photo page de garde',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+private function storePageGardePhoto(UploadedFile $file, $projectId): string
+{
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/PageGarde");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    // Generate a unique filename to prevent conflicts
+    $filename = 'page_garde_' . uniqid() . '.' . $file->getClientOriginalExtension();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/Chantiers/PageGarde/{$filename}";
+}
+
+// Also add this method to delete the page de garde photo if needed
+public function deletePageGardePhoto($projectUuid)
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid);
+        
+        if (!$project || !$project->chantier) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project or chantier not found'
+            ], 404);
+        }
+
+        $chantier = $project->chantier;
+        
+        if (!$chantier->Photo_Page_Garde) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'No page de garde photo found'
+            ], 404);
+        }
+
+        // Delete the file
+        if ($this->deleteDocumentIfExists($chantier->Photo_Page_Garde)) {
+            // Update chantier record
+            $chantier->update(['Photo_Page_Garde' => null]);
+            
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Photo page de garde deleted successfully'
+            ], 200);
+        } else {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to delete photo file'
+            ], 500);
+        }
+
+    } catch (\Exception $e) {
+        Log::error('Error deleting page de garde photo: ' . $e->getMessage());
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to delete photo page de garde',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 
 
 

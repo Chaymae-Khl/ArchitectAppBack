@@ -78,7 +78,8 @@ Route::post('/projects/{projectUuid}/visites-chantier', [ProjectController::clas
 Route::post('/projects/{projectUuid}/visites-chantier/{visiteId}/upload-files', [ProjectController::class, 'uploadVisiteChantierFiles']);
 Route::delete('projects/{projectUuid}/visites/{visiteId}/photos/{photoId}', [ProjectController::class, 'deleteVisiteChantierPhoto']);
 Route::delete('projects/{projectUuid}/visites/{visiteId}/complementary-files/{fileId}', [ProjectController::class, 'deleteVisiteChantierComplementaryFile']);
-
+Route::post('/projects/{project}/upload-page-garde', [ProjectController::class, 'uploadPageGardePhoto']);
+Route::delete('/projects/{project}/delete-page-garde', [ProjectController::class, 'deletePageGardePhoto']);
 
 //MotifArret Routes
 Route::get('/MotifArret/motif-arret-list', [ProjectController::class, 'GetMotifArret']);

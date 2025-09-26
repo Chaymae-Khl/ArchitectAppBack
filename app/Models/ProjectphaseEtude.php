@@ -18,6 +18,8 @@ class ProjectphaseEtude extends Model
         'Date_Debut_phase',
         'Date_Fin_phase',
         'Agents_externes',
+        'Montant_Marche',
+        'Numero_Marche'
     ];
      protected $casts = [
         'Agents_externes' => 'array',

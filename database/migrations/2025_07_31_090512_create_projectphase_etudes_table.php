@@ -20,7 +20,8 @@ return new class extends Migration
             $table->date('Date_Debut_phase')->nullable();
             $table->date('Date_Fin_phase')->nullable();
             $table->json('Agents_externes')->nullable();
-
+            $table->string('Montant_Marche')->nullable();
+            $table->string('Numero_Marche')->nullable();
             $table->timestamps();
         });
     }
