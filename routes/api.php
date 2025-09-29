@@ -55,7 +55,19 @@ Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updatePr
 Route::get('/projects/{uuid}/intervenants', [ProjectController::class, 'getProjectIntervenants']);
 Route::post('/projects/{project}/intervenants/{intervenant}/files', [ProjectController::class, 'uploadIntervenantFiles']);
 
+//Chantier routes
+Route::get('/documents/{directory}/{file}', function ($directory, $file) {
+    // Construct the storage path correctly
+    $path = "public/{$directory}/{$file}";
 
+    if (Storage::exists($path)) {
+        return response()->file(Storage::path($path));
+    }
+
+    // Handle case where file is not found
+    abort(404);
+
+})->middleware('cors');
 
 //Responsable Chantier routes
 Route::put('/projects/{uuid}/CreateResponsablesChantier', [ProjectController::class, 'createOrUpdateChantierWithResponsables']);
