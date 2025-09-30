@@ -39,10 +39,24 @@ public function ProjectInfoForMapInfo()
     return ProjectInfoForMapResource::collection($projects); // Transform using DTO
 }
 
-public function getProjectById($uuid)
-{
-   return  $project = Project::where('uuid', $uuid)->with('offer.maitreOuvrageSections','intervenants','phaseEtude','chantier')->first();
-}
+ public function getProjectById($uuid)
+    {
+        return Project::where('uuid', $uuid)
+            ->with([
+                'offer.maitreOuvrageSections',
+                'intervenants',
+                'phaseEtude.subphases',
+                'phaseEtude.moMeetings',
+                'chantier.ResponsableChantier',
+                'chantier.AssuranceChantier',
+                'chantier.VisiteChantier.PhotosChantier',
+                'chantier.VisiteChantier.FichiersComplementaire_Chantier',
+                'chantier.TimingChantier.ArretChantier',
+                'Autorisation.Commision',
+                
+            ])
+            ->first();
+    }
 public function getProjectByID_Not_UUID($id)
 {
    return  $project = Project::where('id', $id)->first();

@@ -112,6 +112,11 @@ Route::get('projects/{projectId}/autorisation/document/{filename}', [ProjectCont
 Route::get('projects/{projectId}/commissions/pv/{filename}', [ProjectController::class, 'viewCommissionPV']);
 Route::delete('projects/commissions/{commissionId}', [ProjectController::class, 'deleteCommission']);
 
+  //Collaboration routes
+Route::post('/projects/{projectId}/collaboration', [ProjectController::class, 'updateOrCreateCollaboration']);
+Route::get('/projects/{projectId}/collaboration', [ProjectController::class, 'getProjectCollaboration']);
+
+
     // Document management sub-routes
 Route::post('/admin-docs', [ProjectController::class, 'uploadDocs']);
 Route::prefix('/projects/{projectId}/documents')->group(function () {

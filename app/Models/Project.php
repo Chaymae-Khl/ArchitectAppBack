@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Project extends Model
 {
-    protected $fillable = [
+     protected $fillable = [
         'offer_id',
         'chantier_id',
         'coordinates',
@@ -70,11 +70,16 @@ class Project extends Model
     {
         return $this->hasOne(ProjectphaseEtude::class);
     }
+
     public function Autorisation()
     {
         return $this->hasOne(Autorisation::class);
     }
-        public function chantier()
+    public function Collaboration()
+    {
+        return $this->hasOne(Collaboration::class);
+    }
+    public function chantier()
     {
         return $this->belongsTo(Chantier::class);
     }

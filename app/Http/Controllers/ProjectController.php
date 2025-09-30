@@ -16,6 +16,7 @@ use NumberToWords\NumberToWords;
 use Dompdf\Dompdf;
 use App\Models\AdminDocs;
 use App\Models\ProjectphaseEtudeSubphase;
+use App\Models\Project;
 use App\Models\MO_Meeting;
 use App\Models\ProjectphaseEtude;
 use App\Models\Commision;
@@ -29,6 +30,7 @@ use App\Models\MotifArret;
 use App\Models\VisiteChantier;
 use App\Models\FichiersComplementaire_Chantier;
 use App\Models\PhotosChantier;
+use App\Models\Collaboration;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -2973,9 +2975,46 @@ public function deletePageGardePhoto($projectUuid)
     }
 }
 
+//Collaboration Methods 
+public function updateOrCreateCollaboration($projectId, Request $request)
+{
+    
+
+    $project = Project::findOrFail($projectId);
+
+    $data = [
+        'project_id' => $projectId,
+        'Collaboration_link' => $request['Collaboration_link'] ?? null,
+        'Collaboration_Docs' => $request['Collaboration_Docs'] ?? null,
+    ];
+    // Update existing or create new collaboration
+    $collaboration = Collaboration::updateOrCreate(
+        ['project_id' => $projectId],
+        $data
+    );
+
+    return $collaboration;
+}
 
 
+ /**
+     * Get collaboration for a project
+     */
+    public function getProjectCollaboration($projectId): JsonResponse
+    {
+               $project = $this->service->getoneProjectById($projectId);
 
+        
+        if (!$project) {
+            return response()->json([
+                'message' => 'Project not found'
+            ], 404);
+        }
+        
+        return response()->json([
+            'data' => $project->collaboration
+        ]);
+    }
 
 
 //MotifArretManagement
