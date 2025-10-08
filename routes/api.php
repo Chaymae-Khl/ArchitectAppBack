@@ -18,7 +18,7 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {});
-
+Route::get('/AuthUser', [AuthController::class, 'user']);
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);
 Route::get('/statutjuridiques', [StatutJuridiqueController::class, 'index']);
@@ -136,7 +136,7 @@ Route::post('/docType-create', [Doc_typesController::class, 'create']);
 Route::get('/docTypes', [Doc_typesController::class, 'index']);
  
 //Office management routes
-Route::post('/office-create', [OfficeController::class, 'store']);
+Route::post('/office-create', [OfficeController::class, 'storeOrUpdate']);
 Route::get('/offices', [OfficeController::class, 'index']);
 Route::delete('/office/delete/{id}', [OfficeController::class, 'destroy']);
 Route::get('/offices/contract', [OfficeController::class, 'getContract']);

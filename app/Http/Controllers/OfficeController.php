@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Services\OfficeService;
 use Illuminate\Support\Facades\File;
-
+use App\Models\Office;
 class OfficeController extends Controller
 {
     protected $service;
@@ -22,49 +22,84 @@ class OfficeController extends Controller
     );
     }
 
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'OfficeName' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'ArchitecteName' => 'nullable|string|max:255',
-            'Adress' => 'nullable|string|max:255',
-            'logo' => 'nullable|file|image|max:2048',
-            'ContractArchitecte' => 'nullable|file|mimes:doc,docx|max:5120',
-            'numAutorisation' => 'nullable|string|max:255',
-            'DATEautorisation' => 'nullable|date',
-            'Conseil_Regional' => 'nullable|string|max:255',
-            'Patente_Num' => 'nullable|string|max:255',
-            'TVA_Num' => 'nullable|string|max:255',
-            'CnssNum' => 'nullable|string|max:255',
-            'email' => 'nullable|email|max:255',
-            'phone' => 'nullable|string|max:15',
-        ]);
+    public function storeOrUpdate(Request $request)
+{
+    $validated = $request->validate([
+        'id' => 'nullable|integer|exists:offices,id',
+        'OfficeName' => 'nullable|string|max:255',
+        'description' => 'nullable|string',
+        'ArchitecteName' => 'nullable|string|max:255',
+        'Adress' => 'nullable|string|max:255',
+        'logo' => 'nullable|file|image|max:2048',
+        'ContractArchitecte' => 'nullable|file|mimes:doc,docx|max:5120',
+        'numAutorisation' => 'nullable|string|max:255',
+        'DATEautorisation' => 'nullable|date',
+        'Conseil_Regional' => 'nullable|string|max:255',
+        'Patente_Num' => 'nullable|string|max:255',
+        'TVA_Num' => 'nullable|string|max:255',
+        'CnssNum' => 'nullable|string|max:255',
+        'email' => 'nullable|email|max:255',
+        'phone' => 'nullable|string|max:15',
+    ]);
 
-        // Handle logo upload (still using storage)
-        if ($request->hasFile('logo')) {
-            $validated['logo'] = $request->file('logo')->store('public/offices/logos');
-            $validated['logo'] = str_replace('public/', 'storage/', $validated['logo']);
-        }
+    // Determine if we're updating or creating
+    $office = isset($validated['id'])
+        ? $this->service->FindById($validated['id'])
+        : null;
 
-        // Handle contract upload to public path
-        if ($request->hasFile('ContractArchitecte')) {
-            $contractFile = $request->file('ContractArchitecte');
-            $directory = public_path('documents/offices/Contracts');
-            
-            // Create directory if it doesn't exist
-            if (!File::exists($directory)) {
-                File::makeDirectory($directory, 0755, true, true);
-            }
-            
-            $filename = time() . '_' . $contractFile->getClientOriginalName();
-            $contractFile->move($directory, $filename);
-            $validated['ContractArchitecte'] = 'documents/offices/Contracts/' . $filename;
-        }
-
-        $office = $this->service->create($validated);
-        return response()->json($office, 201);
+    if ($office) {
+        // Updating existing record
+        $data = $validated;
+    } else {
+        // Creating new record
+        $data = $validated;
     }
+
+    // Handle logo upload
+    if ($request->hasFile('logo')) {
+        // Delete old logo if exists
+        if ($office && $office->logo && file_exists(public_path($office->logo))) {
+             File::delete(public_path($office->logo));
+        }
+
+        $path = $request->file('logo');
+                $directory = public_path('documents/offices/logo');
+
+       if (!File::exists($directory)) {
+            File::makeDirectory($directory, 0755, true, true);
+        }
+         $filename = $path->getClientOriginalName();
+        $path->move($directory, $filename);
+        $data['logo'] = 'documents/offices/logo/' . $filename;
+    }
+
+    // Handle contract upload
+    if ($request->hasFile('ContractArchitecte')) {
+        // Delete old file if exists
+        if ($office && $office->ContractArchitecte && file_exists(public_path($office->ContractArchitecte))) {
+             File::delete(public_path($office->ContractArchitecte));
+        }
+
+        $contractFile = $request->file('ContractArchitecte');
+        $directory = public_path('documents/offices/Contracts');
+        if (!File::exists($directory)) {
+            File::makeDirectory($directory, 0755, true, true);
+        }
+
+        $filename =$contractFile->getClientOriginalName();
+        $contractFile->move($directory, $filename);
+        $data['ContractArchitecte'] = 'documents/offices/Contracts/' . $filename;
+    }
+
+    // Save or update
+    if ($office) {
+        $office->update($data);
+    } else {
+        $office = $this->service->create($data);
+    }
+
+    return response()->json($office, $office->wasRecentlyCreated ? 201 : 200);
+}
 
     public function destroy($id)
     {

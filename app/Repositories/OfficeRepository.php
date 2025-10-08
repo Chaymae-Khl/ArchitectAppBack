@@ -28,4 +28,8 @@ class OfficeRepository implements OfficeInterface
     {
         return Office::first();
     }
+    public function find($id)
+{
+    return Office::find($id);
+}
 }

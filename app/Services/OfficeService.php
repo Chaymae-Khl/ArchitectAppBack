@@ -35,4 +35,8 @@ class OfficeService
     {
         return $this->repository->getFirstOffice();
     }
+  public function FindById($id)
+    {
+        return $this->repository->find($id);
+    }
 }
