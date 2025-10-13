@@ -24,4 +24,11 @@ class IntervenantRepository implements IntervenantInterface
         $intervenant = Intervenant::find($id);
         return $intervenant ? $intervenant->delete() : false;
     }
+    public function update($id, array $data)
+{
+    $intervenant = Intervenant::findOrFail($id);
+    $intervenant->update($data);
+    
+    return $intervenant;
+}
 }

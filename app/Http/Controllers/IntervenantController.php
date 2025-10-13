@@ -49,4 +49,26 @@ class IntervenantController extends Controller
     {
         return response()->json(['deleted' => $this->service->delete($id)]);
     }
+    public function update(Request $request, $id)
+{
+    $validated = $request->validate([
+        'intervenantName' => 'sometimes|required|string|max:255',
+        'intervenantType' => 'sometimes|required|string|max:255',
+    ]);
+
+    try {
+        $intervenant = $this->service->update($id, $request->all());
+        
+        return response()->json([
+            'intervenant' => $intervenant,
+            'message' => 'Intervenant updated successfully'
+        ], 200);
+        
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to update intervenant',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 }

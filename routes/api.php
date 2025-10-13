@@ -17,7 +17,7 @@ use App\Http\Controllers\HRController;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
-Route::middleware('auth:sanctum')->group(function () {});
+Route::middleware('auth:sanctum')->group(function () {
 Route::get('/AuthUser', [AuthController::class, 'user']);
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);
@@ -129,6 +129,8 @@ Route::delete('/{docId}', [ProjectController::class, 'deleteDocument']);
 //Intervenant routes
 Route::post('/intervenent-create', [IntervenantController::class, 'create']);
 Route::get('/intervenants', [IntervenantController::class, 'index']);
+Route::delete('/intervenant/{id}', [IntervenantController::class, 'destroy']);
+Route::put('/intervenants', [IntervenantController::class, 'update']);
 
 
 //DocTypes routes
@@ -151,3 +153,4 @@ Route::put('/users/{id}/password', [HRController::class, 'updatePassword']);
 Route::post('/users/{id}/assign-role', [HRController::class, 'assignRole']);
 //Roles management routes
 Route::get('/roles', [HRController::class, 'getRoles']);
+});
