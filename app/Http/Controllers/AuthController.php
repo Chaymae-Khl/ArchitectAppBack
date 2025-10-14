@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Cookie;
 use App\Interfaces\AuthServiceInterface;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use App\Models\User;
 
 class AuthController extends Controller
 {
@@ -83,5 +84,11 @@ class AuthController extends Controller
             'user' => $this->authService->user()
         ]);
     }
-
+    public function allUsers()
+    {
+        $users = User::select('id', 'name')->get();
+        return response()->json([
+            'users' => $users
+        ]);
+    }
 }

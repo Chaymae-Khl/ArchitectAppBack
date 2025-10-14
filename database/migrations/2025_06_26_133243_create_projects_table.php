@@ -21,9 +21,6 @@ return new class extends Migration
             $table->decimal('cos')->nullable();
             $table->decimal('cus')->nullable(); 
             $table->json('coordinates'); // stores x, y pairs like [{"x": 1, "y": 2}, {"x": 3, "y": 4}]
-             $table->string('agent_Resp')->nullable();
-             $table->string('agentBatiment')->nullable();
-             $table->string('agentChentiers')->nullable();
              $table->string('delai_estimatif_projet')->nullable();
              $table->string('delai_phase_etude')->nullable();
             $table->string('Hauteur_Constru', 20, 3)->nullable();
@@ -34,6 +31,9 @@ return new class extends Migration
             $table->decimal('Taux_Indemnite', 5, 2)->nullable();
             $table->decimal('Taux_Indemnite_Resiliation', 5, 2)->nullable();
             $table->string('Architectcontractfilepath')->nullable();
+            $table->foreignId('agent_Resp')->nullable()->constrained('users')->onDelete('cascade');
+            $table->foreignId('agentBatiment')->nullable()->constrained('users')->onDelete('cascade');
+            $table->foreignId('agentChentiers')->nullable()->constrained('users')->onDelete('cascade');
             $table->timestamps();
         });
     }

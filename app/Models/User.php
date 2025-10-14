@@ -25,7 +25,30 @@ class User extends Authenticatable
         'email',
         'password',
     ];
+ // Inverse relationships with Project model
+    public function agentRespProjects()
+    {
+        return $this->hasMany(Project::class, 'agent_Resp');
+    }
 
+    public function agentBatimentProjects()
+    {
+        return $this->hasMany(Project::class, 'agentBatiment');
+    }
+
+    public function agentChentiersProjects()
+    {
+        return $this->hasMany(Project::class, 'agentChentiers');
+    }
+
+    // Combined accessor to get all projects where user is involved
+    public function getAllProjectsAttribute()
+    {
+        return $this->responsibleProjects
+            ->merge($this->buildingProjects)
+            ->merge($this->siteProjects)
+            ->unique('id');
+    }
     /**
      * The attributes that should be hidden for serialization.
      *

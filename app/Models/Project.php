@@ -30,7 +30,7 @@ class Project extends Model
         'cus',
         'Architectcontractfilepath'
     ];
-
+ 
     protected $casts = [
         'coordinates' => 'array',
     ];
@@ -83,7 +83,26 @@ class Project extends Model
     {
         return $this->belongsTo(Chantier::class);
     }
+
     
+     // Relationships with User model
+    public function agentResponsable()
+    {
+        return $this->belongsTo(User::class, 'agent_Resp');
+    }
+
+    public function agentBatiment()
+    {
+        return $this->belongsTo(User::class, 'agentBatiment');
+    }
+
+    public function agentChantiers()
+    {
+        return $this->belongsTo(User::class, 'agentChentiers');
+    }
+
+
+
     public static function boot()
     {
         parent::boot();
