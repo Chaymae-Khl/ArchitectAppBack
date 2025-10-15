@@ -12,7 +12,7 @@ use App\Http\Controllers\IntervenantController;
 use App\Http\Controllers\OfficeController;
 use App\Http\Controllers\Doc_typesController;
 use App\Http\Controllers\HRController;
-
+use App\Http\Controllers\AgendaController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -154,4 +154,10 @@ Route::put('/users/{id}/password', [HRController::class, 'updatePassword']);
 Route::post('/users/{id}/assign-role', [HRController::class, 'assignRole']);
 //Roles management routes
 Route::get('/roles', [HRController::class, 'getRoles']);
+
+//Tasks management routes
+ Route::post('/tasks', [AgendaController::class, 'addTask']);
+    Route::get('/tasks/my-tasks', [AgendaController::class, 'getMyTasks']);
+    Route::get('/tasks/all', [AgendaController::class, 'getAllTasks']);
+    Route::get('/tasks/user/{userId}', [AgendaController::class, 'getUserTasks']);
 });

@@ -40,7 +40,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(Project::class, 'agentChentiers');
     }
-
+public function tasks()
+    {
+        return $this->hasMany(Tasks::class, 'userTask');
+    }
     // Combined accessor to get all projects where user is involved
     public function getAllProjectsAttribute()
     {
