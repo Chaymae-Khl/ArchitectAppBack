@@ -155,6 +155,8 @@ Route::post('/users/{id}/assign-role', [HRController::class, 'assignRole']);
 //Roles management routes
 Route::get('/roles', [HRController::class, 'getRoles']);
 
+
+
 //Tasks management routes
  Route::post('/tasks', [AgendaController::class, 'addTask']);
     Route::get('/tasks/my-tasks', [AgendaController::class, 'getMyTasks']);

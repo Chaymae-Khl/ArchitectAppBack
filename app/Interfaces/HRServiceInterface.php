@@ -16,4 +16,10 @@ interface HRServiceInterface
     //Role Management interfaces
     public function assignRoleToUser(int $userId, string $role);
     public function getRoles();
+
+
+
+
+    //Employee Management interfaces
+    
 }

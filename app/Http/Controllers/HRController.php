@@ -83,4 +83,5 @@ class HRController extends Controller
             'roles' => $roles
         ]);
     }
+    
 }

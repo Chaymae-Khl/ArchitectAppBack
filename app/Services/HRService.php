@@ -12,7 +12,7 @@ class HRService implements HRServiceInterface
     // Users Management
     public function getAllUsers()
     {
-        return User::with('roles')->orderBy('created_at', 'desc')->get();
+        return User::with('roles','employee')->orderBy('created_at', 'desc')->get();
     }
 
     public function assignRoleToUser(int $userId, string $role)

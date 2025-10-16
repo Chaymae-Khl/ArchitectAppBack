@@ -9,19 +9,33 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use App\Models\Employee;
 
 class AuthService implements AuthServiceInterface
 {
       protected const TOKEN_EXPIRATION_HOURS = 1;
     protected const MAX_LOGIN_ATTEMPTS = 5;
 
-    public function register(array $data): User
+  public function register(array $data): User
     {
-        return User::create([
+        // 1️⃣ Create the user
+        $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
         ]);
+
+        // 2️⃣ Create the linked employee automatically
+        Employee::create([
+            'user_id' => $user->id,
+            // optional default values:
+            'Date_Embauche' => now(),
+            
+            'Salaire' => 0,
+        ]);
+
+        // 3️⃣ Return the user (with employee relation eager loaded)
+        return $user->load('employee');
     }
 
    public function login(array $credentials): array
@@ -91,8 +105,9 @@ class AuthService implements AuthServiceInterface
         $user->currentAccessToken()->delete();
     }
 
-    public function getAllUsers()
-    {
-        return User::all();
-    }
+  public function getAllUsers()
+{
+    return User::with('employee')->get();
+}
+
 }

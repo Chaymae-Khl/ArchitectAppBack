@@ -3,31 +3,57 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Employee extends Model
 {
-     protected $fillable = [
-            'Nom_Prenom',
-            'CIN',
-            'Date_Naissance',
-            'Adresse',
-            'Email',
-            'Telephone',
-            'Situation_Familiale',
-            'Date_Embauche',
-            'Fonction',
-            'N_cnss',
-            'Type_contract',
-            'Salaire',
-            'Photo',
-            //Diplome 
-            'Date_Obtention',
-            'etablissement',
-            'ville',
-            'Document_Diplome',
-            //autres documents
-            'Document_CIN',
-            'Document_CNSS',
-            'Document_Contract'
+     use HasFactory;
+
+    protected $fillable = [
+        'user_id',
+        'poste_id',
+        'manager_id',
+        'CIN',
+        'Date_Naissance',
+        'Adresse',
+        'Telephone',
+        'Situation_Familiale',
+        'Date_Embauche',
+        'Fonction',
+        'N_cnss',
+        'Type_contract',
+        'Salaire',
+        'Photo',
+        // Diplôme
+        'Date_Obtention',
+        'etablissement',
+        'ville',
+        'Document_Diplome',
+        // Documents
+        'Document_CIN',
+        'Document_CNSS',
+        'Document_Contract',
     ];
-}
+
+    /** 🔹 Relationships */
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function poste()
+    {
+        return $this->belongsTo(Poste::class);
+    }
+
+    public function manager()
+    {
+        return $this->belongsTo(Employee::class, 'manager_id');
+    }
+
+    public function subordinates()
+    {
+        return $this->hasMany(Employee::class, 'manager_id');
+    }
+    
+};
