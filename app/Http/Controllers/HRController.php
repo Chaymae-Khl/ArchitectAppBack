@@ -83,5 +83,50 @@ class HRController extends Controller
             'roles' => $roles
         ]);
     }
-    
+
+    // Employee Management
+ public function updateEmployee(Request $request, $userId)
+{
+    $validated = $request->validate([
+        // 🔹 User fields
+        'name' => 'nullable|string|max:255',
+        'email' => 'nullable|string|email|max:255|unique:users,email,' . $userId,
+
+        // 🔹 Employee fields
+        'manager_id' => 'nullable|exists:employees,id',
+        'CIN' => 'nullable|string|max:20|unique:employees,CIN,' . $userId . ',user_id',
+        'Date_Naissance' => 'nullable|date',
+        'Adresse' => 'nullable|string|max:255',
+        'Telephone' => 'nullable|string|max:20',
+        'Situation_Familiale' => 'nullable|string|max:50',
+        'Date_Embauche' => 'nullable|date',
+        'Fonction' => 'nullable|string|max:100',
+        'N_cnss' => 'nullable|string|max:50',
+        'Type_contract' => 'nullable|string|max:50',
+        'Salaire' => 'nullable|numeric|min:0',
+        'Photo' => 'nullable|string',
+        'Date_Obtention' => 'nullable|date',
+        'etablissement' => 'nullable|string|max:255',
+        'ville' => 'nullable|string|max:100',
+        'Document_Diplome' => 'nullable|string',
+        'Document_CIN' => 'nullable|string',
+        'Document_CNSS' => 'nullable|string',
+        'Document_Contract' => 'nullable|string',
+    ]);
+
+    $employee = $this->hrService->updateEmployee($userId, $validated);
+
+    return response()->json([
+        'message' => 'Employee and user information updated successfully',
+        'employee' => $employee
+    ]);
+}
+public function getOrganigram()
+{
+    $hierarchy = $this->hrService->getOrganigramHierarchy();
+
+    return response()->json([
+        'organigram' => $hierarchy
+    ]);
+}
 }

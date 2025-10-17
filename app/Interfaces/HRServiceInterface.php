@@ -2,6 +2,7 @@
 
 namespace App\Interfaces;
 use App\Models\User;
+use App\Models\Employee;
 
 interface HRServiceInterface
 {
@@ -21,5 +22,7 @@ interface HRServiceInterface
 
 
     //Employee Management interfaces
-    
+    public function updateEmployee(int $userId, array $data): Employee;
+    public function getOrganigramHierarchy();
+
 }

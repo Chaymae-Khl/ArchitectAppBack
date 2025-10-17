@@ -155,6 +155,10 @@ Route::post('/users/{id}/assign-role', [HRController::class, 'assignRole']);
 //Roles management routes
 Route::get('/roles', [HRController::class, 'getRoles']);
 
+//Employee management routes  
+Route::put('/hr/employees/{userId}', [HRController::class, 'updateEmployee']);
+Route::get('/hr/organigram', [HRController::class, 'getOrganigram']);
+
 
 
 //Tasks management routes

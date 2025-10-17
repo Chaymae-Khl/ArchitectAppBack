@@ -11,7 +11,6 @@ class Employee extends Model
 
     protected $fillable = [
         'user_id',
-        'poste_id',
         'manager_id',
         'CIN',
         'Date_Naissance',
@@ -39,11 +38,6 @@ class Employee extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function poste()
-    {
-        return $this->belongsTo(Poste::class);
     }
 
     public function manager()

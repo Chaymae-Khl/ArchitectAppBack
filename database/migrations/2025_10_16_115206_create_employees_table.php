@@ -14,9 +14,7 @@ return new class extends Migration
         Schema::create('employees', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->nullable()->constrained('users')->onDelete('set null');
-    $table->foreignId('poste_id')->nullable()->constrained('postes')->onDelete('set null');
     $table->foreignId('manager_id')->nullable()->constrained('employees')->onDelete('set null');
-    
     $table->string('CIN')->nullable();
     $table->date('Date_Naissance')->nullable();
     $table->string('Adresse')->nullable();
