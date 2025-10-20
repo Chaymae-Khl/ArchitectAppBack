@@ -157,7 +157,10 @@ Route::get('/roles', [HRController::class, 'getRoles']);
 
 //Employee management routes  
 Route::put('/hr/employees/{userId}', [HRController::class, 'updateEmployee']);
+Route::post('/hr/employees/{userId}/upload', [HrController::class, 'uploadFile']);
+Route::post('/hr/employees/{userId}/update-with-files', [HrController::class, 'updateEmployeeWithFiles']);
 Route::get('/hr/organigram', [HRController::class, 'getOrganigram']);
+Route::get('/hr/employees', [HRController::class, 'getAllEmployees']);
 
 
 

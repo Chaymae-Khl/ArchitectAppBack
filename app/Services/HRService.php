@@ -65,50 +65,74 @@ class HRService implements HRServiceInterface
   
     // Employee Management
    public function updateEmployee(int $userId, array $data): Employee
-{
-    return DB::transaction(function () use ($userId, $data) {
-        //  Get related records
-        $employee = Employee::where('user_id', $userId)->firstOrFail();
-        $user = $employee->user;
+    {
+        return DB::transaction(function () use ($userId, $data) {
+            // Get related records
+            $employee = Employee::where('user_id', $userId)->firstOrFail();
+            $user = $employee->user;
 
-        //  Update user info if provided
-        $userAllowed = ['name', 'email'];
-        $userData = array_intersect_key($data, array_flip($userAllowed));
+            // Update user info if provided
+            $userAllowed = ['name', 'email'];
+            $userData = array_intersect_key($data, array_flip($userAllowed));
 
-        if (!empty($userData)) {
-            $user->update($userData);
-        }
+            if (!empty($userData)) {
+                $user->update($userData);
+            }
 
-        //  Update employee info
-        $employeeAllowed = [
-            'manager_id',
-            'CIN',
-            'Date_Naissance',
-            'Adresse',
-            'Telephone',
-            'Situation_Familiale',
-            'Date_Embauche',
-            'Fonction',
-            'N_cnss',
-            'Type_contract',
-            'Salaire',
-            'Photo',
-            'Date_Obtention',
-            'etablissement',
-            'ville',
-            'Document_Diplome',
-            'Document_CIN',
-            'Document_CNSS',
-            'Document_Contract'
-        ];
+            // Handle file uploads
+            $fileFields = [
+                'Photo' => 'employees/photos',
+                'Document_Diplome' => 'employees/documents/diplomas',
+                'Document_CIN' => 'employees/documents/cin',
+                'Document_CNSS' => 'employees/documents/cnss',
+                'Document_Contract' => 'employees/documents/contracts'
+            ];
 
-        $employeeData = array_intersect_key($data, array_flip($employeeAllowed));
-        $employee->update($employeeData);
+            $employeeData = [];
+            $employeeAllowed = [
+                'manager_id',
+                'CIN',
+                'Date_Naissance',
+                'Adresse',
+                'Telephone',
+                'Situation_Familiale',
+                'Date_Embauche',
+                'Fonction',
+                'N_cnss',
+                'Type_contract',
+                'Salaire',
+                'Photo',
+                'Date_Obtention',
+                'etablissement',
+                'ville',
+                'Document_Diplome',
+                'Document_CIN',
+                'Document_CNSS',
+                'Document_Contract'
+            ];
 
-        // ✅ Return fresh data with relationships
-        return $employee->fresh(['user', 'manager', 'subordinates']);
-    });
-}
+            foreach ($employeeAllowed as $field) {
+                if (array_key_exists($field, $data)) {
+                    if (isset($fileFields[$field]) && $data[$field] instanceof \Illuminate\Http\UploadedFile) {
+                        // Delete old file if exists
+                        if ($employee->$field) {
+                            Storage::disk('public')->delete($employee->$field);
+                        }
+                        
+                        // Store new file
+                        $employeeData[$field] = $data[$field]->store($fileFields[$field], 'public/HR/Employees/' . $employee->id);
+                    } else {
+                        $employeeData[$field] = $data[$field];
+                    }
+                }
+            }
+
+            $employee->update($employeeData);
+
+            // Return fresh data with relationships
+            return $employee->fresh(['user', 'manager', 'subordinates']);
+        });
+    }
 
 public function getOrganigramHierarchy()
 {
@@ -130,5 +154,17 @@ public function getOrganigramHierarchy()
     };
 
     return $buildTree($topEmployees);
+}
+
+ public function getAllEmployees()
+{
+    return Employee::with('user:id,name')
+        ->get(['id', 'user_id'])
+        ->map(function($employee) {
+            return [
+                'id' => $employee->id,
+                'name' => $employee->user->name
+            ];
+        });
 }
 }
