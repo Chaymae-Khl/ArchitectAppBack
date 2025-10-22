@@ -165,8 +165,11 @@ Route::get('/hr/employees', [HRController::class, 'getAllEmployees']);
 
 
 //Tasks management routes
- Route::post('/tasks', [AgendaController::class, 'addTask']);
-    Route::get('/tasks/my-tasks', [AgendaController::class, 'getMyTasks']);
-    Route::get('/tasks/all', [AgendaController::class, 'getAllTasks']);
-    Route::get('/tasks/user/{userId}', [AgendaController::class, 'getUserTasks']);
+Route::post('/tasks', [AgendaController::class, 'addTask']);
+Route::get('/tasks/my-tasks', [AgendaController::class, 'getMyTasks']);
+Route::get('/tasks/all', [AgendaController::class, 'getAllTasks']);
+Route::get('/tasks/user/{userId}', [AgendaController::class, 'getUserTasks']);
+Route::delete('/task/delete/{id}', [AgendaController::class, 'deleteTask']);
+Route::put('/task/updateStatus/{id}', [AgendaController::class, 'updateStatus']);
+
 });

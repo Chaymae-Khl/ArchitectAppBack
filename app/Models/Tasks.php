@@ -8,6 +8,8 @@ class Tasks extends Model
 {
      protected $fillable = [
             'Task',
+            'status',
+            'priorite',
             'Description',
             'Doc_Attache',
             'Audio_Attache',

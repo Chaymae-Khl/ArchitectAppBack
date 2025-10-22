@@ -17,6 +17,8 @@ return new class extends Migration
             $table->text('Description')->nullable();
             $table->string('Doc_Attache')->nullable();
             $table->string('Audio_Attache')->nullable();
+            $table->string('status')->nullable();
+            $table->string('priorite')->nullable();
             $table->foreignId('userTask')->constrained('users')->onDelete('cascade');
             $table->dateTime('start_date')->nullable();
             $table->dateTime('end_date')->nullable();

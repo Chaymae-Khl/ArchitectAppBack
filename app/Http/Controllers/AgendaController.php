@@ -18,6 +18,8 @@ class AgendaController extends Controller
         $request->validate([
             'Task' => 'required|string|max:255',
             'Description' => 'nullable|string',
+            'status' => 'nullable|string',
+            'priorite' => 'nullable|string',
             'Doc_Attache' => 'nullable|file|mimes:pdf,doc,docx,jpg,png|max:2048',
             'Audio_Attache' => 'nullable|file|mimes:mp3,wav,m4a|max:5120',
             'start_date' => 'nullable|date_format:Y-m-d\TH:i',
@@ -33,6 +35,8 @@ class AgendaController extends Controller
             $taskData = [
                 'Task' => $request->Task,
                 'Description' => $request->Description,
+                'status' => $request->status,
+                'priorite' => $request->priorite,
                 'start_date' => $start,
                 'end_date' => $end,
                 'userTask' => $request->user_id
@@ -60,6 +64,33 @@ class AgendaController extends Controller
             ], 500);
         }
     }
+    /**
+     * Update the status of a task
+     */
+    public function updateStatus(Request $request, $id)
+    {
+        $request->validate([
+            'status' => 'required|string|max:255'
+        ]);
+
+        try {
+            $task = Tasks::findOrFail($id);
+            $task->status = $request->status;
+            $task->save();
+
+            return response()->json([
+                'message' => 'Task status updated successfully',
+                'task' => $task
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error updating task status',
+                'error' => $e->getMessage()
+            ], 404);
+        }
+    }
+
+
 
     /**
      * Get tasks of the authenticated user
@@ -146,6 +177,26 @@ class AgendaController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'message' => 'User not found or error retrieving tasks',
+                'error' => $e->getMessage()
+            ], 404);
+        }
+    }
+
+    /**
+     * Delete a task by its ID
+     */
+    public function deleteTask($id)
+    {
+        try {
+            $task = Tasks::findOrFail($id);
+            $task->delete();
+
+            return response()->json([
+                'message' => 'Task deleted successfully'
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error deleting task',
                 'error' => $e->getMessage()
             ], 404);
         }
