@@ -8,62 +8,77 @@ use App\Models\Tasks;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\File;
+
 class AgendaController extends Controller
 {
     /**
      * Add a task to a user
      */
-    public function addTask(Request $request)
-    {
-        $request->validate([
-            'Task' => 'required|string|max:255',
-            'Description' => 'nullable|string',
-            'status' => 'nullable|string',
-            'priorite' => 'nullable|string',
-            'Doc_Attache' => 'nullable|file|mimes:pdf,doc,docx,jpg,png|max:2048',
-            'Audio_Attache' => 'nullable|file|mimes:mp3,wav,m4a|max:5120',
-            'start_date' => 'nullable|date_format:Y-m-d\TH:i',
-            'end_date' => 'nullable|date_format:Y-m-d\TH:i',
-            'user_id' => 'required|exists:users,id'
-        ]);
+ public function addTask(Request $request)
+{
+    $request->validate([
+        'Task' => 'required|string|max:255',
+        'Description' => 'nullable|string',
+        'status' => 'nullable|string',
+        'priorite' => 'nullable|string',
+        'Doc_Attache' => 'nullable|file',
+        'Audio_Attache' => 'nullable|file',
+        'start_date' => 'nullable|date_format:Y-m-d\TH:i',
+        'end_date' => 'nullable|date_format:Y-m-d\TH:i',
+        'user_id' => 'required|exists:users,id'
+    ]);
 
-        try {
-            // 🕒 Parse start and end dates properly
-            $start = $request->start_date ? Carbon::parse($request->start_date) : null;
-            $end = $request->end_date ? Carbon::parse($request->end_date) : null;
+    try {
+        $start = $request->start_date ? Carbon::parse($request->start_date) : null;
+        $end = $request->end_date ? Carbon::parse($request->end_date) : null;
 
-            $taskData = [
-                'Task' => $request->Task,
-                'Description' => $request->Description,
-                'status' => $request->status,
-                'priorite' => $request->priorite,
-                'start_date' => $start,
-                'end_date' => $end,
-                'userTask' => $request->user_id
-            ];
+        // Define public file directories
+        $fileFields = [
+            'Doc_Attache' => 'documents/Agenda/Tasks/documents',
+            'Audio_Attache' => 'documents/Agenda/Tasks/audio',
+        ];
 
-            if ($request->hasFile('Doc_Attache')) {
-                $taskData['Doc_Attache'] = $request->file('Doc_Attache')->store('documents', 'public');
+        $taskData = [
+            'Task' => $request->Task,
+            'Description' => $request->Description,
+            'status' => $request->status,
+            'priorite' => $request->priorite,
+            'start_date' => $start,
+            'end_date' => $end,
+            'userTask' => $request->user_id,
+        ];
+
+        // Handle file uploads directly into /public/documents
+        foreach ($fileFields as $field => $path) {
+            if ($request->hasFile($field) && $request->file($field) instanceof \Illuminate\Http\UploadedFile) {
+                $file = $request->file($field);
+                $fileName = $file->getClientOriginalName();
+
+                // Store file manually in public/documents/...
+                $file->move(public_path($path . '/' . $request->user_id), $fileName);
+
+                // Save the relative path in DB (e.g. "documents/Agenda/Tasks/documents/5/file.pdf")
+                $taskData[$field] = $path . '/' . $request->user_id . '/' . $fileName;
             }
-
-            if ($request->hasFile('Audio_Attache')) {
-                $taskData['Audio_Attache'] = $request->file('Audio_Attache')->store('audio', 'public');
-            }
-
-            $task = Tasks::create($taskData);
-
-            return response()->json([
-                'message' => 'Task created successfully',
-                'task' => $task
-            ], 201);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Error creating task',
-                'error' => $e->getMessage()
-            ], 500);
         }
+
+        $task = Tasks::create($taskData);
+
+        return response()->json([
+            'message' => '✅ Task created successfully',
+            'task' => $task
+        ], 201);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => '❌ Error creating task',
+            'error' => $e->getMessage()
+        ], 500);
     }
+}
+
+
     /**
      * Update the status of a task
      */
@@ -185,20 +200,37 @@ class AgendaController extends Controller
     /**
      * Delete a task by its ID
      */
-    public function deleteTask($id)
-    {
-        try {
-            $task = Tasks::findOrFail($id);
-            $task->delete();
+ public function deleteTask($id)
+{
+    try {
+        $task = Tasks::findOrFail($id);
 
-            return response()->json([
-                'message' => 'Task deleted successfully'
-            ], 200);
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Error deleting task',
-                'error' => $e->getMessage()
-            ], 404);
+        // File fields to delete
+        $fileFields = ['Doc_Attache', 'Audio_Attache'];
+
+        foreach ($fileFields as $field) {
+            if (!empty($task->$field)) {
+                // Build the absolute path to the file in /public
+                $filePath = public_path($task->$field);
+
+                // Check and delete
+                if (File::exists($filePath)) {
+                    File::delete($filePath);
+                }
+            }
         }
+
+        $task->delete();
+
+        return response()->json([
+            'message' => '✅ Task deleted successfully'
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => '❌ Error deleting task',
+            'error' => $e->getMessage()
+        ], 404);
     }
+}
 }
