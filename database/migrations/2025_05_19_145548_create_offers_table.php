@@ -56,6 +56,9 @@ return new class extends Migration {
             $table->string('filename')->nullable();
             $table->string('filepath')->nullable();
             $table->string('offrelegalisee')->nullable();
+            $table->date('dateImportationOffreLegalise')->nullable();
+            $table->boolean('IsOffreLegaliseImported')->nullable();
+
             $table->decimal('totale_devis', 20, 3)->nullable();
             $table->bigInteger('TVA')->nullable();
             $table->decimal('estimation_TVA', 20, 3)->nullable();

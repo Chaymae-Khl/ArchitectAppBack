@@ -38,9 +38,6 @@ Route::get('/offers', [OfferController::class, 'index']);
 Route::delete('/offer/delete/{id}', [OfferController::class, 'destroy']);
 Route::put('/offer/offer-update/{id}', [OfferController::class, 'update']);
 Route::post('/offers/{id}/upload-pdf', [OfferController::class, 'updatePdf']);
-Route::post('/offers/{id}/upload-OffreLegalisee', [OfferController::class, 'updateOfferFileLegalisee']);
-Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
-Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/offer/{id}', [OfferController::class,'gettheOfferById']);
 
 //project routes
@@ -51,6 +48,9 @@ Route::get('/projects/project/{uuid}', [ProjectController::class, 'getByuuid']);
 Route::put('/projects/project-update/{id}', [ProjectController::class, 'update']);
 Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destroy']);
 Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generateContract']);
+Route::post('/projects/{projectUuid}/upload-contrat-signe', [ProjectController::class, 'uploadContratSigne']);
+Route::get('/projects/{projectUuid}/getAdvancementInfos', [ProjectController::class, 'getProjectTimelineInfo']);
+
 //Intervenants routes
 Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updateProjectIntervenants']);
 Route::get('/projects/{uuid}/intervenants', [ProjectController::class, 'getProjectIntervenants']);
@@ -173,3 +173,6 @@ Route::delete('/task/delete/{id}', [AgendaController::class, 'deleteTask']);
 Route::put('/task/updateStatus/{id}', [AgendaController::class, 'updateStatus']);
 
 });
+Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
+Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
+Route::post('/offers/{id}/upload-OffreLegalisee', [OfferController::class, 'updateOfferFileLegalisee']);

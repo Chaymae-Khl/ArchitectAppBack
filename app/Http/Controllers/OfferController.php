@@ -208,40 +208,42 @@ class OfferController extends Controller
         }
     }
 
-    public function downloadPdf($id): JsonResponse
-    {
-        try {
-            $offer = $this->offerService->getOfferById($id);
+   public function downloadPdf($id)
+{
+    try {
+        $offer = $this->offerService->getOfferById($id);
 
-            if (!$offer->filepath) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'PDF file not found'
-                ], 404);
-            }
-
-            $filePath = public_path($offer->filepath);
-
-            if (!file_exists($filePath)) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'PDF file not found'
-                ], 404);
-            }
-
-            $fileName = basename($offer->filepath);
-
-            return response()->download($filePath, $fileName, [
-                'Content-Type' => 'application/pdf',
-            ]);
-        } catch (\Exception $e) {
+        if (!$offer->filepath) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Failed to download PDF',
-                'error' => $e->getMessage()
-            ], 500);
+                'message' => 'PDF file not found'
+            ], 404);
         }
+
+        $filePath = public_path($offer->filepath);
+
+        if (!file_exists($filePath)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'PDF file not found'
+            ], 404);
+        }
+
+        $fileName = basename($offer->filepath);
+
+        return response()->download($filePath, $fileName, [
+            'Content-Type' => 'application/pdf',
+        ]);
+    } catch (\Exception $e) {
+        \Log::error('PDF download failed: ' . $e->getMessage());
+        
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to download PDF',
+            'error' => $e->getMessage()
+        ], 500);
     }
+}
     public function gettheOfferById($id)
     {
         try {

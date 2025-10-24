@@ -28,7 +28,10 @@ class Project extends Model
         'delai_phase_etude',
         'cos',
         'cus',
-        'Architectcontractfilepath'
+        'Architectcontractfilepath',
+        'contratSigne',
+        'dateSignatureContrat',
+        'IsContractSigned'
     ];
  
     protected $casts = [

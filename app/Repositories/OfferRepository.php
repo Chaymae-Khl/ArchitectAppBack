@@ -271,6 +271,9 @@ class OfferRepository implements OfferServiceInterface
 
         // Update offer record
         $offer->offrelegalisee = $filename;
+        $offer->IsOffreLegaliseImported = 1;
+        $offer->dateImportationOffreLegalise = now();
+
         $offer->save();
 
         return [

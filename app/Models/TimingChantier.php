@@ -12,6 +12,8 @@ class TimingChantier extends Model
         'chantier_id',
         'DateOuverture',
         'DateFinTravaux',
+        'dateClotureProjet',
+        'IsProjectClotured',
         'Date_Recuperation_provisoire',
         'PV_provisoire',
         'Date_Recuperation_definitive',

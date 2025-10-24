@@ -3015,7 +3015,89 @@ public function updateOrCreateCollaboration($projectId, Request $request)
             'data' => $project->collaboration
         ]);
     }
+public function uploadContratSigne(Request $request, $projectUuid)
+{
+    try {
+        $project = Project::where('uuid', $projectUuid)->first();
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found',
+            ], 404);
+        }
 
+        // Validate file
+        $validator = Validator::make($request->all(), [
+            'contratSigne' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:20480', // 20MB max
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Validation failed',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $file = $request->file('contratSigne');
+
+        // Store file using the dedicated method
+        $path = $this->storeContratSigneDocument(
+            $file, 
+            $project->uuid, // Using the actual project ID instead of UUID
+            $project->contratSigne // Pass old file path for cleanup
+        );
+
+        // Update project
+        $project->update([
+            'contratSigne' => $path,
+            'IsContractSigned' => true,
+            'dateSignatureContrat' => now(),
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Contract uploaded successfully',
+            'data' => [
+                'file_path' => asset($path), // Using asset() for public path
+                'file_name' => $file->getClientOriginalName(),
+                'is_contract_signed' => true,
+                'signature_date' => $project->dateSignatureContrat,
+            ],
+        ]);
+
+    } catch (\Exception $e) {
+        Log::error('Error uploading contract: ' . $e->getMessage());
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Upload failed: ' . $e->getMessage(),
+        ], 500);
+    }
+}
+
+private function storeContratSigneDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/{$projectId}/contracts/signes");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    // Generate a unique filename to prevent conflicts
+    $filename = 'contrat_signe_' . uniqid() . '.' . $file->getClientOriginalExtension();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/contracts/signes/{$filename}";
+}
+
+ 
+ 
 
 //MotifArretManagement
 public function CreateMotifArret(Request $request)
@@ -3043,5 +3125,74 @@ public function GetMotifArret(Request $request)
         'success' => true,
         'data' => $motifArret
     ], 200);
+}
+
+
+
+//get the infos for the advancement bar 
+public function getProjectTimelineInfo($projectUuid): JsonResponse
+{
+    try {
+        $project = $this->service->getoneProjectById($projectUuid, [
+            'offer',
+            'phaseEtude.subphases',
+            'Autorisation.Commision',
+            'chantier.timingChantier.ArretChantier'
+        ]);
+
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found'
+            ], 404);
+        }
+
+        $timelineInfo = [
+            'offer_info' => [
+                'dateImportationOffreLegalise' => $project->offer->dateImportationOffreLegalise ?? null,
+                'IsOffreLegaliseImported' => $project->offer->IsOffreLegaliseImported ?? false,
+            ],
+            'project_info' => [
+                'dateSignatureContrat' => $project->dateSignatureContrat ?? null,
+                'IsContractSigned' => $project->IsContractSigned ?? false,
+            ],
+            'phase_etude_subphases' => [],
+            'autorisation_info' => [
+                'Date_Depot_Autorisation' => $project->Autorisation->Date_Depot_Autorisation ?? null,
+                'Date_Recuperation_Autorisation' => $project->Autorisation->Date_Recuperation_Autorisation ?? null,
+            ],
+            'timing_chantier_info' => [
+                'DateOuverture' => $project->chantier->timingChantier->DateOuverture ?? null,
+                'DateFinTravaux' => $project->chantier->timingChantier->DateFinTravaux ?? null,
+            ]
+        ];
+
+        // Get APS, APD subphase dates
+        if ($project->phaseEtude && $project->phaseEtude->subphases) {
+            foreach ($project->phaseEtude->subphases as $subphase) {
+                if (in_array($subphase->name, ['APS', 'APD'])) {
+                    $timelineInfo['phase_etude_subphases'][$subphase->name] = [
+                        'date_debut' => $subphase->date_debut,
+                        'date_fin' => $subphase->date_fin
+                    ];
+                }
+            }
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $timelineInfo,
+            'message' => 'Project timeline information retrieved successfully'
+        ], 200);
+
+    } catch (\Exception $e) {
+        Log::error('Error retrieving project timeline info: ' . $e->getMessage());
+        
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve project timeline information',
+            'error' => $e->getMessage()
+        ], 500);
+    }
 }
 }

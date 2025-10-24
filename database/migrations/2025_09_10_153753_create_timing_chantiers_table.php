@@ -13,9 +13,12 @@ return new class extends Migration
     {
         Schema::create('timing_chantiers', function (Blueprint $table) {
             $table->id();
-             $table->foreignId('chantier_id')->constrained()->onDelete('cascade')->nullable();
+            $table->foreignId('chantier_id')->constrained()->onDelete('cascade')->nullable();
             $table->date('DateOuverture')->nullable();
             $table->date('DateFinTravaux')->nullable();
+            $table->date('dateClotureProjet')->nullable();
+            $table->boolean('IsProjectClotured')->nullable();
+
             $table->date('Date_Recuperation_provisoire')->nullable();
             $table->string('PV_provisoire')->nullable();
             $table->date('Date_Recuperation_definitive')->nullable();

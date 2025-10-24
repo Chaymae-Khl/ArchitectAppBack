@@ -31,6 +31,10 @@ return new class extends Migration
             $table->decimal('Taux_Indemnite', 5, 2)->nullable();
             $table->decimal('Taux_Indemnite_Resiliation', 5, 2)->nullable();
             $table->string('Architectcontractfilepath')->nullable();
+            $table->string('contratSigne')->nullable();
+            $table->date('dateSignatureContrat')->nullable();
+            $table->boolean('IsContractSigned')->nullable();
+
             $table->foreignId('agent_Resp')->nullable()->constrained('users')->onDelete('cascade');
             $table->foreignId('agentBatiment')->nullable()->constrained('users')->onDelete('cascade');
             $table->foreignId('agentChentiers')->nullable()->constrained('users')->onDelete('cascade');

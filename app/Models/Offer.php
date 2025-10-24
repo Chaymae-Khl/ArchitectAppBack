@@ -51,6 +51,8 @@ class Offer extends Model
         'filename',
         'filepath',
         'offrelegalisee',
+        'dateImportationOffreLegalise',
+        'IsOffreLegaliseImported',
         'totale_devis'
     ];
 
