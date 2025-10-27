@@ -3195,4 +3195,78 @@ public function getProjectTimelineInfo($projectUuid): JsonResponse
         ], 500);
     }
 }
+public function getProjectsTimelineInfo(): JsonResponse
+{
+    try {
+        $projects = $this->service->getAllProjects([
+            'offer',
+            'phaseEtude.subphases',
+            'Autorisation.Commision',
+            'chantier.timingChantier.ArretChantier'
+        ]);
+
+        if (!$projects || $projects->isEmpty()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'No projects found'
+            ], 404);
+        }
+
+        $timelineData = [];
+
+        foreach ($projects as $project) {
+            $timelineInfo = [
+                'project_uuid' => $project->project_id, // Assuming you have uuid or id
+                'project_name' => $project->offer->project_title_prov ?? 'Unnamed Project', // Add project identifier
+                'offer_info' => [
+                    'dateImportationOffreLegalise' => $project->offer->dateImportationOffreLegalise ?? null,
+                    'IsOffreLegaliseImported' => $project->offer->IsOffreLegaliseImported ?? false,
+                ],
+                'project_info' => [
+                    'dateSignatureContrat' => $project->dateSignatureContrat ?? null,
+                    'IsContractSigned' => $project->IsContractSigned ?? false,
+                ],
+                'phase_etude_subphases' => [],
+                'autorisation_info' => [
+                    'Date_Depot_Autorisation' => $project->Autorisation->Date_Depot_Autorisation ?? null,
+                    'Date_Recuperation_Autorisation' => $project->Autorisation->Date_Recuperation_Autorisation ?? null,
+                ],
+                'timing_chantier_info' => [
+                    'DateOuverture' => $project->chantier->timingChantier->DateOuverture ?? null,
+                    'DateFinTravaux' => $project->chantier->timingChantier->DateFinTravaux ?? null,
+                ]
+            ];
+
+            // Get APS, APD subphase dates
+            if ($project->phaseEtude && $project->phaseEtude->subphases) {
+                foreach ($project->phaseEtude->subphases as $subphase) {
+                    if (in_array($subphase->name, ['APS', 'APD'])) {
+                        $timelineInfo['phase_etude_subphases'][$subphase->name] = [
+                            'date_debut' => $subphase->date_debut,
+                            'date_fin' => $subphase->date_fin
+                        ];
+                    }
+                }
+            }
+
+            $timelineData[] = $timelineInfo;
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $timelineData,
+            'message' => 'Projects timeline information retrieved successfully',
+            'count' => count($timelineData)
+        ], 200);
+
+    } catch (\Exception $e) {
+        Log::error('Error retrieving projects timeline info: ' . $e->getMessage());
+        
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve projects timeline information',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 }

@@ -50,6 +50,7 @@ Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destr
 Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generateContract']);
 Route::post('/projects/{projectUuid}/upload-contrat-signe', [ProjectController::class, 'uploadContratSigne']);
 Route::get('/projects/{projectUuid}/getAdvancementInfos', [ProjectController::class, 'getProjectTimelineInfo']);
+Route::get('/projects/getProjectsAdvancementInfos', [ProjectController::class, 'getProjectsTimelineInfo']);
 
 //Intervenants routes
 Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updateProjectIntervenants']);
