@@ -87,7 +87,10 @@ class Project extends Model
         return $this->belongsTo(Chantier::class);
     }
 
-    
+      public function Tasks()
+    {
+        return $this->hasMany(Tasks::class);
+    }
      // Relationships with User model
     public function agentResponsable()
     {

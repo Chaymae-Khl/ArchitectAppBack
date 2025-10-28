@@ -19,6 +19,7 @@ class AgendaController extends Controller
 {
     $request->validate([
         'Task' => 'required|string|max:255',
+        'project_id'=> 'nullable',
         'Description' => 'nullable|string',
         'status' => 'nullable|string',
         'priorite' => 'nullable|string',
@@ -41,6 +42,7 @@ class AgendaController extends Controller
 
         $taskData = [
             'Task' => $request->Task,
+            'project_id'=> $request->project_id,
             'Description' => $request->Description,
             'status' => $request->status,
             'priorite' => $request->priorite,
@@ -114,7 +116,7 @@ class AgendaController extends Controller
 {
     try {
         $user = Auth::user();
-        $tasks = Tasks::with('user') // Eager load the user relationship
+        $tasks = Tasks::with(['user','Project.offer']) // Eager load the user relationship
                     ->where('userTask', $user->id)
                     ->orderBy('created_at', 'desc')
                     ->get()
@@ -126,9 +128,12 @@ class AgendaController extends Controller
                             'Doc_Attache' => $task->Doc_Attache,
                             'Audio_Attache' => $task->Audio_Attache,
                             'userTask' => $task->userTask,
-                            // 🆕 Add user name
+                            'priorite'=> $task->priorite,
+                            'status'=> $task->status,
+                            'project_name' => $task->Project->offer ? $task->Project->offer->project_title_prov : null,
+                            // user name
                             'user_name' => $task->user ? $task->user->name : null,
-                            // 🕒 Format date to valid ISO string
+                            // Format date to valid ISO string
                             'start_date' => $task->start_date ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s') : null,
                             'end_date' => $task->end_date ? Carbon::parse($task->end_date)->format('Y-m-d\TH:i:s') : null,
                             'created_at' => $task->created_at ? Carbon::parse($task->created_at)->format('Y-m-d\TH:i:s') : null,
@@ -179,14 +184,34 @@ class AgendaController extends Controller
     {
         try {
             $user = User::findOrFail($userId);
-            $tasks = Tasks::where('userTask', $userId)
+            $tasks = Tasks::with('Project.offer')
+                        ->where('userTask', $userId)
                         ->orderBy('created_at', 'desc')
                         ->get();
 
+            // Map tasks to include project_name for each task
+            $tasksWithProjectName = $tasks->map(function ($task) {
+                return [
+                    'id' => $task->id,
+                    'Task' => $task->Task,
+                    'Description' => $task->Description,
+                    'status'=> $task->status,
+                    'priorite'=> $task->priorite,
+                    'Doc_Attache' => $task->Doc_Attache,
+                    'Audio_Attache' => $task->Audio_Attache,
+                    'userTask' => $task->userTask,
+                    'project_name' => $task->Project && $task->Project->offer ? $task->Project->offer->project_title_prov : null,
+                    'start_date' => $task->start_date ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s') : null,
+                    'end_date' => $task->end_date ? Carbon::parse($task->end_date)->format('Y-m-d\TH:i:s') : null,
+                    'created_at' => $task->created_at ? Carbon::parse($task->created_at)->format('Y-m-d\TH:i:s') : null,
+                    'updated_at' => $task->updated_at ? Carbon::parse($task->updated_at)->format('Y-m-d\TH:i:s') : null,
+                ];
+            });
+
             return response()->json([
                 'user' => $user->name,
-                'tasks' => $tasks,
-                'total' => $tasks->count()
+                'tasks' => $tasksWithProjectName,
+                'total' => $tasksWithProjectName->count()
             ], 200);
 
         } catch (\Exception $e) {

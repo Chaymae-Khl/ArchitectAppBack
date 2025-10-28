@@ -8,6 +8,7 @@ class Tasks extends Model
 {
      protected $fillable = [
             'Task',
+            'project_id',
             'status',
             'priorite',
             'Description',
@@ -20,5 +21,9 @@ class Tasks extends Model
      public function User()
     {
         return $this->belongsTo(User::class, 'userTask');
+    }
+     public function Project()
+    {
+        return $this->belongsTo(Project::class);
     }
 }

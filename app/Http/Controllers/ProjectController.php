@@ -3195,6 +3195,9 @@ public function getProjectTimelineInfo($projectUuid): JsonResponse
         ], 500);
     }
 }
+
+
+//get all the projet for the timeline 
 public function getProjectsTimelineInfo(): JsonResponse
 {
     try {
@@ -3216,8 +3219,9 @@ public function getProjectsTimelineInfo(): JsonResponse
 
         foreach ($projects as $project) {
             $timelineInfo = [
-                'project_uuid' => $project->project_id, // Assuming you have uuid or id
-                'project_name' => $project->offer->project_title_prov ?? 'Unnamed Project', // Add project identifier
+                'project_id' => $project->id, 
+                'project_uuid' => $project->project_id, 
+                'project_name' => $project->offer->project_title_prov ?? 'Unnamed Project', 
                 'offer_info' => [
                     'dateImportationOffreLegalise' => $project->offer->dateImportationOffreLegalise ?? null,
                     'IsOffreLegaliseImported' => $project->offer->IsOffreLegaliseImported ?? false,

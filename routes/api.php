@@ -20,6 +20,7 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
 Route::get('/AuthUser', [AuthController::class, 'user']);
 Route::get('/allUsers', [AuthController::class, 'allUsers']);
+
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);
 Route::get('/statutjuridiques', [StatutJuridiqueController::class, 'index']);
@@ -120,7 +121,7 @@ Route::get('/projects/{projectId}/collaboration', [ProjectController::class, 'ge
 
 
     // Document management sub-routes
-Route::post('/admin-docs', [ProjectController::class, 'uploadDocs']);
+
 Route::prefix('/projects/{projectId}/documents')->group(function () {
 Route::get('/', [ProjectController::class, 'getProjectDocuments']);
 Route::post('/', [ProjectController::class, 'uploadDocs']);
@@ -177,3 +178,4 @@ Route::put('/task/updateStatus/{id}', [AgendaController::class, 'updateStatus'])
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
 Route::post('/offers/{id}/upload-OffreLegalisee', [OfferController::class, 'updateOfferFileLegalisee']);
+Route::post('/admin-docs', [ProjectController::class, 'uploadDocs']);

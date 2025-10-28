@@ -95,10 +95,25 @@ class AuthService implements AuthServiceInterface
         return Str::transliterate(Str::lower($email).'|'.request()->ip());
     }
 
-    public function user(): ?User
-    {
-        return Auth::user();
+public function user()
+{
+    $user = Auth::user();
+
+    if (!$user) {
+        return null;
     }
+
+    $user->load(['roles:id,name']);
+
+    return [
+        'id' => $user->id,
+        'name' => $user->name,
+        'email' => $user->email,
+        'roles' => $user->roles->pluck('name'),
+    ];
+}
+
+
 
     public function logout(User $user): void
     {
