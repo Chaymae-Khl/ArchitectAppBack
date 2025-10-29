@@ -126,6 +126,25 @@ public function getContract()
         return response()->json(['error' => $e->getMessage()], 500);
     }
 }
-
+ public function getLogo()
+    {
+        try {
+            $office = $this->service->getFirstOffice(); 
+            if (!$office || !isset($office['logo'])) {
+                return response()->json(['error' => 'Logo not found'], 404);
+            }
+            
+            $logoPath = public_path($office['logo']);
+            if (!file_exists($logoPath)) {
+                return response()->json(['error' => 'Logo file not found'], 404);
+            }
+            
+            return response()->json([
+                'logoUrl' => $office['logo'] 
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
 
 }

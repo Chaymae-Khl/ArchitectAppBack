@@ -15,12 +15,17 @@ class Tasks extends Model
             'Doc_Attache',
             'Audio_Attache',
             'userTask',
+            'Created_by_user',
             'start_date',
             'end_date',
     ];
      public function User()
     {
         return $this->belongsTo(User::class, 'userTask');
+    }
+    public function TaskCreatedByUser()
+    {
+        return $this->belongsTo(User::class, 'Created_by_user');
     }
      public function Project()
     {

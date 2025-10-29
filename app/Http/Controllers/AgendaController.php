@@ -16,7 +16,9 @@ class AgendaController extends Controller
      * Add a task to a user
      */
  public function addTask(Request $request)
-{
+{   
+    $user = Auth::user();
+    $userId=$user->id;
     $request->validate([
         'Task' => 'required|string|max:255',
         'project_id'=> 'nullable',
@@ -27,7 +29,10 @@ class AgendaController extends Controller
         'Audio_Attache' => 'nullable|file',
         'start_date' => 'nullable|date_format:Y-m-d\TH:i',
         'end_date' => 'nullable|date_format:Y-m-d\TH:i',
-        'user_id' => 'required|exists:users,id'
+        'user_id' => 'required|exists:users,id',
+        'Created_by_user' => 'nullable'
+
+
     ]);
 
     try {
@@ -49,6 +54,7 @@ class AgendaController extends Controller
             'start_date' => $start,
             'end_date' => $end,
             'userTask' => $request->user_id,
+            'Created_by_user'=>$userId
         ];
 
         // Handle file uploads directly into /public/documents
@@ -79,8 +85,77 @@ class AgendaController extends Controller
         ], 500);
     }
 }
+//Add the task for the user that is authenticated 
 
+ public function addTaskForAuthUser(Request $request)
+{
+    $user = Auth::user();
+    $userId=$user->id;
+    $request->validate([
+        'Task' => 'required|string|max:255',
+        'project_id'=> 'nullable',
+        'Description' => 'nullable|string',
+        'status' => 'nullable|string',
+        'priorite' => 'nullable|string',
+        'Doc_Attache' => 'nullable|file',
+        'Audio_Attache' => 'nullable|file',
+        'start_date' => 'nullable|date_format:Y-m-d\TH:i',
+        'end_date' => 'nullable|date_format:Y-m-d\TH:i',
+        'user_id' => 'nullable',
+        'Created_by_user' => 'nullable'
 
+    ]);
+
+    try {
+        $start = $request->start_date ? Carbon::parse($request->start_date) : null;
+        $end = $request->end_date ? Carbon::parse($request->end_date) : null;
+
+        // Define public file directories
+        $fileFields = [
+            'Doc_Attache' => 'documents/Agenda/Tasks/documents',
+            'Audio_Attache' => 'documents/Agenda/Tasks/audio',
+        ];
+
+        $taskData = [
+            'Task' => $request->Task,
+            'project_id'=> $request->project_id,
+            'Description' => $request->Description,
+            'status' => $request->status,
+            'priorite' => $request->priorite,
+            'start_date' => $start,
+            'end_date' => $end,
+            'userTask' =>  $userId,
+             'Created_by_user'=>$userId
+        ];
+
+        // Handle file uploads directly into /public/documents
+        foreach ($fileFields as $field => $path) {
+            if ($request->hasFile($field) && $request->file($field) instanceof \Illuminate\Http\UploadedFile) {
+                $file = $request->file($field);
+                $fileName = $file->getClientOriginalName();
+
+                // Store file manually in public/documents/...
+                $file->move(public_path($path . '/' . $request->user_id), $fileName);
+
+                // Save the relative path in DB (e.g. "documents/Agenda/Tasks/documents/5/file.pdf")
+                $taskData[$field] = $path . '/' . $request->user_id . '/' . $fileName;
+            }
+        }
+
+        $task = Tasks::create($taskData);
+
+        return response()->json([
+            'message' => '✅ Task created successfully',
+            'task' => $task
+        ], 201);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => '❌ Error creating task',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
     /**
      * Update the status of a task
      */
@@ -130,9 +205,10 @@ class AgendaController extends Controller
                             'userTask' => $task->userTask,
                             'priorite'=> $task->priorite,
                             'status'=> $task->status,
-                            'project_name' => $task->Project->offer ? $task->Project->offer->project_title_prov : null,
+                            'project_name' => $task->Project?->offer ? $task->Project?->offer->project_title_prov : null,
                             // user name
-                            'user_name' => $task->user ? $task->user->name : null,
+                            'taskCreatedBy' => $task->TaskCreatedByUser ? $task->TaskCreatedByUser->name : null,
+
                             // Format date to valid ISO string
                             'start_date' => $task->start_date ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s') : null,
                             'end_date' => $task->end_date ? Carbon::parse($task->end_date)->format('Y-m-d\TH:i:s') : null,
@@ -200,6 +276,7 @@ class AgendaController extends Controller
                     'Doc_Attache' => $task->Doc_Attache,
                     'Audio_Attache' => $task->Audio_Attache,
                     'userTask' => $task->userTask,
+                    'taskCreatedBy' => $task->TaskCreatedByUser ? $task->TaskCreatedByUser->name : null,
                     'project_name' => $task->Project && $task->Project->offer ? $task->Project->offer->project_title_prov : null,
                     'start_date' => $task->start_date ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s') : null,
                     'end_date' => $task->end_date ? Carbon::parse($task->end_date)->format('Y-m-d\TH:i:s') : null,

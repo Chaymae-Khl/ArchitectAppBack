@@ -147,6 +147,7 @@ Route::delete('/office/delete/{id}', [OfficeController::class, 'destroy']);
 Route::get('/offices/contract', [OfficeController::class, 'getContract']);
 
 
+
 //Users management routes
 Route::get('/users', [HRController::class, 'index']);
 Route::delete('/users/deleteUser/{id}', [HRController::class, 'deleteUser']);
@@ -168,6 +169,7 @@ Route::get('/hr/employees', [HRController::class, 'getAllEmployees']);
 
 //Tasks management routes
 Route::post('/tasks', [AgendaController::class, 'addTask']);
+Route::post('/AddTaskForAuthUser', [AgendaController::class, 'addTaskForAuthUser']);
 Route::get('/tasks/my-tasks', [AgendaController::class, 'getMyTasks']);
 Route::get('/tasks/all', [AgendaController::class, 'getAllTasks']);
 Route::get('/tasks/user/{userId}', [AgendaController::class, 'getUserTasks']);
@@ -179,3 +181,4 @@ Route::get('/offers/{id}/download-legalized', [OfferController::class, 'download
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
 Route::post('/offers/{id}/upload-OffreLegalisee', [OfferController::class, 'updateOfferFileLegalisee']);
 Route::post('/admin-docs', [ProjectController::class, 'uploadDocs']);
+Route::get('/office/logo', [OfficeController::class, 'getLogo']);

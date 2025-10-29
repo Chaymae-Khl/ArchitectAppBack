@@ -20,7 +20,8 @@ return new class extends Migration
             $table->string('status')->nullable();
             $table->string('priorite')->nullable();
             $table->foreignId('userTask')->constrained('users')->onDelete('cascade');
-            $table->foreignId('project_id')->constrained('projects')->onDelete('cascade')->nullable();
+            $table->foreignId('Created_by_user')->constrained('users')->onDelete('cascade');
+            $table->foreignId('project_id')->nullable()->constrained('projects')->onDelete('cascade');
             $table->dateTime('start_date')->nullable();
             $table->dateTime('end_date')->nullable();
             $table->timestamps();
