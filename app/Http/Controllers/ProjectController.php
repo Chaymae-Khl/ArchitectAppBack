@@ -620,20 +620,53 @@ private function prepareFoncierDetails($foncierList)
 public function uploadDocs(Request $request)
 {
     \Log::info('Upload request received', $request->all());
-      
 
     $request->validate([
-        'project_id' => 'nullable|exists:projects,id',
-        'doc_type_id' => 'nullable|exists:doc_types,id',
-        'doc' => 'nullable' // 5MB max
+        'project_id' => 'required|exists:projects,id',
+        'doc_type_id' => 'required|exists:doc_types,id',
+        'doc' => 'required|file|max:5120' // 5MB max, make it required
     ]);
-  $project = $this->service->getoneProjectByID_Not_UUID($request->project_id);
+
+    // Check if file exists before proceeding
+    if (!$request->hasFile('doc')) {
+        \Log::error('No file found in request');
+        return response()->json([
+            'success' => false,
+            'message' => 'No file uploaded'
+        ], 400);
+    }
+
+    $file = $request->file('doc');
+    if (!$file->isValid()) {
+        \Log::error('Uploaded file is not valid');
+        return response()->json([
+            'success' => false,
+            'message' => 'Uploaded file is not valid'
+        ], 400);
+    }
+
+    $project = $this->service->getoneProjectByID_Not_UUID($request->project_id);
+    
+    if (!$project) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Project not found'
+        ], 404);
+    }
+
     try {
         \Log::info('Starting file upload');
         
-        $file = $request->file('doc');
         $projectId = $request->project_id;
         $project_UUID = $project['uuid'] ?? null;
+
+        if (!$project_UUID) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Project UUID not found'
+            ], 400);
+        }
+
         // Create the target directory if it doesn't exist
         $targetDir = public_path("documents/projects/{$project_UUID}/AdminDocs/");
         if (!File::exists($targetDir)) {
@@ -662,7 +695,7 @@ public function uploadDocs(Request $request)
         return response()->json([
             'success' => true,
             'data' => $adminDoc,
-            'file_url' => asset($relativePath) // Full URL to access the file
+            'file_url' => asset($relativePath)
         ], 201);
         
     } catch (\Exception $e) {
