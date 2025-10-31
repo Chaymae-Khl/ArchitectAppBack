@@ -13,6 +13,7 @@ use App\Http\Controllers\OfficeController;
 use App\Http\Controllers\Doc_typesController;
 use App\Http\Controllers\HRController;
 use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\DocumentManagementModuleController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -175,6 +176,11 @@ Route::get('/tasks/all', [AgendaController::class, 'getAllTasks']);
 Route::get('/tasks/user/{userId}', [AgendaController::class, 'getUserTasks']);
 Route::delete('/task/delete/{id}', [AgendaController::class, 'deleteTask']);
 Route::put('/task/updateStatus/{id}', [AgendaController::class, 'updateStatus']);
+
+//Document Managemenet routes
+Route::get('/documentsPhaseEtude/{id}', [DocumentManagementModuleController::class, 'getProjectDocuments']);
+Route::get('/documentsAutorisation/{id}', [DocumentManagementModuleController::class, 'getProjectAutorisationDocuments']);
+
 
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
