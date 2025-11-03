@@ -180,6 +180,7 @@ Route::put('/task/updateStatus/{id}', [AgendaController::class, 'updateStatus'])
 //Document Managemenet routes
 Route::get('/documentsPhaseEtude/{id}', [DocumentManagementModuleController::class, 'getProjectDocuments']);
 Route::get('/documentsAutorisation/{id}', [DocumentManagementModuleController::class, 'getProjectAutorisationDocuments']);
+Route::get('/documentsPhaseChantier/{id}', [DocumentManagementModuleController::class, 'getPhaseChantierFiles']);
 
 
 });

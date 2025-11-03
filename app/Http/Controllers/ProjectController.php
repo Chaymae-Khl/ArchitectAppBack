@@ -1108,7 +1108,8 @@ public function viewSubphaseDocument($projectId, $subphaseName, $filename)
 //___________________________AUTORISATION - COMMISIONS___________________________________________________________
 public function createAutorisationWithCommissions(Request $request, $projectId): JsonResponse
 {
-    try {
+     
+    try {  \Log::info('Project ID data:', ['projectId' => $projectId]);
         // Validate the request
         $validated = $request->validate([
               'Date_Depot_Autorisation' => 'nullable|date',
@@ -1228,16 +1229,13 @@ if ($request->hasFile('Doc_ODP')) {
 
 private function storeAutorisationDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
 {
-  $project = $this->service->getoneProjectByID_Not_UUID($projectId);
-  $project_UUID = $project['uuid'] ?? null;
-
-
+ 
     // Delete old file if it exists
     if ($oldFilePath) {
         $this->deleteDocumentIfExists($oldFilePath);
     }
 
-    $destination = public_path("documents/projects/{$project_UUID}/autorisations");
+    $destination = public_path("documents/projects/{$projectId}/autorisations");
 
     if (!File::exists($destination)) {
         File::makeDirectory($destination, 0755, true, true);
@@ -1247,19 +1245,18 @@ private function storeAutorisationDocument(UploadedFile $file, $projectId, ?stri
     $filename = uniqid() . '_' . $file->getClientOriginalName();
     $file->move($destination, $filename);
 
-    return "documents/projects/{$project_UUID}/autorisations/{$filename}";
+    return "documents/projects/{$projectId}/autorisations/{$filename}";
 }
 private function storeCommissionDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
 {  
-    $project = $this->service->getoneProjectByID_Not_UUID($projectId);
-    $project_UUID = $project['uuid'] ?? null;
+     
 
     // Delete old file if it exists
     if ($oldFilePath) {
         $this->deleteDocumentIfExists($oldFilePath);
     }
 
-    $destination = public_path("documents/projects/{$project_UUID}/autorisations/commissions");
+    $destination = public_path("documents/projects/{$projectId}/autorisations/commissions");
 
     if (!File::exists($destination)) {
         File::makeDirectory($destination, 0755, true, true);
