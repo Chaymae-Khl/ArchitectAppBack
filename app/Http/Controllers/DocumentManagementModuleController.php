@@ -221,35 +221,35 @@ public function getPhaseChantierFiles($projectId): JsonResponse
         }
 
         // 4. Arret Chantier files (PV)
-        if ($project->chantier && $project->chantier->TimingChantier) {
-            $timingChantier = $project->chantier->TimingChantier;
-            
-            if ($timingChantier->ArretChantier) {
-                foreach ($timingChantier->ArretChantier as $arret) {
-                    if (!empty($arret->PV)) {
+        if ($project->chantier->TimingChantier->ArretChantier) {
+             \Log::info('Request data:', ['arreeet=========',$project->chantier->TimingChantier->ArretChantier]);
+                foreach ( $project->chantier->TimingChantier->ArretChantier as $arret) {
+                     
                         $files['arret_chantier_files'][] = [
-                            'arret_id' => $arret->id,
+                            
                             'file_type' => 'PV_Arret_Chantier',
                             'file_path' => $arret->PV,
-                            'file_url' => $arret->getPVUrlAttribute(), // Using the accessor from your model
                             'date_arret' => $arret->DateArret,
                             'date_reprise' => $arret->DateReprise,
-                            'motif' => $arret->Motif
+                            
                         ];
-                    }
-                }
+                    
             }
         }
 
         // 5. Visite Chantier files
         if ($project->chantier && $project->chantier->VisiteChantier) {
+             \Log::info('________________________________________________________________________');
+
+             
+
             foreach ($project->chantier->VisiteChantier as $visite) {
                 $visiteFiles = [];
-
+\Log::info('Request data:', ['viusittt=========',$visite->PhotosChantier ]);
                 // PV Manuscrit
                 if (!empty($visite->PV_Manuscrit)) {
                     $visiteFiles[] = [
-                        'file_type' => 'PV_Manuscrit',
+                        'file_type' => 'PV Manuscrit',
                         'file_path' => $visite->PV_Manuscrit,
                         'file_url' => url($visite->PV_Manuscrit)
                     ];
@@ -258,7 +258,7 @@ public function getPhaseChantierFiles($projectId): JsonResponse
                 // PV Reception Provisoire
                 if (!empty($visite->PV_Reception_Provisoire)) {
                     $visiteFiles[] = [
-                        'file_type' => 'PV_Reception_Provisoire',
+                        'file_type' => 'PV Reception Provisoire',
                         'file_path' => $visite->PV_Reception_Provisoire,
                         'file_url' => url($visite->PV_Reception_Provisoire)
                     ];
@@ -267,7 +267,7 @@ public function getPhaseChantierFiles($projectId): JsonResponse
                 // PV Reception Definitive
                 if (!empty($visite->PV_Reception_Definitive)) {
                     $visiteFiles[] = [
-                        'file_type' => 'PV_Reception_Definitive',
+                        'file_type' => 'PV Reception Definitive',
                         'file_path' => $visite->PV_Reception_Definitive,
                         'file_url' => url($visite->PV_Reception_Definitive)
                     ];
@@ -284,12 +284,13 @@ public function getPhaseChantierFiles($projectId): JsonResponse
 
                 // Photos Chantier
                 if ($visite->PhotosChantier) {
+
                     foreach ($visite->PhotosChantier as $photo) {
                         // Assuming PhotosChantier has a 'file_path' or similar field
-                        $filePath = $photo->file_path ?? $photo->photo_path ?? null;
+                        $filePath = $photo->urlPhoto ?? $photo->urlPhoto ?? null;
                         if ($filePath) {
                             $visiteFiles[] = [
-                                'file_type' => 'Photo_Chantier',
+                                'file_type' => 'Photo Chantier',
                                 'file_path' => $filePath,
                                 'file_url' => url($filePath),
                                 'photo_id' => $photo->id
@@ -305,7 +306,7 @@ public function getPhaseChantierFiles($projectId): JsonResponse
                         $filePath = $fichier->file_path ?? $fichier->fichier_path ?? null;
                         if ($filePath) {
                             $visiteFiles[] = [
-                                'file_type' => 'Fichier_Complementaire',
+                                'file_type' => 'Fichier Complementaire',
                                 'file_path' => $filePath,
                                 'file_url' => url($filePath),
                                 'fichier_id' => $fichier->id
