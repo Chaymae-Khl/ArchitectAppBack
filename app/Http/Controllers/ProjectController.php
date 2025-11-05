@@ -1420,6 +1420,8 @@ public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
             'intervenant_details.*.CIN' => 'nullable|string',
             'intervenant_details.*.Contact' => 'nullable|string',
             'intervenant_details.*.LettreAffectation' => 'nullable|string',
+            'intervenant_details.*.Agrement' => 'nullable|string',
+            'intervenant_details.*.Convention_Mo' => 'nullable|string',
             'intervenant_details.*.DebutAssurance' => 'nullable|date',
             'intervenant_details.*.FinAssurance' => 'nullable|date',
             'intervenant_details.*.NumPolice' => 'nullable|string',
@@ -1474,7 +1476,7 @@ public function updateProjectIntervenants(Request $request, $uuid): JsonResponse
             // Prepare pivot data.
             $pivotData = collect($detail)->only([
                 'TypePersone', 'Denomination', 'RC', 'CIN', 'Contact',
-                'LettreAffectation', 'DebutAssurance', 'FinAssurance',
+                'LettreAffectation','Agrement','Convention_Mo', 'DebutAssurance', 'FinAssurance',
                 'NumPolice', 'Assurance'
             ])->filter()->toArray();
 
@@ -1546,7 +1548,18 @@ public function uploadIntervenantFiles(Request $request, $projectUuid, $interven
             $oldFilePath = $existingPivot->Assurance ?? null;
             $pivotData['Assurance'] = $this->storeAssuranceDocument($file, $projectUuid, $oldFilePath);
         }
-        
+          // Handle Agrement file upload
+        if ($request->hasFile('Agrement')) {
+            $file = $request->file('Agrement');
+            $oldFilePath = $existingPivot->Agrement ?? null;
+            $pivotData['Agrement'] = $this->storeAgrementDocument($file, $projectUuid, $oldFilePath);
+        }
+           // Handle Convention_Mo file upload
+        if ($request->hasFile('Convention_Mo')) {
+            $file = $request->file('Convention_Mo');
+            $oldFilePath = $existingPivot->Convention_Mo ?? null;
+            $pivotData['Convention_Mo'] = $this->storeConvention_MoDocument($file, $projectUuid, $oldFilePath);
+        }
         if (!empty($pivotData)) {
             $project->intervenants()->updateExistingPivot($intervenantId, $pivotData);
         }
@@ -1585,6 +1598,44 @@ private function storeAssuranceDocument(UploadedFile $file, $projectId, ?string 
     $file->move($destination, $filename);
 
     return "documents/projects/{$projectId}/Chantiers/Intervenants/assurances/{$filename}";
+}
+private function storeAgrementDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/Intervenants/Agrements");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    // Generate a unique filename to prevent conflicts
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/Chantiers/Intervenants/Agrements/{$filename}";
+}
+private function storeConvention_MoDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/{$projectId}/Chantiers/Intervenants/Conventions_Mo");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    // Generate a unique filename to prevent conflicts
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/Chantiers/Intervenants/Conventions_Mo/{$filename}";
 }
 
 private function storeLetterAffectation_OF_IntervenantsDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
@@ -1627,6 +1678,8 @@ public function getProjectIntervenants($uuid): JsonResponse
             'CIN',
             'Contact',
             'LettreAffectation',
+            'Agrement',
+            'Convention_Mo',
             'DebutAssurance',
             'FinAssurance',
             'NumPolice',

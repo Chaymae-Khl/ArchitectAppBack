@@ -21,6 +21,8 @@ return new class extends Migration
           $table->string('CIN')->nullable();
           $table->string('Contact')->nullable();
           $table->string('LettreAffectation')->nullable();
+          $table->string('Agrement')->nullable();
+          $table->string('Convention_Mo')->nullable();
           $table->date('DebutAssurance')->nullable();
           $table->date('FinAssurance')->nullable();
           $table->string('NumPolice')->nullable();
