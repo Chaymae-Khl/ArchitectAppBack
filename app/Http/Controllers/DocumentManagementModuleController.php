@@ -175,77 +175,80 @@ public function getPhaseChantierFiles($projectId): JsonResponse
 
         // 1. Intervenants files (LettreAffectation from pivot table)
         if ($project->intervenants) {
-                    $existingPivot = DB::table('intervenant_project')
-            ->where('project_id', $project->id)->get();   
-            foreach ($existingPivot as $intervenant) {
-                    $files['intervenants_files'][] = [
-                        'intervenant_id' => $intervenant->id,
-                         'intervenant_name' => $intervenant->Denomination,
-
-                        'LettreAffectation' => 'LettreAffectation',
-                        'LettreAffectation_file_path' => $intervenant->LettreAffectation ?? null,
-                        'Assurance' => 'Assurance',
-                        'Assurance_file_path' => $intervenant->Assurance ?? null,
-                    ];
+            $existingPivot = DB::table('intervenant_project')
+                ->where('project_id', $project->id)->get();   
+            
+            foreach ($existingPivot as $intervenantPivot) {
+                // Find the corresponding intervenant from the loaded relationship
+                $intervenant = $project->intervenants->firstWhere('id', $intervenantPivot->intervenant_id);
+                
+                $files['intervenants_files'][] = [
+                    'intervenant_id' => $intervenantPivot->intervenant_id,
+                    'intervenant_name' => $intervenant->intervenantName ,
+                    'Denomination' => $intervenantPivot->Denomination  ,
+                    'intervenant_type' => $intervenant->intervenantType ,
+                    'LettreAffectation' => 'LettreAffectation',
+                    'LettreAffectation_file_path' => $intervenantPivot->LettreAffectation ?? null,
+                    'Assurance' => 'Assurance',
+                    'Assurance_file_path' => $intervenantPivot->Assurance ?? null,
+                    'RC' => $intervenantPivot->RC ?? null,
+                    'CIN' => $intervenantPivot->CIN ?? null,
+                    'Contact' => $intervenantPivot->Contact ?? null,
+                    'Agrement' => $intervenantPivot->Agrement ?? null,
+                    'Convention_Mo' => $intervenantPivot->Convention_Mo ?? null,
+                    'DebutAssurance' => $intervenantPivot->DebutAssurance ?? null,
+                    'FinAssurance' => $intervenantPivot->FinAssurance ?? null,
+                    'NumPolice' => $intervenantPivot->NumPolice ?? null,
+                ];
             }
         }
 
         // 2. Responsable Chantier files (if they have any document fields)
         if ($project->chantier && $project->chantier->ResponsableChantier) {
-
             $responsables = $project->chantier->ResponsableChantier;
             foreach ($responsables as $responsable) {
-               
-                    $files['responsable_chantier_files'][] = [
-                        'LettreAffectation' => 'LettreAffectation',
-                        'Responsable_Name'=>$responsable->Denomination,
-                        'LettreAffectation_file_path' => $responsable->LettreAffectation ?? null,
-                        'Assurance' => 'Assurance',
-                        'Assurance_file_path' => $responsable->Assurance ?? null,
-                    ];
-                
+                $files['responsable_chantier_files'][] = [
+                    'LettreAffectation' => 'LettreAffectation',
+                    'Responsable_Name' => $responsable->Denomination,
+                    'LettreAffectation_file_path' => $responsable->LettreAffectation ?? null,
+                    'Assurance' => 'Assurance',
+                    'Assurance_file_path' => $responsable->Assurance ?? null,
+                ];
             }
         }
 
         // 3. Assurance Chantier files
         if ($project->chantier->AssuranceChantier) {
-            
-                  foreach ($project->chantier->AssuranceChantier as $assur) {
+            foreach ($project->chantier->AssuranceChantier as $assur) {
                 $files['assurance_files'][] = [
                     'assurance_id' => $assur->id,
                     'file_type' => 'Assurance',
                     'file_path' => $assur->Assurance,
-                   
                 ];
             }
         }
 
         // 4. Arret Chantier files (PV)
         if ($project->chantier->TimingChantier->ArretChantier) {
-             \Log::info('Request data:', ['arreeet=========',$project->chantier->TimingChantier->ArretChantier]);
-                foreach ( $project->chantier->TimingChantier->ArretChantier as $arret) {
-                     
-                        $files['arret_chantier_files'][] = [
-                            
-                            'file_type' => 'PV_Arret_Chantier',
-                            'file_path' => $arret->PV,
-                            'date_arret' => $arret->DateArret,
-                            'date_reprise' => $arret->DateReprise,
-                            
-                        ];
-                    
+            \Log::info('Request data:', ['arreeet=========',$project->chantier->TimingChantier->ArretChantier]);
+            foreach ($project->chantier->TimingChantier->ArretChantier as $arret) {
+                $files['arret_chantier_files'][] = [
+                    'file_type' => 'PV_Arret_Chantier',
+                    'file_path' => $arret->PV,
+                    'date_arret' => $arret->DateArret,
+                    'date_reprise' => $arret->DateReprise,
+                ];
             }
         }
 
         // 5. Visite Chantier files
         if ($project->chantier && $project->chantier->VisiteChantier) {
-             \Log::info('________________________________________________________________________');
-
-             
+            \Log::info('________________________________________________________________________');
 
             foreach ($project->chantier->VisiteChantier as $visite) {
                 $visiteFiles = [];
-\Log::info('Request data:', ['viusittt=========',$visite->PhotosChantier ]);
+                \Log::info('Request data:', ['viusittt=========',$visite->PhotosChantier ]);
+
                 // PV Manuscrit
                 if (!empty($visite->PV_Manuscrit)) {
                     $visiteFiles[] = [
@@ -284,9 +287,7 @@ public function getPhaseChantierFiles($projectId): JsonResponse
 
                 // Photos Chantier
                 if ($visite->PhotosChantier) {
-
                     foreach ($visite->PhotosChantier as $photo) {
-                        // Assuming PhotosChantier has a 'file_path' or similar field
                         $filePath = $photo->urlPhoto ?? $photo->urlPhoto ?? null;
                         if ($filePath) {
                             $visiteFiles[] = [
@@ -302,7 +303,6 @@ public function getPhaseChantierFiles($projectId): JsonResponse
                 // Fichiers Complementaires
                 if ($visite->FichiersComplementaire_Chantier) {
                     foreach ($visite->FichiersComplementaire_Chantier as $fichier) {
-                        // Assuming FichiersComplementaire_Chantier has a 'file_path' or similar field
                         $filePath = $fichier->file_path ?? $fichier->fichier_path ?? null;
                         if ($filePath) {
                             $visiteFiles[] = [
@@ -337,7 +337,7 @@ public function getPhaseChantierFiles($projectId): JsonResponse
         \Log::error('Error in getPhaseChantierFiles: ' . $e->getMessage());
         \Log::error('Stack trace: ' . $e->getTraceAsString());
         
-        return response()->json([
+        return response::json([
             'status' => 'error',
             'message' => 'Failed to retrieve phase chantier files',
             'error' => $e->getMessage()
