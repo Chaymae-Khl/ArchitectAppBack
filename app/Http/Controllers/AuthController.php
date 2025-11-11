@@ -86,7 +86,7 @@ class AuthController extends Controller
     }
     public function allUsers()
     {
-        $users = User::select('id', 'name')->get();
+        $users =  $this->authService->getAllusers();
         return response()->json([
             'users' => $users
         ]);

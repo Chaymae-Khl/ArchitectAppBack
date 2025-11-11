@@ -120,9 +120,9 @@ public function user()
         $user->currentAccessToken()->delete();
     }
 
-  public function getAllUsers()
+  public function getAllusers()
 {
-    return User::with('employee')->get();
+      
+        return  $users = User::select('id', 'name')->get();
 }
-
 }

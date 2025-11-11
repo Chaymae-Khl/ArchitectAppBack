@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Services\IntervenantService;
+use App\Interfaces\IntervenantInterface;
 use App\Models\IntervenantType;
 use App\Models\Intervenant;
 
@@ -12,7 +12,7 @@ class IntervenantController extends Controller
 {
     protected $service;
 
-    public function __construct(IntervenantService $service)
+    public function __construct(IntervenantInterface $service)
     {
         $this->service = $service;
     }

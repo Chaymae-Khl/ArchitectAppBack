@@ -6,29 +6,33 @@ use Illuminate\Support\ServiceProvider;
 use App\Interfaces\AuthServiceInterface;
 use App\Services\AuthService;
 use App\Interfaces\OfferServiceInterface;
-use App\Interfaces\StatutJuridiqueRepositoryInterface;
+use App\Interfaces\StatutJuridiqueServiceInterface;
+use App\Services\StatutJuridiqueService;
 use App\Interfaces\ProjectServiceInterface;
 use App\Interfaces\IntervenantInterface;
 use App\Interfaces\OfficeInterface;
 use App\Interfaces\Doc_typesServiceInterface;
 use App\Interfaces\HRServiceInterface;
-
-
 use App\Services\HRService;
-
+use App\Services\CahierChargeService;
 use App\Observers\ProjectphaseEtudeObserver;
 use App\Models\ProjectphaseEtude;
-
-use App\Repositories\StatutJuridiqueRepository;
-use App\Repositories\OfferRepository;
-use App\Repositories\PrestationRepository;
 use App\Repositories\ProjectRepository;
-use App\Repositories\IntervenantRepository;
 use App\Repositories\OfficeRepository;
-use App\Repositories\Doc_typesRepository;
+use App\Services\Doc_typesServices;
+use App\Interfaces\AgendaInterface;
+use App\Services\AgendaService;
+use App\Interfaces\CahierChargeServiceInterface;
+use App\Interfaces\PrestationServiceInterface;
+use App\Interfaces\DocumentManagementInterface;
+use App\Services\DocManagementService;
+use App\Services\IntervenantService;
+use App\Services\OfficeService;
+use App\Services\PrestationService;
+use App\Services\OfferService;
 
 
-use App\Interfaces\PrestationRepositoryInterface;
+
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -38,13 +42,17 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(AuthServiceInterface::class, AuthService::class);
         $this->app->bind(HRServiceInterface::class, HRService::class);
-        $this->app->bind(OfferServiceInterface::class, OfferRepository::class);
-        $this->app->bind(StatutJuridiqueRepositoryInterface::class,StatutJuridiqueRepository::class);
-        $this->app->bind(PrestationRepositoryInterface::class, PrestationRepository::class);
+        $this->app->bind(OfferServiceInterface::class, OfferService::class);
+        $this->app->bind(StatutJuridiqueServiceInterface::class,StatutJuridiqueService::class);
+        $this->app->bind(PrestationServiceInterface::class, PrestationService::class);
         $this->app->bind(ProjectServiceInterface::class, ProjectRepository::class);
-        $this->app->bind(IntervenantInterface::class, IntervenantRepository::class);
-        $this->app->bind(Doc_typesServiceInterface::class, Doc_typesRepository::class);
-        $this->app->bind(OfficeInterface::class, OfficeRepository::class);
+        $this->app->bind(IntervenantInterface::class, IntervenantService::class);
+        $this->app->bind(Doc_typesServiceInterface::class, Doc_typesServices::class);
+        $this->app->bind(OfficeInterface::class, OfficeService::class);
+        $this->app->bind(CahierChargeServiceInterface::class, CahierChargeService::class);
+        $this->app->bind(AgendaInterface::class, AgendaService::class);
+        $this->app->bind(DocumentManagementInterface::class, DocManagementService::class);
+
         }
 
     /**

@@ -3,40 +3,97 @@
 namespace App\Services;
 
 use App\Interfaces\OfficeInterface;
+use App\Models\Office;
+use Illuminate\Support\Facades\File;
+use Illuminate\Database\Eloquent\Collection;
 
-class OfficeService
+class OfficeService implements OfficeInterface
 {
-    protected $repository;
-
-    public function __construct(OfficeInterface $repository)
+    public function getAll(): Collection
     {
-        $this->repository = $repository;
+        return Office::all();
     }
 
-    public function getAll()
+    public function findById(int $id): ?Office
     {
-        return $this->repository->all();
+        return Office::find($id);
     }
 
-  
-
-    public function create(array $data)
+    public function create(array $data): Office
     {
-        return $this->repository->create($data);
+        return Office::create($data);
     }
 
-  
+    public function update(int $id, array $data): ?Office
+    {
+        $office = $this->findById($id);
+        if ($office) {
+            $office->update($data);
+            return $office;
+        }
+        return null;
+    }
 
-    public function delete($id)
+    public function delete(int $id): bool
     {
-        return $this->repository->delete($id);
+        $office = $this->findById($id);
+        return $office ? $office->delete() : false;
     }
-    public function getFirstOffice()
+
+    public function getFirstOffice(): ?Office
     {
-        return $this->repository->getFirstOffice();
+        return Office::first();
     }
-  public function FindById($id)
+
+    public function storeOrUpdate(array $data, $files = []): Office
     {
-        return $this->repository->find($id);
+        // Determine if we're updating or creating
+        $office = isset($data['id']) 
+            ? $this->findById($data['id']) 
+            : null;
+
+        // Handle file uploads
+        if (isset($files['logo'])) {
+            $data['logo'] = $this->handleFileUpload($files['logo'], 'logo', $office ? $office->logo : null);
+        }
+
+        if (isset($files['ContractArchitecte'])) {
+            $data['ContractArchitecte'] = $this->handleFileUpload($files['ContractArchitecte'], 'contract', $office ? $office->ContractArchitecte : null);
+        }
+
+        // Save or update
+        if ($office) {
+            $office->update($data);
+            return $office;
+        } else {
+            return $this->create($data);
+        }
+    }
+
+    private function handleFileUpload($file, $type, $oldFilePath = null): string
+    {
+        // Delete old file if exists
+        if ($oldFilePath && file_exists(public_path($oldFilePath))) {
+            File::delete(public_path($oldFilePath));
+        }
+
+        // Define directories
+        $directories = [
+            'logo' => 'documents/offices/logo',
+            'contract' => 'documents/offices/Contracts'
+        ];
+
+        $directory = public_path($directories[$type]);
+        
+        // Create directory if not exists
+        if (!File::exists($directory)) {
+            File::makeDirectory($directory, 0755, true, true);
+        }
+
+        // Generate filename and move file
+        $filename = $file->getClientOriginalName();
+        $file->move($directory, $filename);
+
+        return $directories[$type] . '/' . $filename;
     }
 }

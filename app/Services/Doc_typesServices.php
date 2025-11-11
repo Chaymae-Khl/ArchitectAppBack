@@ -2,33 +2,25 @@
 
 namespace App\Services;
 
+use App\Models\docType;
 use App\Interfaces\Doc_typesServiceInterface;
+use Illuminate\Support\Collection;
 
-class Doc_typesServices
+class Doc_typesServices implements Doc_typesServiceInterface
 {
-    protected $repository;
-
-    public function __construct(Doc_typesServiceInterface $repository)
+    public function getAll(): Collection
     {
-        $this->repository = $repository;
+        return docType::all();
     }
 
-    public function getAll()
+    public function create(array $data): docType
     {
-        return $this->repository->all();
+        return docType::create($data);
     }
 
-  
-
-    public function create(array $data)
+    public function delete(int $id): bool
     {
-        return $this->repository->create($data);
-    }
-
-  
-
-    public function delete($id)
-    {
-        return $this->repository->delete($id);
+        $doctype = docType::find($id);
+        return $doctype ? $doctype->delete() : false;
     }
 }

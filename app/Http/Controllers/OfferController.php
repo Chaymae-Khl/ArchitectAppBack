@@ -1,8 +1,9 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Http\Controllers\Controller;
-use App\Services\OfferService;
+use App\Interfaces\OfferServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -11,7 +12,7 @@ class OfferController extends Controller
 {
     private $offerService;
 
-    public function __construct(OfferService $offerService)
+    public function __construct(OfferServiceInterface $offerService)
     {
         $this->offerService = $offerService;
     }
@@ -172,7 +173,7 @@ class OfferController extends Controller
         }
     }
 
-    public function downloadLegalizedPdf($id) // Remove JsonResponse return type
+    public function downloadLegalizedPdf($id)
     {
         try {
             $offer = $this->offerService->getOfferById($id);
@@ -193,7 +194,6 @@ class OfferController extends Controller
                 ], 404);
             }
 
-            // Return file download response directly
             return response()->download($filePath, $offer->offrelegalisee, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="' . $offer->offrelegalisee . '"'
@@ -208,47 +208,48 @@ class OfferController extends Controller
         }
     }
 
-   public function downloadPdf($id)
-{
-    try {
-        $offer = $this->offerService->getOfferById($id);
+    public function downloadPdf($id)
+    {
+        try {
+            $offer = $this->offerService->getOfferById($id);
 
-        if (!$offer->filepath) {
+            if (!$offer->filepath) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'PDF file not found'
+                ], 404);
+            }
+
+            $filePath = public_path($offer->filepath);
+
+            if (!file_exists($filePath)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'PDF file not found'
+                ], 404);
+            }
+
+            $fileName = basename($offer->filepath);
+
+            return response()->download($filePath, $fileName, [
+                'Content-Type' => 'application/pdf',
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('PDF download failed: ' . $e->getMessage());
+            
             return response()->json([
                 'status' => 'error',
-                'message' => 'PDF file not found'
-            ], 404);
+                'message' => 'Failed to download PDF',
+                'error' => $e->getMessage()
+            ], 500);
         }
-
-        $filePath = public_path($offer->filepath);
-
-        if (!file_exists($filePath)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'PDF file not found'
-            ], 404);
-        }
-
-        $fileName = basename($offer->filepath);
-
-        return response()->download($filePath, $fileName, [
-            'Content-Type' => 'application/pdf',
-        ]);
-    } catch (\Exception $e) {
-        \Log::error('PDF download failed: ' . $e->getMessage());
-        
-        return response()->json([
-            'status' => 'error',
-            'message' => 'Failed to download PDF',
-            'error' => $e->getMessage()
-        ], 500);
     }
-}
+
     public function gettheOfferById($id)
     {
         try {
             $offer = $this->offerService->getOfferById($id);
-         return response()->json([
+            return response()->json([
                 'status' => 'success',
                 'data' => $offer
             ], 200);
@@ -259,6 +260,5 @@ class OfferController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
-
     }
 }

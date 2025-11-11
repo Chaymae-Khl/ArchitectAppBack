@@ -14,6 +14,7 @@ use App\Http\Controllers\Doc_typesController;
 use App\Http\Controllers\HRController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\DocumentManagementModuleController;
+use App\Http\Controllers\CahierChargeController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -182,6 +183,10 @@ Route::get('/documentsPhaseEtude/{id}', [DocumentManagementModuleController::cla
 Route::get('/documentsAutorisation/{id}', [DocumentManagementModuleController::class, 'getProjectAutorisationDocuments']);
 Route::get('/documentsPhaseChantier/{id}', [DocumentManagementModuleController::class, 'getPhaseChantierFiles']);
 
+
+//cahiercharge routes
+Route::apiResource('article-cahier-charges', CahierChargeController::class);
+Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArticle']);
 
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);

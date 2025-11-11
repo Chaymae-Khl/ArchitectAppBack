@@ -2,10 +2,13 @@
 
 namespace App\Interfaces;
 
+use Illuminate\Http\Request;
+use Illuminate\Contracts\Validation\Validator;
 
 interface OfferServiceInterface
 {
- public function getAllOffers();
+    public function validateOfferData(Request $request): Validator;
+    public function getAllOffers();
     public function getOfferById($id);
     public function createOffer(array $data);
     public function updateOffer($id, array $data);

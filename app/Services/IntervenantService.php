@@ -2,37 +2,37 @@
 
 namespace App\Services;
 
+use App\Models\Intervenant;
+use Illuminate\Support\Collection;
 use App\Interfaces\IntervenantInterface;
 
-class IntervenantService
+class IntervenantService implements IntervenantInterface
 {
-    protected $repository;
-
-    public function __construct(IntervenantInterface $repository)
-    {
-        $this->repository = $repository;
-    }
-
+    
     public function getAll()
     {
-        return $this->repository->all();
+        return Intervenant::all();
     }
 
   
 
     public function create(array $data)
     {
-        return $this->repository->create($data);
+        return Intervenant::create($data);
     }
 public function update($id, array $data)
 {
- return $this->repository->update($id,$data);
+  $intervenant = Intervenant::findOrFail($id);
+    $intervenant->update($data);
+    
+    return $intervenant;
     }
 
   
 
     public function delete($id)
     {
-        return $this->repository->delete($id);
+        $intervenant = Intervenant::find($id);
+        return $intervenant ? $intervenant->delete() : false;
     }
 }

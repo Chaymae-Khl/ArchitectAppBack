@@ -9,5 +9,6 @@ interface AuthServiceInterface
     public function login(array $credentials): array;
     public function user();
     public function logout(User $user): void;
+    public function getAllusers();
    
 }

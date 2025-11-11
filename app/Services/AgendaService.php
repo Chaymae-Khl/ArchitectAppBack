@@ -1,0 +1,231 @@
+<?php
+
+namespace App\Services;
+
+use App\Interfaces\AgendaInterface;
+use App\Models\Tasks;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\File;
+
+class AgendaService implements AgendaInterface
+{
+    public function getAllAuthUserTasks()
+    {
+        try {
+            $user = Auth::user();
+            $tasks = Tasks::with(['user', 'Project.offer'])
+                        ->where('userTask', $user->id)
+                        ->orderBy('created_at', 'desc')
+                        ->get()
+                        ->map(function ($task) {
+                            return [
+                                'id' => $task->id,
+                                'Task' => $task->Task,
+                                'Description' => $task->Description,
+                                'Doc_Attache' => $task->Doc_Attache,
+                                'Audio_Attache' => $task->Audio_Attache,
+                                'userTask' => $task->userTask,
+                                'priorite' => $task->priorite,
+                                'status' => $task->status,
+                                'project_name' => $task->Project?->offer ? $task->Project?->offer->project_title_prov : null,
+                                'taskCreatedBy' => $task->TaskCreatedByUser ? $task->TaskCreatedByUser->name : null,
+                                'start_date' => $task->start_date ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s') : null,
+                                'end_date' => $task->end_date ? Carbon::parse($task->end_date)->format('Y-m-d\TH:i:s') : null,
+                                'created_at' => $task->created_at ? Carbon::parse($task->created_at)->format('Y-m-d\TH:i:s') : null,
+                                'updated_at' => $task->updated_at ? Carbon::parse($task->updated_at)->format('Y-m-d\TH:i:s') : null,
+                            ];
+                        });
+
+            return [
+                'success' => true,
+                'tasks' => $tasks,
+                'total' => $tasks->count()
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Error retrieving tasks',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    public function getAllEmployeeTasks()
+    {
+        try {
+            $tasks = Tasks::with('user')
+                        ->orderBy('created_at', 'desc')
+                        ->get();
+
+            return [
+                'success' => true,
+                'tasks' => $tasks,
+                'total' => $tasks->count()
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Error retrieving all tasks',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    public function getUserTasks($id)
+    {
+        try {
+            $user = User::findOrFail($id);
+            $tasks = Tasks::with('Project.offer')
+                        ->where('userTask', $id)
+                        ->orderBy('created_at', 'desc')
+                        ->get()
+                        ->map(function ($task) {
+                            return [
+                                'id' => $task->id,
+                                'Task' => $task->Task,
+                                'Description' => $task->Description,
+                                'status' => $task->status,
+                                'priorite' => $task->priorite,
+                                'Doc_Attache' => $task->Doc_Attache,
+                                'Audio_Attache' => $task->Audio_Attache,
+                                'userTask' => $task->userTask,
+                                'taskCreatedBy' => $task->TaskCreatedByUser ? $task->TaskCreatedByUser->name : null,
+                                'project_name' => $task->Project && $task->Project->offer ? $task->Project->offer->project_title_prov : null,
+                                'start_date' => $task->start_date ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s') : null,
+                                'end_date' => $task->end_date ? Carbon::parse($task->end_date)->format('Y-m-d\TH:i:s') : null,
+                                'created_at' => $task->created_at ? Carbon::parse($task->created_at)->format('Y-m-d\TH:i:s') : null,
+                                'updated_at' => $task->updated_at ? Carbon::parse($task->updated_at)->format('Y-m-d\TH:i:s') : null,
+                            ];
+                        });
+
+            return [
+                'success' => true,
+                'user' => $user->name,
+                'tasks' => $tasks,
+                'total' => $tasks->count()
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'User not found or error retrieving tasks',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    public function addNewTask(array $data)
+    {
+        try {
+            $user = Auth::user();
+            $userId = $user->id;
+
+            // Parse dates
+            $start = isset($data['start_date']) ? Carbon::parse($data['start_date']) : null;
+            $end = isset($data['end_date']) ? Carbon::parse($data['end_date']) : null;
+
+            $taskData = [
+                'Task' => $data['Task'],
+                'project_id' => $data['project_id'] ?? null,
+                'Description' => $data['Description'] ?? null,
+                'status' => $data['status'] ?? null,
+                'priorite' => $data['priorite'] ?? null,
+                'start_date' => $start,
+                'end_date' => $end,
+                'userTask' => $data['user_id'] ?? $userId,
+                'Created_by_user' => $userId
+            ];
+
+            // Handle file uploads
+            $fileFields = [
+                'Doc_Attache' => 'documents/Agenda/Tasks/documents',
+                'Audio_Attache' => 'documents/Agenda/Tasks/audio',
+            ];
+
+            foreach ($fileFields as $field => $path) {
+                if (isset($data[$field]) && $data[$field] instanceof \Illuminate\Http\UploadedFile) {
+                    $file = $data[$field];
+                    $fileName = $file->getClientOriginalName();
+                    $fileUserId = $data['user_id'] ?? $userId;
+
+                    $file->move(public_path($path . '/' . $fileUserId), $fileName);
+                    $taskData[$field] = $path . '/' . $fileUserId . '/' . $fileName;
+                }
+            }
+
+            $task = Tasks::create($taskData);
+
+            return [
+                'success' => true,
+                'message' => '✅ Task created successfully',
+                'task' => $task
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => '❌ Error creating task',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    public function updateTaskStatus($id, array $data)
+    {
+        try {
+            $task = Tasks::findOrFail($id);
+            $task->status = $data['status'];
+            $task->save();
+
+            return [
+                'success' => true,
+                'message' => 'Task status updated successfully',
+                'task' => $task
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Error updating task status',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    public function deleteTaskbyId($id)
+    {
+        try {
+            $task = Tasks::findOrFail($id);
+
+            // File fields to delete
+            $fileFields = ['Doc_Attache', 'Audio_Attache'];
+
+            foreach ($fileFields as $field) {
+                if (!empty($task->$field)) {
+                    $filePath = public_path($task->$field);
+                    if (File::exists($filePath)) {
+                        File::delete($filePath);
+                    }
+                }
+            }
+
+            $task->delete();
+
+            return [
+                'success' => true,
+                'message' => '✅ Task deleted successfully'
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => '❌ Error deleting task',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+}

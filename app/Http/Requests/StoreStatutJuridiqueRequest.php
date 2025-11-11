@@ -19,12 +19,20 @@ class StoreStatutJuridiqueRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
+   public function rules()
     {
         return [
-               'StatusJuriName' => 'required|string|max:255',
+            'StatusJuriName' => 'required|string|max:255',
             'maitres_ouvrages' => 'nullable|array',
             'maitres_ouvrages.*.MaitreOuvrageName' => 'required|string|max:255',
+        ];
+    }
+
+    public function messages()
+    {
+        return [
+            'StatusJuriName.required' => 'The status juridique name is required',
+            'maitres_ouvrages.*.MaitreOuvrageName.required' => 'Each maitre ouvrage must have a name',
         ];
     }
 }

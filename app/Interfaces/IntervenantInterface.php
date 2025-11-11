@@ -7,7 +7,7 @@ use Illuminate\Support\Collection;
 
 interface IntervenantInterface
 {
-    public function all(): Collection;
-    public function create(array $data): Intervenant;
-    public function delete(int $id): bool;
+    public function getAll();
+    public function create(array $data);
+    public function delete(int $id);
 }
