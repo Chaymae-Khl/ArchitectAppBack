@@ -68,6 +68,8 @@ class Offer extends Model
     
     // Make sure the attribute is appended to JSON
     protected $appends = ['offer_id'];
+    
+    //Phase etude =designations
     public function designations()
     {
         return $this->hasMany(OfferDesignation::class);
