@@ -15,6 +15,7 @@ use App\Http\Controllers\HRController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\DocumentManagementModuleController;
 use App\Http\Controllers\CahierChargeController;
+use App\Http\Controllers\ComptabiliteController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -54,6 +55,7 @@ Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generat
 Route::post('/projects/{projectUuid}/upload-contrat-signe', [ProjectController::class, 'uploadContratSigne']);
 Route::get('/projects/{projectUuid}/getAdvancementInfos', [ProjectController::class, 'getProjectTimelineInfo']);
 Route::get('/projects/getProjectsAdvancementInfos', [ProjectController::class, 'getProjectsTimelineInfo']);
+Route::get('/projects/getProjectsInfosForSelect', [ProjectController::class, 'getAllProjectsinfoForSelect']);
 
 //Intervenants routes
 Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updateProjectIntervenants']);
@@ -187,6 +189,12 @@ Route::get('/documentsPhaseChantier/{id}', [DocumentManagementModuleController::
 //cahiercharge routes
 Route::apiResource('article-cahier-charges', CahierChargeController::class);
 Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArticle']);
+
+
+//Comptabilite routes
+Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteController::class, 'getProjectDetails']);
+
+
 
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);

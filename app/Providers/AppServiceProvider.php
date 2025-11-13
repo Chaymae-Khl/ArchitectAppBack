@@ -30,6 +30,8 @@ use App\Services\IntervenantService;
 use App\Services\OfficeService;
 use App\Services\PrestationService;
 use App\Services\OfferService;
+use App\Services\ComtabliteService;
+use App\Interfaces\ComptabiliteInterface;
 
 
 
@@ -52,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CahierChargeServiceInterface::class, CahierChargeService::class);
         $this->app->bind(AgendaInterface::class, AgendaService::class);
         $this->app->bind(DocumentManagementInterface::class, DocManagementService::class);
+        $this->app->bind(ComptabiliteInterface::class, ComtabliteService::class);
 
         }
 

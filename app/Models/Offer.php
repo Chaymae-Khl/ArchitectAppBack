@@ -102,6 +102,22 @@ class Offer extends Model
     {
     return $this->hasOne(Project::class);
     }
+    public function getProjectInfoAttribute()
+{
+    $project = $this->project()
+        ->select('id', 'project_title_prov', 'uuid')
+        ->first();
+
+    if (!$project) {
+        return null;
+    }
+
+    return [
+        'project_id' => $project->project_id_format ?? $project->id,
+        'project_title' => $project->offer->project_title_prov ?? null,
+    ];
+}
+
 //  public function prestation()
 // {
 //     return $this->belongsTo(Prestation::class);

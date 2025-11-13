@@ -3356,4 +3356,22 @@ public function getProjectsTimelineInfo(): JsonResponse
         ], 500);
     }
 }
+//get just the id and the projectTitle 
+ public function getAllProjectsinfoForSelect()
+    {
+        // Get all projects with their titles and IDs
+        $projects = Project::with('offer') // Eager load the offer relationship
+            ->get()
+            ->map(function ($project) {
+                return [
+                    'id' => $project->id,
+                    'project_id' => $project->project_id, // Formatted as "0001/2024"
+                    'project_id_format' => $project->project_id_format, // Formatted as "PR-01-2024-0001"
+                    'project_title' => $project->offer->project_title_prov ?? 'No Title',
+                   
+                ];
+            });
+
+        return response()->json($projects);
+    }
 }
