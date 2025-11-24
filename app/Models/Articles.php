@@ -36,4 +36,9 @@ class Articles extends Model
 
         return "{$parentId}.{$subNumber}";
     }
+    public function SousArticles()
+    {
+        return $this->hasMany(Sous_Article::class, 'article_id');
+    }
+     
 }

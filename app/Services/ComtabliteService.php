@@ -26,6 +26,11 @@ class ComtabliteService implements ComptabiliteInterface
         return [
             'maitre_ouvrages' => $this->getMaitreOuvrages($offer),
             'numero_offre' => $offer->offer_id ?? null,
+            'offre_id' => $offer->id ?? null,
+            'TVA' => $offer->TVA ?? null,
+            'totale_devis_ttc' => $offer->totaleDevisTTC ?? null,
+            'taux_rabais' => $offer->taux_rabais ?? null,
+            'total_rabais' => $offer->total_rabais ?? null,
             'numero_projet' => $project->project_id_format ?? null,
             'designations' => $this->getDesignations($offer),
             'phase_suivis' => $this->getPhaseSuivis($offer),
@@ -43,6 +48,8 @@ class ComtabliteService implements ComptabiliteInterface
             return [
               
                 'maitre_ouvrage' => $maitreOuvrage->maitre_ouvrage,
+                'cin' => $maitreOuvrage->cin,
+
                 'denomination' => $maitreOuvrage->denomination,
                 'nom' => $maitreOuvrage->nom,
                 'prenom' => $maitreOuvrage->prenom,

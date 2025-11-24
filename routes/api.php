@@ -22,6 +22,8 @@ Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
 Route::get('/AuthUser', [AuthController::class, 'user']);
+Route::get('/AuthUserInfos', [AuthController::class, 'GetAuthuserAllInfos']);
+
 Route::get('/allUsers', [AuthController::class, 'allUsers']);
 
 // //StatusJuridique && maitre d'ouvrage routes

@@ -84,6 +84,12 @@ class AuthController extends Controller
             'user' => $this->authService->user()
         ]);
     }
+     public function GetAuthuserAllInfos(Request $request)
+    {
+        return response()->json([
+            'user' => $this->authService->GetAuthuserAllInfos()
+        ]);
+    }
     public function allUsers()
     {
         $users =  $this->authService->getAllusers();

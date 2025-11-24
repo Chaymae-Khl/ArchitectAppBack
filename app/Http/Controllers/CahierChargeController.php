@@ -43,6 +43,9 @@ class CahierChargeController extends Controller
             'articles' => 'nullable|array',
             'articles.*.ArticleTitle' => 'required_with:articles|string|max:255',
             'articles.*.ArticleDescription' => 'required_with:articles|string',
+            'articles.*.sous_articles' => 'nullable|array',
+            'articles.*.sous_articles.*.SousArticleTitle' => 'required_with:articles.*.sous_articles|string|max:255',
+            'articles.*.sous_articles.*.SousArticleDescription' => 'required_with:articles.*.sous_articles|string',
         ]);
         return $this->cahierChargeService->createArticleCahierCharge($validated);
 
@@ -58,6 +61,12 @@ class CahierChargeController extends Controller
             'articles.*.id' => 'nullable|exists:articles,id',
             'articles.*.ArticleTitle' => 'required_with:articles|string|max:255',
             'articles.*.ArticleDescription' => 'required_with:articles|string',
+            'articles.*.sous_articles' => 'nullable|array',
+            'articles.*.sous_articles.*.id' => 'nullable|exists:sous__articles,id',
+            'articles.*.sous_articles.*.SousArticleTitle' => 'required_with:articles.*.sous_articles|string|max:255',
+            'articles.*.sous_articles.*.SousArticleDescription' => 'required_with:articles.*.sous_articles|string',
+            
+
         ]);
         return $this->cahierChargeService->updateArticleCahierCharge($id, $validated);
 

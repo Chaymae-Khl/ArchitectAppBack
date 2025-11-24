@@ -112,8 +112,30 @@ public function user()
         'roles' => $user->roles->pluck('name'),
     ];
 }
+public function GetAuthuserAllInfos()
+{
+    $user = Auth::user();
 
+    if (!$user) {
+        return null;
+    }
 
+    // Eager load all relations you want (example: roles, employee, etc.)
+    $user->load(['roles:id,name', 'employee']);
+
+    // Merge all user attributes and relations
+    $userInfo = $user->toArray();
+
+    // Add roles as array of names
+    $userInfo['roles'] = $user->roles->pluck('name')->toArray();
+
+    // Optionally, add employee info if exists
+    if ($user->employee) {
+        $userInfo['employee'] = $user->employee->toArray();
+    }
+
+    return $userInfo;
+}
 
     public function logout(User $user): void
     {

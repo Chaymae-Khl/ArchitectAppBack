@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('articles', function (Blueprint $table) {
             $table->id();
-             $table->foreignId('articleCahierCharge_id')->nullable()->constrained('article_cahier_charges');
+             $table->foreignId('articleCahierCharge_id')->nullable()->constrained('article_cahier_charges')->onDelete('cascade');
             $table->string('ArticleTitle');
             $table->text('ArticleDescription');
             $table->timestamps();
