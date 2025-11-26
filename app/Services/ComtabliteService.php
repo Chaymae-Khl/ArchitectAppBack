@@ -3,7 +3,11 @@ namespace App\Services;
 
 use App\Interfaces\ComptabiliteInterface;
 use App\Models\Project;
- 
+ use App\Models\Facture;
+ use App\Models\Offer;
+
+ use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ComtabliteService implements ComptabiliteInterface
 {
@@ -49,7 +53,8 @@ class ComtabliteService implements ComptabiliteInterface
               
                 'maitre_ouvrage' => $maitreOuvrage->maitre_ouvrage,
                 'cin' => $maitreOuvrage->cin,
-
+                'rc' => $maitreOuvrage->rc,
+                'ice' => $maitreOuvrage->ice,
                 'denomination' => $maitreOuvrage->denomination,
                 'nom' => $maitreOuvrage->nom,
                 'prenom' => $maitreOuvrage->prenom,
@@ -122,4 +127,64 @@ class ComtabliteService implements ComptabiliteInterface
         });
     }
     
+
+
+    //Factures methods
+
+     public function createFacture(array $data): Facture
+    {
+        return DB::transaction(function () use ($data) {
+            // Generate invoice number
+            $numeroFacture = Facture::generateInvoiceNumber($data['Offer_id']);
+            
+            $facture = Facture::create([
+                'numero_facture' => $numeroFacture,
+                'Offer_id' => $data['Offer_id'],
+                'type_facture' => $data['type_facture'],
+                'montant_ht' => $data['montant_ht'],
+                'taux_tva' => $data['taux_tva'],
+                'montant_tva' => $data['montant_tva'],
+                'montant_ttc' => $data['montant_ttc'],
+                'reste_a_facturer' => $data['reste_a_facturer'],
+                'date_facturation' => now(),
+                'statut' => $data['statut'],
+                'phases_selectionnees' => $data['phases_selectionnees']
+            ]);
+
+            
+
+            return $facture;
+        });
+    }
+
+    /**
+     * Save PDF path for invoice
+     */
+    public function saveFacturePDF(Facture $facture, string $pdfPath): bool
+    {
+        return $facture->update([
+            'chemin_pdf' => $pdfPath,
+            'statut' => 'generee'
+        ]);
+    }
+
+    
+
+    /**
+     * Get invoice by ID with offer relationship
+     */
+    public function getFactureWithOffer(int $id): ?Facture
+    {
+        return Facture::with('offer')->find($id);
+    }
+
+    /**
+     * Get all invoices for a project
+     */
+    public function getFacturesByOffer(int $offerId)
+    {
+        return Facture::where('Offer_id', $offerId)
+            ->orderBy('created_at', 'desc')
+            ->get();
+    }
 }

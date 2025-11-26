@@ -196,8 +196,13 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
 //Comptabilite routes
 Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteController::class, 'getProjectDetails']);
 
-
-
+  //Facture routes
+     Route::post('/factures', [ComptabiliteController::class, 'store']);
+    Route::get('/Factures/{OfferId}', [ComptabiliteController::class, 'getByOffer']);
+    Route::get('/{id}', [ComptabiliteController::class, 'show']);
+    Route::post('/{id}/save-pdf', [ComptabiliteController::class, 'savePDF']);
+    Route::get('/{id}/download', [ComptabiliteController::class, 'downloadPDF']);
+ 
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);

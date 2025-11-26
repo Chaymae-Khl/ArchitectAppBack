@@ -98,6 +98,12 @@ class Offer extends Model
     {
         return $this->hasMany(FoncierSection::class);
     }
+ public function factures()
+    {
+        return $this->hasMany(Facture::class);
+    }
+    
+
     public function project()
     {
     return $this->hasOne(Project::class);
