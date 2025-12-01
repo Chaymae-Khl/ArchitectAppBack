@@ -9,6 +9,8 @@ use App\Models\Facture;
 use App\Services\FactureService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\File;
+
 class ComptabiliteController extends Controller
 {
  
@@ -55,43 +57,74 @@ class ComptabiliteController extends Controller
      * Save PDF for invoice
      */
     public function savePDF(Request $request, int $id): JsonResponse
-    {
-        $request->validate([
-            'pdf_content' => 'required|string', // base64 encoded PDF
-            'file_name' => 'required|string'
+{
+    $request->validate([
+        'pdf_content' => 'required|string', // base64 encoded PDF
+        'file_name' => 'required|string'
+    ]);
+
+    try {
+        $facture = Facture::findOrFail($id);
+        
+        // Decode base64 PDF
+        $pdfContent = base64_decode($request->pdf_content);
+        
+        // Get the original filename without extension
+        $originalName = pathinfo($request->file_name, PATHINFO_FILENAME);
+        $extension = pathinfo($request->file_name, PATHINFO_EXTENSION);
+        
+        // If no extension in filename, use pdf as default
+        if (empty($extension)) {
+            $extension = 'pdf';
+        }
+        
+        // Define destination path
+        $destination = public_path("factures/{$facture->numero_facture}");
+        
+        // Create directory if it doesn't exist
+        if (!File::exists($destination)) {
+            File::makeDirectory($destination, 0755, true, true);
+        }
+        
+        // Check if invoice already has a PDF and delete it
+        if ($facture->pdf_path) {
+            $this->deleteDocumentIfExists($facture->pdf_path);
+        }
+        
+        // Generate unique filename to prevent conflicts
+        $filename = 'facture_' . uniqid() . '.' . $extension;
+        $filePath = "factures/{$facture->numero_facture}/{$filename}";
+        
+        // Save the decoded content to file
+        file_put_contents(public_path($filePath), $pdfContent);
+        
+        // Update invoice with PDF path
+        $this->comptabiliteService->saveFacturePDF($facture, $filePath);
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'PDF sauvegardé avec succès',
+            'data' => [
+                'pdf_url' => asset($filePath)
+            ]
         ]);
 
-        try {
-            $facture = Facture::findOrFail($id);
-
-            // Decode base64 PDF
-            $pdfContent = base64_decode($request->pdf_content);
-            
-            // Generate file path
-            $filePath = 'factures/' . $facture->numero_facture . '/' . $request->file_name;
-            
-            // Store PDF
-            Storage::disk('public')->put($filePath, $pdfContent);
-            
-            // Update invoice with PDF path
-            $this->comptabiliteService->saveFacturePDF($facture, $filePath);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'PDF sauvegardé avec succès',
-                'data' => [
-                    'pdf_url' => Storage::disk('public')->url($filePath)
-                ]
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Erreur lors de la sauvegarde du PDF',
-                'error' => $e->getMessage()
-            ], 500);
-        }
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la sauvegarde du PDF',
+            'error' => $e->getMessage()
+        ], 500);
     }
+}
+
+// Add this helper method if it doesn't exist
+private function deleteDocumentIfExists(string $filePath): void
+{
+    if (File::exists(public_path($filePath))) {
+        File::delete(public_path($filePath));
+    }
+}
 
     /**
      * Get invoice by ID
@@ -143,7 +176,24 @@ class ComptabiliteController extends Controller
             ], 500);
         }
     }
+    public function GetAllFactures(): JsonResponse
+    {
+        try {
+            $factures = $this->comptabiliteService->getFactures();
 
+            return response()->json([
+                'success' => true,
+                'data' => $factures
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération des factures',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
     /**
      * Download invoice PDF
      */
@@ -169,4 +219,5 @@ class ComptabiliteController extends Controller
             ], 500);
         }
     }
+    
 }

@@ -6,4 +6,10 @@ interface ComptabiliteInterface
 {
        
        public function  getProjectDetails($projectId);
+       public function  getFactures();
+       public function  createFacture(array $data);
+       public function  getFactureWithOffer(int $id);
+       public function  getFacturesByOffer(int $offerId);
+
+
 }

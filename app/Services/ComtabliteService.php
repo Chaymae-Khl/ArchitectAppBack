@@ -187,4 +187,9 @@ class ComtabliteService implements ComptabiliteInterface
             ->orderBy('created_at', 'desc')
             ->get();
     }
+  public function getFactures()
+    {
+        return Facture::all();
+    }
+
 }

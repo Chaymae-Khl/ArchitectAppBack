@@ -43,6 +43,7 @@ class Facture extends Model
     /**
      * Generate invoice number
      */
+    //the invoice should every mounth to start from 1 for each project
     public static function generateInvoiceNumber(int $offerId): string
     {
         $year = date('Y');
