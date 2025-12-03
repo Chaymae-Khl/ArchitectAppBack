@@ -219,5 +219,31 @@ private function deleteDocumentIfExists(string $filePath): void
             ], 500);
         }
     }
+
+    public function getFactureById(int $id): JsonResponse
+    {
+        try {
+            $facture = $this->comptabiliteService->getFacturesById($id);
+
+            if (!$facture) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Facture non trouvée'
+                ], 404);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $facture
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération de la facture',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
     
 }

@@ -26,7 +26,7 @@ class StoreFactureRequest extends FormRequest
             'phases_selectionnees.designations' => 'sometimes|array',
             'phases_selectionnees.phase_suivis' => 'sometimes|array',
             'phases_selectionnees.Divers' => 'sometimes|array',
-            'statut' => 'required|string|in:brouillon,sauvegarde,generee'
+            'statut' => 'sometimes'
         ];
     }
 }
