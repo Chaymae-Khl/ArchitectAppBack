@@ -27,6 +27,12 @@ return new class extends Migration
             $table->string('CnssNum')->nullable();
             $table->string('email')->unique()->nullable();
             $table->string('phone')->nullable();
+
+            $table->string('ras_PersoPhysiq')->nullable();
+            $table->string('Rtva_PersoPhysiq')->nullable();
+            $table->string('ras_PersoMorale')->nullable();
+            $table->string('Rtva_PersoMorale')->nullable();
+ 
             $table->timestamps();
         });
     }

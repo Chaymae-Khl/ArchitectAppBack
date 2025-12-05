@@ -22,7 +22,8 @@ class Facture extends Model
         'date_facturation',
         'statut',
         'phases_selectionnees',
-        'chemin_pdf'
+        'chemin_pdf',
+        
     ];
 
     protected $casts = [
@@ -44,21 +45,28 @@ class Facture extends Model
      * Generate invoice number
      */
     //the invoice should every mounth to start from 1 for each project
-    public static function generateInvoiceNumber(int $offerId): string
-    {
-        $year = date('Y');
-        $month = date('m');
+   public static function generateInvoiceNumber(int $offerId): string
+{
+    $year = date('y'); // Two-digit year
+    $month = date('m'); // Two-digit month
 
-        // Get the last facture for this offer in the current year/month
-        $lastInvoice = self::where('Offer_id', $offerId)
-            ->whereYear('created_at', $year)
-            ->whereMonth('created_at', $month)
-            ->orderBy('id', 'desc')
-            ->first();
+    // Get the last facture for this specific offer
+    $lastInvoice = self::where('Offer_id', $offerId)
+        ->orderBy('id', 'desc')
+        ->first();
 
-        $sequence = $lastInvoice ? ($lastInvoice->numero_facture ? intval(substr($lastInvoice->numero_facture, strrpos($lastInvoice->numero_facture, '-') + 1)) + 1 : 1) : 1;
-
-        // Format: FACT-{offerId}{year}{month}-004-{sequence}
-        return "FACT-{$month}{$year}-00{$offerId}-" . str_pad($sequence, 1, '0', STR_PAD_LEFT);
+    // Determine the next sequence number for this offer
+    if ($lastInvoice && $lastInvoice->numero_facture) {
+        // Extract the sequence number (last part after last hyphen)
+        $parts = explode('-', $lastInvoice->numero_facture);
+        $lastSequence = end($parts);
+        $sequence = intval($lastSequence) + 1;
+    } else {
+        $sequence = 1;
     }
+
+    // Format: FACT-{offerId}-{year}{month}-{sequence with 3 digits}
+    // Example: FACT-25-2501-001 for offer 25, January 2025
+    return "FACT-{$year}-0{$offerId}-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
+}
 }

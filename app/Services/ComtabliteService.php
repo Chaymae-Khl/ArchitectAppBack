@@ -34,6 +34,7 @@ class ComtabliteService implements ComptabiliteInterface
             'TVA' => $offer->TVA ?? null,
             'totale_devis_ttc' => $offer->totaleDevisTTC ?? null,
             'taux_rabais' => $offer->taux_rabais ?? null,
+            'rabais'=> $offer->rabais ?? null,
             'total_rabais' => $offer->total_rabais ?? null,
             'numero_projet' => $project->project_id_format ?? null,
             'designations' => $this->getDesignations($offer),
@@ -73,7 +74,8 @@ class ComtabliteService implements ComptabiliteInterface
             return [
                 'label' => $designation->label,
                 'taux' => $designation->taux,
-                'cout' => $designation->cout
+                'cout' => $designation->cout,
+                'CoutAfterRabais' => $designation->CoutAfterRabais,
             ];
         });
     }
@@ -87,6 +89,7 @@ class ComtabliteService implements ComptabiliteInterface
             return [
                 'label' => $divers->label,
                 'valuediv' => $divers->valuediv,
+                'CoutAfterRabais' => $divers->CoutAfterRabais,
                  
             ];
         });
@@ -106,7 +109,9 @@ class ComtabliteService implements ComptabiliteInterface
                 'sortie' => $phaseSuivi->sortie,
                 'taux' => $phaseSuivi->taux,
                 'cout' => $phaseSuivi->cout,
-                'total' => $phaseSuivi->total
+                'total' => $phaseSuivi->total,
+                'CoutAfterRabais' => $phaseSuivi->CoutAfterRabais,
+
             ];
         });
     }
@@ -122,7 +127,9 @@ class ComtabliteService implements ComptabiliteInterface
             return [
                 'label' => $designation->label,
                 'taux' => $designation->taux,
-                'cout' => $designation->cout
+                'cout' => $designation->cout,
+                'CoutAfterRabais' => $designation->CoutAfterRabais,
+
             ];
         });
     }

@@ -47,9 +47,10 @@ class Project extends Model
 
     public function getProjectIdFormatAttribute()
     {
-        $date = now()->format('m-Y');
-        $paddedId = str_pad($this->id, 4, '0', STR_PAD_LEFT);
-        return "PR-{$date}-{$paddedId}";
+        $year = $this->created_at->format('y');
+
+        $paddedId = str_pad($this->id, 3, '0', STR_PAD_LEFT);
+        return "PR-{$year}-{$paddedId}";
     }
 
     protected $appends = ['project_id', 'project_id_Format'];

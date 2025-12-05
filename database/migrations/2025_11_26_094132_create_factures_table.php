@@ -22,9 +22,13 @@ return new class extends Migration
             $table->decimal('montant_ttc', 15, 2);
             $table->decimal('reste_a_facturer', 15, 2);
             $table->date('date_facturation');
-            $table->string('statut')->default('brouillon'); // brouillon, sauvegarde, generee
+            $table->string('statut')->default('En cours');  
             $table->json('phases_selectionnees'); // Store selected phases as JSON
             $table->text('chemin_pdf')->nullable();
+            //its for Appliying the RAS,RTVA 
+            $table->string('StatusArchitecte')->nullable();  
+          
+             
             $table->timestamps();
         });
     }

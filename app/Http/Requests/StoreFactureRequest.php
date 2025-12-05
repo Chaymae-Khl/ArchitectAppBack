@@ -16,7 +16,7 @@ class StoreFactureRequest extends FormRequest
     {
         return [
             'Offer_id' => 'required|exists:offers,id',
-            'type_facture' => 'required|string|in:Facture de project,Facture generale',
+            'type_facture' => 'required|string ',
             'montant_ht' => 'required|numeric|min:0',
             'taux_tva' => 'required|numeric|min:0',
             'montant_tva' => 'required|numeric|min:0',

@@ -78,6 +78,7 @@ return new class extends Migration {
             $table->string('label')->nullable();
             $table->decimal('taux')->nullable();
             $table->decimal('cout', 20, 2)->nullable();
+            $table->decimal('CoutAfterRabais', 20, 2)->nullable();
             $table->timestamps();
 
             $table->foreign('offer_id')->references('id')->on('offers')->onDelete('cascade');
@@ -89,6 +90,8 @@ return new class extends Migration {
             $table->integer('sortie')->nullable()->nullable();
             $table->decimal('taux')->nullable();
             $table->decimal('cout', 20, 2)->nullable();
+            $table->decimal('CoutAfterRabais', 20, 2)->nullable();
+
             $table->decimal('total', 20, 2)->nullable();
             $table->timestamps();
 
@@ -100,6 +103,8 @@ return new class extends Migration {
             $table->unsignedBigInteger('offer_id')->nullable();
             $table->string('label')->nullable();
             $table->decimal('valuediv', 20, 2)->nullable();
+            $table->decimal('CoutAfterRabais', 20, 2)->nullable();
+
             $table->timestamps();
 
             $table->foreign('offer_id')->references('id')->on('offers')->onDelete('cascade');

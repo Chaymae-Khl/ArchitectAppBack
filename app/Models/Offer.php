@@ -60,10 +60,10 @@ class Offer extends Model
     //for the id that should contain the date and padded ID
    public function getOfferIdAttribute()
 {
-    $date = now()->format('m-Y'); // MM-YYYY format
-    $paddedId = str_pad($this->id, 4, '0', STR_PAD_LEFT); // 4-digit ID with leading zeros
+  $year = $this->created_at->format('y');
+     $paddedId = str_pad($this->id, 3, '0', STR_PAD_LEFT); // 4-digit ID with leading zeros
     
-    return "DV-{$date}-{$paddedId}";
+    return "DV-{$year}-{$paddedId}";
 }
     
     // Make sure the attribute is appended to JSON

@@ -9,5 +9,5 @@ class OfferDesignation extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['offer_id', 'label', 'taux', 'cout'];
+    protected $fillable = ['offer_id', 'label', 'taux', 'cout','CoutAfterRabais'];
 }

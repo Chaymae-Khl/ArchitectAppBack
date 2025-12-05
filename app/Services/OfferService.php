@@ -82,15 +82,21 @@ class OfferService implements OfferServiceInterface
             'designations.*.label' => 'nullable|string',
             'designations.*.taux' => 'nullable|numeric',
             'designations.*.cout' => 'nullable|numeric',
+            'designations.*.CoutAfterRabais' => 'nullable|numeric',
+
             'phase_suivis' => 'nullable|array',
             'phase_suivis.*.label' => 'nullable|string',
             'phase_suivis.*.taux' => 'nullable|numeric',
             'phase_suivis.*.cout' => 'nullable|numeric',
             'phase_suivis.*.sortie' => 'nullable|integer',
             'phase_suivis.*.total' => 'nullable|numeric',
+            'phase_suivis.*.CoutAfterRabais' => 'nullable|numeric',
+
             'divers' => 'nullable|array',
             'divers.*.label' => 'nullable|string',
             'divers.*.valuediv' => 'nullable|numeric',
+            'divers.*.CoutAfterRabais' => 'nullable|numeric',
+
             'conditions' => 'nullable|array',
             'conditions.*.label' => 'nullable|string',
             'conditions.*.Description' => 'nullable|string',
@@ -396,6 +402,8 @@ class OfferService implements OfferServiceInterface
                 'label' => $designation['label'] ?? null,
                 'taux' => $designation['taux'] ?? null,
                 'cout' => $designation['cout'] ?? null,
+               'CoutAfterRabais' => $designation['CoutAfterRabais'] ?? null,
+
             ]);
         }
 
@@ -408,6 +416,7 @@ class OfferService implements OfferServiceInterface
                 'taux' => $phase['taux'] ?? null,
                 'cout' => $phase['cout'] ?? null,
                 'total' => $phase['total'] ?? null,
+                 'CoutAfterRabais' => $phase['CoutAfterRabais'] ?? null,
             ]);
         }
 
@@ -417,6 +426,8 @@ class OfferService implements OfferServiceInterface
                 'offer_id' => $offer->id,
                 'label' => $diver['label'] ?? null,
                 'valuediv' => $diver['valuediv'] ?? null,
+                 'CoutAfterRabais' => $diver['CoutAfterRabais'] ?? null,
+
             ]);
         }
 

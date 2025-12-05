@@ -21,7 +21,12 @@ class Office extends Model
         'CnssNum',
         'email',
         'phone',
-
-      
+        'StatusPersoPhysiq',
+        'ras_PersoPhysiq',
+        'Rtva_PersoPhysiq',
+         
+        'StatusPersoMorale',
+        'ras_PersoMorale',
+        'Rtva_PersoMorale'
     ];
 }

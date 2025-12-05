@@ -9,5 +9,5 @@ class OfferDiver extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['offer_id', 'label', 'valuediv'];
+    protected $fillable = ['offer_id', 'label', 'valuediv','CoutAfterRabais'];
 }
