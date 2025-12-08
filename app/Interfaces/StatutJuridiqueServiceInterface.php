@@ -9,4 +9,7 @@ interface StatutJuridiqueServiceInterface
     public function deleteWithMaitresOuvrages($id);
     public function deleteMaitreOuvrageById($maitreOuvrageId);
     public function updateWithMaitresOuvrages($id, array $data);
+
+    public function getAllMaitresOuvrages();
+    public function createMaitreOuvrage(array $data);
 }

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Interfaces\StatutJuridiqueServiceInterface;
 use App\Models\StatutJuri;
 use App\Models\MaitreOuvrage;
+use App\Models\MaitreOuvrageSection;
 
 class StatutJuridiqueService implements StatutJuridiqueServiceInterface
 {
@@ -75,5 +76,30 @@ class StatutJuridiqueService implements StatutJuridiqueServiceInterface
         }
 
         return $statut->load('maitresOuvrages');
+    }
+   public function getAllMaitresOuvrages()
+{
+    return MaitreOuvrageSection::select([
+        'denomination',
+        'nom',
+        'prenom',
+        'cin',
+        'nationalite',
+        'tel',
+        'Watsp',
+        'addresse',
+        'email',
+        'rc',
+        'ice'
+    ])->get();
+}
+
+
+    /**
+     * Create a new Maitre Ouvrage
+     */
+    public function createMaitreOuvrage(array $data)
+    {
+        return MaitreOuvrageSection::create($data);
     }
 }

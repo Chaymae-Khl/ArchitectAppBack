@@ -14,20 +14,24 @@ return new class extends Migration
         Schema::create('factures', function (Blueprint $table) {
             $table->id();
             $table->string('numero_facture')->unique();
-            $table->foreignId('Offer_id')->constrained()->onDelete('cascade');
-            $table->string('type_facture'); // 'Facture de project', 'Facture generale'
-            $table->decimal('montant_ht', 15, 2);
-            $table->decimal('taux_tva', 5, 2);
-            $table->decimal('montant_tva', 15, 2);
-            $table->decimal('montant_ttc', 15, 2);
-            $table->decimal('reste_a_facturer', 15, 2);
-            $table->date('date_facturation');
-            $table->string('statut')->default('En cours');  
-            $table->json('phases_selectionnees'); // Store selected phases as JSON
-            $table->text('chemin_pdf')->nullable();
+            $table->foreignId('Offer_id')->nullable()->constrained()->onDelete('cascade');
+            $table->string('type_facture')->nullable(); // 'Facture de project', 'Facture generale'
+            $table->decimal('montant_ht', 15, 2)->nullable();
+            $table->decimal('taux_tva', 5, 2)->nullable();
+            $table->decimal('montant_tva', 15, 2)->nullable();
+            $table->decimal('montant_ttc', 15, 2)->nullable();
+            $table->decimal('reste_a_facturer', 15, 2)->nullable();
+            $table->date('date_facturation')->nullable();
+            $table->string('statut')->default('En cours')->nullable();  
+            $table->json('phases_selectionnees')->nullable(); // Store selected phases as JSON
+            $table->string('chemin_pdf')->nullable();
             //its for Appliying the RAS,RTVA 
             $table->string('StatusArchitecte')->nullable();  
-          
+            $table->string('Mode_Paiement')->nullable();  
+           
+            $table->string('UploadedFile')->nullable();  
+            $table->string('Remarque')->nullable();  
+
              
             $table->timestamps();
         });

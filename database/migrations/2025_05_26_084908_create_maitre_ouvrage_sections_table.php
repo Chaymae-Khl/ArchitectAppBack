@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('maitre_ouvrage_sections', function (Blueprint $table) {
             $table->id();
-    $table->foreignId('offer_id')->constrained()->onDelete('cascade');
+    $table->foreignId('offer_id')->nullable()->constrained()->onDelete('cascade');
     $table->string('statut_juridique')->nullable();
     $table->string('maitre_ouvrage')->nullable();
     $table->string('denomination')->nullable();

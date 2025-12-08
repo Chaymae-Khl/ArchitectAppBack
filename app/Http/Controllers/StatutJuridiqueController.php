@@ -93,4 +93,40 @@ class StatutJuridiqueController extends Controller
             ], 500);
         }
     }
+
+  public function getAllMaitresOuvrages()
+    {
+        try {
+            $maitresOuvrages = $this->service->getAllMaitresOuvrages();
+            return response()->json($maitresOuvrages);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to retrieve Maitres Ouvrages',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+public function AddNewMaitreOuvrageSection(Request $request)
+{
+    $validated = $request->validate([
+      
+         'denomination'    => 'nullable|string',
+        'nom'             => 'nullable|string',
+        'prenom'          => 'nullable|string',
+        'cin'             => 'nullable|string',
+        'nationalite'     => 'nullable|string',
+        'tel'             => 'nullable|string',
+        'Watsp'           => 'nullable|string',
+        'addresse'        => 'nullable|string',
+        'email'           => 'nullable|email',
+        'rc'              => 'nullable|string',
+        'ice'             => 'nullable|string',
+    ]);
+
+    $maitreOuvrage =$this->service->createMaitreOuvrage($validated); 
+    return response()->json([
+        'message' => 'Maitre d’ouvrage created successfully',
+        'data'    => $maitreOuvrage
+    ], 201);
+}
 }
