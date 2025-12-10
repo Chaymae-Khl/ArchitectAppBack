@@ -15,18 +15,25 @@ class StoreFactureRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'Offer_id' => 'required|exists:offers,id',
+            'Offer_id' => 'sometimes|nullable|integer',
+            'MO_id' => 'sometimes|nullable|integer',
             'type_facture' => 'required|string ',
             'montant_ht' => 'required|numeric|min:0',
             'taux_tva' => 'required|numeric|min:0',
             'montant_tva' => 'required|numeric|min:0',
             'montant_ttc' => 'required|numeric|min:0',
             'reste_a_facturer' => 'required|numeric|min:0',
-            'phases_selectionnees' => 'required|array',
+            'articles_selectionnees' => 'sometimes|array',
+            'phases_selectionnees' => 'sometimes|array',
             'phases_selectionnees.designations' => 'sometimes|array',
             'phases_selectionnees.phase_suivis' => 'sometimes|array',
             'phases_selectionnees.Divers' => 'sometimes|array',
-            'statut' => 'sometimes'
+            'statut' => 'sometimes',
+            'StatusArchitecte' => 'sometimes|string|nullable',
+            'Mode_Paiement' => 'sometimes|string|nullable',
+            'UploadedFile' => 'sometimes|string|nullable',
+            'Remarque' => 'sometimes|string|nullable',
+            
         ];
     }
 }

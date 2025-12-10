@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('numero_facture')->unique();
             $table->foreignId('Offer_id')->nullable()->constrained()->onDelete('cascade');
+            $table->foreignId('MO_id')->nullable()->constrained('maitre_ouvrage_sections')->onDelete('cascade');
             $table->string('type_facture')->nullable(); // 'Facture de project', 'Facture generale'
             $table->decimal('montant_ht', 15, 2)->nullable();
             $table->decimal('taux_tva', 5, 2)->nullable();
@@ -24,6 +25,7 @@ return new class extends Migration
             $table->date('date_facturation')->nullable();
             $table->string('statut')->default('En cours')->nullable();  
             $table->json('phases_selectionnees')->nullable(); // Store selected phases as JSON
+            $table->json('articles_selectionnees')->nullable(); // Store selected phases as JSON
             $table->string('chemin_pdf')->nullable();
             //its for Appliying the RAS,RTVA 
             $table->string('StatusArchitecte')->nullable();  

@@ -109,7 +109,7 @@ class StatutJuridiqueController extends Controller
 public function AddNewMaitreOuvrageSection(Request $request)
 {
     $validated = $request->validate([
-      
+         
          'denomination'    => 'nullable|string',
         'nom'             => 'nullable|string',
         'prenom'          => 'nullable|string',

@@ -80,6 +80,7 @@ class StatutJuridiqueService implements StatutJuridiqueServiceInterface
    public function getAllMaitresOuvrages()
 {
     return MaitreOuvrageSection::select([
+        'id',
         'denomination',
         'nom',
         'prenom',

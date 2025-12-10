@@ -13,6 +13,7 @@ class Facture extends Model
     protected $fillable = [
         'numero_facture',
         'Offer_id',
+        'MO_id',
         'type_facture',
         'montant_ht',
         'taux_tva',
@@ -22,7 +23,12 @@ class Facture extends Model
         'date_facturation',
         'statut',
         'phases_selectionnees',
+        'articles_selectionnees',
         'chemin_pdf',
+        'StatusArchitecte',
+        'Mode_Paiement',
+        'UploadedFile',
+        'Remarque'
         
     ];
 
@@ -33,6 +39,7 @@ class Facture extends Model
         'montant_ttc' => 'decimal:2',
         'reste_a_facturer' => 'decimal:2',
         'date_facturation' => 'date',
+        'articles_selectionnees' => 'array',
         'phases_selectionnees' => 'array'
     ];
 
@@ -40,24 +47,30 @@ class Facture extends Model
     {
         return $this->belongsTo(Offer::class);
     }
-
+    public function MaitreOuvrage(): BelongsTo
+    {
+        return $this->belongsTo(MaitreOuvrageSection::class);
+    }
     /**
      * Generate invoice number
      */
     //the invoice should every mounth to start from 1 for each project
-   public static function generateInvoiceNumber(int $offerId): string
+  public static function generateInvoiceNumber(?int $offerId): string
 {
-    $year = date('y'); // Two-digit year
-    $month = date('m'); // Two-digit month
+    $year = date('y');
+    $month = date('m');
 
-    // Get the last facture for this specific offer
-    $lastInvoice = self::where('Offer_id', $offerId)
-        ->orderBy('id', 'desc')
-        ->first();
+    // If no offer ID, generate a generic invoice number
+    if (!$offerId) {
+        $lastInvoice = self::orderBy('id', 'desc')->first();
+        $sequence = $lastInvoice ? intval(explode('-', $lastInvoice->numero_facture)[2]) + 1 : 1;
 
-    // Determine the next sequence number for this offer
+        return "FACT-STD-{$year}-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
+    }
+
+    $lastInvoice = self::where('Offer_id', $offerId)->orderBy('id', 'desc')->first();
+
     if ($lastInvoice && $lastInvoice->numero_facture) {
-        // Extract the sequence number (last part after last hyphen)
         $parts = explode('-', $lastInvoice->numero_facture);
         $lastSequence = end($parts);
         $sequence = intval($lastSequence) + 1;
@@ -65,8 +78,6 @@ class Facture extends Model
         $sequence = 1;
     }
 
-    // Format: FACT-{offerId}-{year}{month}-{sequence with 3 digits}
-    // Example: FACT-25-2501-001 for offer 25, January 2025
     return "FACT-{$year}-0{$offerId}-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
 }
 }

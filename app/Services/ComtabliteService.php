@@ -142,11 +142,14 @@ class ComtabliteService implements ComptabiliteInterface
     {
         return DB::transaction(function () use ($data) {
             // Generate invoice number
-            $numeroFacture = Facture::generateInvoiceNumber($data['Offer_id']);
+          $offerId = $data['Offer_id'] ?? null;
+$numeroFacture = Facture::generateInvoiceNumber($offerId);
+
             
             $facture = Facture::create([
                 'numero_facture' => $numeroFacture,
-                'Offer_id' => $data['Offer_id'],
+                'Offer_id' => $data['Offer_id'] ?? null,
+                'MO_id' => $data['MO_id'] ?? null,
                 'type_facture' => $data['type_facture'],
                 'montant_ht' => $data['montant_ht'],
                 'taux_tva' => $data['taux_tva'],
@@ -155,7 +158,12 @@ class ComtabliteService implements ComptabiliteInterface
                 'reste_a_facturer' => $data['reste_a_facturer'],
                 'date_facturation' => now(),
                 'statut' => $data['statut'],
-                'phases_selectionnees' => $data['phases_selectionnees']
+                'phases_selectionnees' => $data['phases_selectionnees']?? null,
+                'articles_selectionnees' => $data['articles_selectionnees'] ?? null,
+                'StatusArchitecte' => $data['StatusArchitecte'] ?? null,
+                'Mode_Paiement' => $data['Mode_Paiement'] ?? null,  
+                'UploadedFile' => $data['UploadedFile'] ?? null,
+                'Remarque' => $data['Remarque'] ?? null,
             ]);
 
             
