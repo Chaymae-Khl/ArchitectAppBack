@@ -154,7 +154,7 @@ Route::post('/office-create', [OfficeController::class, 'storeOrUpdate']);
 Route::get('/offices', [OfficeController::class, 'index']);
 Route::delete('/office/delete/{id}', [OfficeController::class, 'destroy']);
 Route::get('/offices/contract', [OfficeController::class, 'getContract']);
-
+Route::get('/offices/InfosTaux', [OfficeController::class, 'getTauxInfos']);
 
 
 //Users management routes

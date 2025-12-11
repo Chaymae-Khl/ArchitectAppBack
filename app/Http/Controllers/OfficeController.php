@@ -39,6 +39,10 @@ class OfficeController extends Controller
             'CnssNum' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:15',
+            'ras_PersoMorale'=> 'nullable|string|max:15',
+            'Rtva_PersoMorale'=> 'nullable|string|max:15',
+            'ras_PersoPhysiq'=> 'nullable|string|max:15',
+            'Rtva_PersoPhysiq'=> 'nullable|string|max:15',
         ]);
 
         // Prepare files for service
@@ -133,6 +137,23 @@ class OfficeController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'error' => 'Failed to retrieve logo',
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function getTauxInfos()
+    {
+        try {
+            $office = $this->officeInterface->getTauxInfos();
+
+            if (!$office) {
+                return response()->json(['error' => 'Office not found'], 404);
+            }
+            return response()->json($office);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Failed to retrieve taux infos',
                 'message' => $e->getMessage()
             ], 500);
         }

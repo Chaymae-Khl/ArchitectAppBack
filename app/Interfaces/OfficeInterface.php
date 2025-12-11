@@ -12,4 +12,6 @@ interface OfficeInterface
     public function delete(int $id): bool;
 
     public function getFirstOffice(): ?Office;
+    public function getTauxInfos();
+
 }
