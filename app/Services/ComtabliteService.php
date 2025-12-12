@@ -175,12 +175,39 @@ $numeroFacture = Facture::generateInvoiceNumber($offerId);
     /**
      * Save PDF path for invoice
      */
-    public function saveFacturePDF(Facture $facture, string $pdfPath): bool
+     public function saveFacturePDF(int $factureId, string $pdfBase64, string $fileName): bool
     {
-        return $facture->update([
-            'chemin_pdf' => $pdfPath,
-            'statut' => 'generee'
-        ]);
+        try {
+            $facture = Facture::findOrFail($factureId);
+            
+            // Decode base64 PDF
+            $pdfContent = base64_decode($pdfBase64);
+            
+            // Create directory path
+            $directory = "factures/{$facture->numero_facture}";
+            
+            // Ensure directory exists
+            if (!Storage::disk('public')->exists($directory)) {
+                Storage::disk('public')->makeDirectory($directory, 0755, true);
+            }
+            
+            // Generate unique filename
+            $uniqueFileName = 'facture_' . $facture->numero_facture . '_' . time() . '.pdf';
+            $filePath = "{$directory}/{$uniqueFileName}";
+            
+            // Save PDF to storage
+            Storage::disk('public')->put($filePath, $pdfContent);
+            
+            // Update facture with PDF path
+            $facture->chemin_pdf = $filePath;
+            $facture->save();
+            
+            return true;
+            
+        } catch (\Exception $e) {
+            \Log::error('Error saving facture PDF: ' . $e->getMessage());
+            return false;
+        }
     }
 
     
@@ -210,5 +237,18 @@ public function getFactures()
     {
         return Facture::find($id);
     }
-
+public function getFactureNotPaid()
+{
+    return Facture::where('statut', 'Impayée')
+        ->get([
+            'id',
+            'numero_facture',
+            'montant_ht',
+            'montant_tva',
+            'montant_ttc',
+            'reste_a_facturer',
+            'date_facturation',
+            'statut'
+        ]);
+}
 }

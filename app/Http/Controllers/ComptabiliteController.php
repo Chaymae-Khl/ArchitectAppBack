@@ -29,7 +29,14 @@ class ComptabiliteController extends Controller
             'data' => $projectDetails
         ]);
     }
+public function getFactureNotPaidData()
+    {
+        $factureData = $this->comptabiliteService->getFactureNotPaid();
 
+        return response()->json([
+            'data' => $factureData
+        ]);
+    }
       public function store(StoreFactureRequest $request): JsonResponse
     {
         try {
@@ -56,67 +63,48 @@ class ComptabiliteController extends Controller
     /**
      * Save PDF for invoice
      */
-    public function savePDF(Request $request, int $id): JsonResponse
-{
-    $request->validate([
-        'pdf_content' => 'required|string', // base64 encoded PDF
-        'file_name' => 'required|string'
-    ]);
-
-    try {
-        $facture = Facture::findOrFail($id);
-        
-        // Decode base64 PDF
-        $pdfContent = base64_decode($request->pdf_content);
-        
-        // Get the original filename without extension
-        $originalName = pathinfo($request->file_name, PATHINFO_FILENAME);
-        $extension = pathinfo($request->file_name, PATHINFO_EXTENSION);
-        
-        // If no extension in filename, use pdf as default
-        if (empty($extension)) {
-            $extension = 'pdf';
-        }
-        
-        // Define destination path
-        $destination = public_path("factures/{$facture->numero_facture}");
-        
-        // Create directory if it doesn't exist
-        if (!File::exists($destination)) {
-            File::makeDirectory($destination, 0755, true, true);
-        }
-        
-        // Check if invoice already has a PDF and delete it
-        if ($facture->pdf_path) {
-            $this->deleteDocumentIfExists($facture->pdf_path);
-        }
-        
-        // Generate unique filename to prevent conflicts
-        $filename = 'facture_' . uniqid() . '.' . $extension;
-        $filePath = "factures/{$facture->numero_facture}/{$filename}";
-        
-        // Save the decoded content to file
-        file_put_contents(public_path($filePath), $pdfContent);
-        
-        // Update invoice with PDF path
-        $this->comptabiliteService->saveFacturePDF($facture, $filePath);
-        
-        return response()->json([
-            'success' => true,
-            'message' => 'PDF sauvegardé avec succès',
-            'data' => [
-                'pdf_url' => asset($filePath)
-            ]
+ public function savePDF(Request $request, int $factureId): JsonResponse
+    {
+        $request->validate([
+            'pdf_base64' => 'required|string',
+            'file_name' => 'required|string'
         ]);
 
-    } catch (\Exception $e) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Erreur lors de la sauvegarde du PDF',
-            'error' => $e->getMessage()
-        ], 500);
+        try {
+            $success = $this->comptabiliteService->saveFacturePDF(
+                $factureId,
+                $request->pdf_base64,
+                $request->file_name
+            );
+
+            if ($success) {
+                // Get updated facture with PDF path
+                $facture = Facture::findOrFail($factureId);
+                
+                return response()->json([
+                    'success' => true,
+                    'message' => 'PDF sauvegardé avec succès',
+                    'data' => [
+                        'pdf_path' => $facture->chemin_pdf,
+                        'pdf_url' => $facture->chemin_pdf ? 
+                            asset('storage/' . $facture->chemin_pdf) : null
+                    ]
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Échec de la sauvegarde du PDF'
+            ], 500);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la sauvegarde du PDF',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
-}
 
 // Add this helper method if it doesn't exist
 private function deleteDocumentIfExists(string $filePath): void
