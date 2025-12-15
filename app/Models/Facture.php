@@ -43,14 +43,15 @@ class Facture extends Model
         'phases_selectionnees' => 'array'
     ];
 
-    public function Offer(): BelongsTo
-    {
-        return $this->belongsTo(Offer::class);
-    }
-    public function MaitreOuvrage(): BelongsTo
-    {
-        return $this->belongsTo(MaitreOuvrageSection::class);
-    }
+   public function offer(): BelongsTo
+{
+    return $this->belongsTo(Offer::class, 'Offer_id', 'id');
+}
+
+public function maitreOuvrage(): BelongsTo
+{
+    return $this->belongsTo(MaitreOuvrageSection::class, 'MO_id', 'id');
+}
     /**
      * Generate invoice number
      */

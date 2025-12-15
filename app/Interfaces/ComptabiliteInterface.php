@@ -12,6 +12,7 @@ interface ComptabiliteInterface
        public function  getFacturesByOffer(int $offerId);
        public function  getFacturesById(int $id);
        public function  getFactureNotPaid();
+       public function  updateFactureDetails(int $id, array $data);
 
 
 }

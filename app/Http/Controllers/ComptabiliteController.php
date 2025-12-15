@@ -233,5 +233,47 @@ private function deleteDocumentIfExists(string $filePath): void
             ], 500);
         }
     }
+   public function updateDetails(Request $request, $id)
+{
+ 
+    // For FormData, we need to get data differently
+    $statut = $request->input('statut');
+    $modePaiement = $request->input('Mode_Paiement');
+    $remarque = $request->input('Remarque');
     
+    \Log::info('Form data values:', [
+        'statut' => $statut,
+        'Mode_Paiement' => $modePaiement,
+        'Remarque' => $remarque,
+    ]);
+    
+    $request->validate([
+        'statut' => 'sometimes|in:Payée,Impayée,En attente',
+        'Mode_Paiement' => 'sometimes|string|max:255',
+        'UploadedFile' => 'sometimes|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
+        'Remarque' => 'sometimes|string|nullable',
+    ]);
+    
+    $facture = $this->comptabiliteService->updateFactureDetails(
+        $id, 
+        [
+            'statut' => $statut,
+            'Mode_Paiement' => $modePaiement,
+            'Remarque' => $remarque,
+            'UploadedFile' => $request->file('UploadedFile')
+        ]
+    );
+    
+    if (!$facture) {
+        \Log::error('Failed to update facture ID: ' . $id);
+        return response()->json(['error' => 'Failed to update invoice'], 500);
+    }
+    
+    \Log::info('Facture updated successfully:', ['id' => $facture->id, 'statut' => $facture->statut]);
+    
+    return response()->json([
+        'message' => 'Invoice updated successfully',
+        'facture' => $facture,
+    ]);
+}
 }

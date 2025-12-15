@@ -208,9 +208,11 @@ Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteControll
     Route::get('/{id}', [ComptabiliteController::class, 'show']);
     Route::post('/factures/{id}/save-pdf', [ComptabiliteController::class, 'savePDF']);
   
+
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
 Route::post('/offers/{id}/upload-OffreLegalisee', [OfferController::class, 'updateOfferFileLegalisee']);
 Route::post('/admin-docs', [ProjectController::class, 'uploadDocs']);
-Route::get('/office/logo', [OfficeController::class, 'getLogo']);
+Route::get('/office/logo', [OfficeController::class, 'getLogo']); 
+Route::post('/factures/update-details/{id}', [ComptabiliteController::class, 'updateDetails']);

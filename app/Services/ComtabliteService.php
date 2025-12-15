@@ -5,7 +5,7 @@ use App\Interfaces\ComptabiliteInterface;
 use App\Models\Project;
  use App\Models\Facture;
  use App\Models\Offer;
-
+use Illuminate\Http\UploadedFile;
  use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -239,16 +239,172 @@ public function getFactures()
     }
 public function getFactureNotPaid()
 {
-    return Facture::where('statut', 'Impayée')
-        ->get([
-            'id',
-            'numero_facture',
-            'montant_ht',
-            'montant_tva',
-            'montant_ttc',
-            'reste_a_facturer',
-            'date_facturation',
-            'statut'
-        ]);
+    return Facture::with([
+        'offer:id,project_title_prov',
+        'offer.maitreOuvrageSections:id,offer_id,nom,prenom,denomination,tel,Watsp,email',
+        'maitreOuvrage:id,nom,prenom,denomination,tel,Watsp,email',
+    ])
+    ->where('statut', 'Impayée')
+    ->orderBy('created_at', 'desc')
+    ->get([
+        'id',
+        'numero_facture',
+        'type_facture',
+        'Offer_id',
+        'MO_id',
+        'montant_ht',
+        'montant_tva',
+        'montant_ttc',
+        'reste_a_facturer',
+        'date_facturation',
+        'statut',
+    ])
+    ->map(function ($facture) {
+
+        // Determine maître d’ouvrage source
+        $mo = $facture->maitreOuvrage
+            ?? optional($facture->offer)->maitreOuvrageSections->first();
+
+        return [
+            'id' => $facture->id,
+            'numero_facture' => $facture->numero_facture,
+            'statut' => $facture->statut,
+            'date_facturation' => $facture->date_facturation,
+            'montant_ht' => $facture->montant_ht,
+            'montant_tva' => $facture->montant_tva,
+            'montant_ttc' => $facture->montant_ttc,
+            'reste_a_facturer' => $facture->reste_a_facturer,
+            'type_facture' => $facture->type_facture,
+
+            // Project
+            'project_title_prov' => optional($facture->offer)->project_title_prov,
+
+            // Maître d’ouvrage (normalized)
+            'maitre_ouvrage' => $mo ? [
+                'nom' => $mo->nom,
+                'prenom' => $mo->prenom,
+                'denomination' => $mo->denomination,
+                'tel' => $mo->tel,
+                'watsp' => $mo->Watsp,
+                'email' => $mo->email,
+            ] : null,
+        ];
+    });
 }
+
+public function updateFactureDetails(int $factureId, array $data): ?Facture
+{
+    try {
+        \Log::info('=== UPDATE FACTURE DETAILS START ===');
+        $facture = Facture::findOrFail($factureId);
+        
+        \Log::info('Facture found:', ['id' => $facture->id, 'current_statut' => $facture->statut]);
+        \Log::info('Received data:', $data);
+        
+        // Handle file upload if present
+        if (isset($data['UploadedFile']) && $data['UploadedFile'] instanceof UploadedFile) {
+            \Log::info('Processing file upload...');
+            $fileData = $this->storeFactureFile($facture, $data['UploadedFile']);
+            
+            // Update file-related fields
+            $facture->UploadedFile = $fileData['filename'];
+            
+            // If it's a PDF, update chemin_pdf
+            if ($data['UploadedFile']->getClientOriginalExtension() === 'pdf') {
+                $facture->chemin_pdf = $fileData['filepath'];
+            }
+            
+            \Log::info('File stored:', $fileData);
+        }
+        
+        // Update other fields if provided
+        $updates = [];
+        
+        if (!empty($data['statut'])) {
+            $updates['statut'] = $data['statut'];
+            \Log::info('Setting statut to: ' . $data['statut']);
+        }
+        
+        if (!empty($data['Mode_Paiement'])) {
+            $updates['Mode_Paiement'] = $data['Mode_Paiement'];
+        }
+        
+        if (isset($data['Remarque'])) {
+            $updates['Remarque'] = $data['Remarque'];
+        }
+        
+        \Log::info('Updates to apply:', $updates);
+        
+        // Apply updates
+        if (!empty($updates)) {
+            $facture->update($updates);
+        }
+        
+        \Log::info('Facture after update:', $facture->fresh()->toArray());
+        \Log::info('=== UPDATE FACTURE DETAILS END ===');
+        
+        return $facture->fresh();
+        
+    } catch (\Exception $e) {
+        \Log::error('Error updating facture details: ' . $e->getMessage());
+        \Log::error('Stack trace: ' . $e->getTraceAsString());
+        return null;
+    }
+}
+    
+    /**
+     * Store uploaded file for invoice with the format you specified
+     */
+    private function storeFactureFile(Facture $facture, UploadedFile $file): array
+    {
+        // Get the next file number for this facture
+        $directory = 'documents/Factures/' . $facture->id;
+        $existingFiles = glob(public_path($directory) . '/Regelement-*');
+        $nextNumber = count($existingFiles) + 1;
+
+        $monthYear = date('m-Y');
+        $filename = 'Regelement' . '-00' . $facture->id . '-' . $nextNumber . '.' . $file->getClientOriginalExtension();
+        $directory = 'documents/Factures/' . $facture->id;
+        $filepath = $directory . '/' . $filename;
+        
+        // Create directory if it doesn't exist
+        if (!file_exists(public_path($directory))) {
+            mkdir(public_path($directory), 0777, true);
+        }
+        
+        // Save file
+        $file->move(public_path($directory), $filename);
+        
+        return [
+            'filename' => $filename,
+            'filepath' => $filepath,
+        ];
+    }
+    
+    /**
+     * Alternative: Store file in Laravel storage (more secure)
+     */
+    private function storeFactureFileInStorage(Facture $facture, UploadedFile $file): array
+    {
+        $monthYear = date('m-Y');
+        $filename = 'FACT-' . $monthYear . '-00' . $facture->id . '.' . $file->getClientOriginalExtension();
+        $directory = 'documents/Factures';
+        
+        // Ensure the directory exists
+        if (!Storage::disk('public')->exists($directory)) {
+            Storage::disk('public')->makeDirectory($directory, 0755, true);
+        }
+        
+        // Store the file
+        $path = Storage::disk('public')->putFileAs($directory, $file, $filename);
+        
+        return [
+            'filename' => $filename,
+            'filepath' => $path,
+            'full_path' => Storage::disk('public')->url($path),
+        ];
+    }
+    
+    
+
 }
