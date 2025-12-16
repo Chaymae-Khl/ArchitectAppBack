@@ -23,7 +23,7 @@ return new class extends Migration
             $table->decimal('montant_ttc', 15, 2)->nullable();
             $table->decimal('reste_a_facturer', 15, 2)->nullable();
             $table->date('date_facturation')->nullable();
-            $table->string('statut')->default('En cours')->nullable();  
+            $table->string('statut')->default('En attente')->nullable();  
             $table->json('phases_selectionnees')->nullable(); // Store selected phases as JSON
             $table->json('articles_selectionnees')->nullable(); // Store selected phases as JSON
             $table->string('chemin_pdf')->nullable();

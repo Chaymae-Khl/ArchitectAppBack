@@ -13,6 +13,7 @@ interface ComptabiliteInterface
        public function  getFacturesById(int $id);
        public function  getFactureNotPaid();
        public function  updateFactureDetails(int $id, array $data);
+       public function  SaveRecus(int $id, array $data);
 
 
 }

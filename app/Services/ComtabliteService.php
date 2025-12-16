@@ -171,46 +171,36 @@ $numeroFacture = Facture::generateInvoiceNumber($offerId);
             return $facture;
         });
     }
-
-    /**
-     * Save PDF path for invoice
-     */
-     public function saveFacturePDF(int $factureId, string $pdfBase64, string $fileName): bool
+ 
+     private function storeFacturePdfFile(Facture $facture, UploadedFile $file): array
     {
-        try {
-            $facture = Facture::findOrFail($factureId);
-            
-            // Decode base64 PDF
-            $pdfContent = base64_decode($pdfBase64);
-            
-            // Create directory path
-            $directory = "factures/{$facture->numero_facture}";
-            
-            // Ensure directory exists
-            if (!Storage::disk('public')->exists($directory)) {
-                Storage::disk('public')->makeDirectory($directory, 0755, true);
-            }
-            
-            // Generate unique filename
-            $uniqueFileName = 'facture_' . $facture->numero_facture . '_' . time() . '.pdf';
-            $filePath = "{$directory}/{$uniqueFileName}";
-            
-            // Save PDF to storage
-            Storage::disk('public')->put($filePath, $pdfContent);
-            
-            // Update facture with PDF path
-            $facture->chemin_pdf = $filePath;
-            $facture->save();
-            
-            return true;
-            
-        } catch (\Exception $e) {
-            \Log::error('Error saving facture PDF: ' . $e->getMessage());
-            return false;
+    $directory = 'documents/Factures/' . $facture->id .'/FacturePdf';
+
+    // Ensure directory exists
+    if (!file_exists(public_path($directory))) {
+        mkdir(public_path($directory), 0777, true);
+    }
+
+    // Define a single fixed filename
+    $filename = 'Facture-' . $facture->numero_facture . '.' . $file->getClientOriginalExtension();
+    $filepath = $directory . '/' . $filename;
+
+    // 🔥 Delete old file if exists
+    if (!empty($facture->UploadedFile)) {
+        $oldPath = public_path($directory . '/' . $facture->UploadedFile);
+        if (file_exists($oldPath)) {
+            unlink($oldPath);
         }
     }
 
-    
+    // Move (overwrite)
+    $file->move(public_path($directory), $filename);
+
+    return [
+        'filename' => $filename,
+        'filepath' => $filepath,
+    ];
+}
 
     /**
      * Get invoice by ID with offer relationship
@@ -351,60 +341,127 @@ public function updateFactureDetails(int $factureId, array $data): ?Facture
         return null;
     }
 }
-    
-    /**
-     * Store uploaded file for invoice with the format you specified
-     */
-    private function storeFactureFile(Facture $facture, UploadedFile $file): array
-    {
-        // Get the next file number for this facture
-        $directory = 'documents/Factures/' . $facture->id;
-        $existingFiles = glob(public_path($directory) . '/Regelement-*');
-        $nextNumber = count($existingFiles) + 1;
+ 
+  private function storeFactureFile(Facture $facture, UploadedFile $file): array
+{
+    $directory = 'documents/Factures/' . $facture->id;
 
-        $monthYear = date('m-Y');
-        $filename = 'Regelement' . '-00' . $facture->id . '-' . $nextNumber . '.' . $file->getClientOriginalExtension();
-        $directory = 'documents/Factures/' . $facture->id;
-        $filepath = $directory . '/' . $filename;
-        
-        // Create directory if it doesn't exist
-        if (!file_exists(public_path($directory))) {
-            mkdir(public_path($directory), 0777, true);
-        }
-        
-        // Save file
-        $file->move(public_path($directory), $filename);
-        
-        return [
-            'filename' => $filename,
-            'filepath' => $filepath,
-        ];
+    // Ensure directory exists
+    if (!file_exists(public_path($directory))) {
+        mkdir(public_path($directory), 0777, true);
     }
-    
-    /**
-     * Alternative: Store file in Laravel storage (more secure)
-     */
-    private function storeFactureFileInStorage(Facture $facture, UploadedFile $file): array
-    {
-        $monthYear = date('m-Y');
-        $filename = 'FACT-' . $monthYear . '-00' . $facture->id . '.' . $file->getClientOriginalExtension();
-        $directory = 'documents/Factures';
-        
-        // Ensure the directory exists
-        if (!Storage::disk('public')->exists($directory)) {
-            Storage::disk('public')->makeDirectory($directory, 0755, true);
+
+    // Define a single fixed filename
+    $filename = 'Regelement-00' . $facture->id . '.' . $file->getClientOriginalExtension();
+    $filepath = $directory . '/' . $filename;
+
+    // 🔥 Delete old file if exists
+    if (!empty($facture->UploadedFile)) {
+        $oldPath = public_path($directory . '/' . $facture->UploadedFile);
+        if (file_exists($oldPath)) {
+            unlink($oldPath);
         }
-        
-        // Store the file
-        $path = Storage::disk('public')->putFileAs($directory, $file, $filename);
-        
-        return [
-            'filename' => $filename,
-            'filepath' => $path,
-            'full_path' => Storage::disk('public')->url($path),
-        ];
     }
+
+    // Move (overwrite)
+    $file->move(public_path($directory), $filename);
+
+    return [
+        'filename' => $filename,
+        'filepath' => $filepath,
+    ];
+}
+
+  //store Recus files 
+  public function SaveRecus(int $factureId, array $data): ?Facture
+{
+    try {
+         $facture = Facture::findOrFail($factureId);
+         
+        // Handle file upload if present
+        if (isset($data['RecuRas']) && $data['RecuRas'] instanceof UploadedFile) {
+
+            $fileData = $this->storeRecuRasFiles($facture, $data['RecuRas']);
+
+            // Update file-related fields
+            $facture->RecuRas = $fileData['filepath'];
     
+        }
+        if (isset($data['RecuRTva']) && $data['RecuRTva'] instanceof UploadedFile) {
+
+            $fileData = $this->storeRecuRTvaFiles($facture, $data['RecuRTva']);
+
+            // Update file-related fields
+            $facture->RecuRTva = $fileData['filepath'];
+
+        }
+        $facture->save();
+        return $facture->fresh();
+        
+    } catch (\Exception $e) {
+        \Log::error('Error updating facture details: ' . $e->getMessage());
+        \Log::error('Stack trace: ' . $e->getTraceAsString());
+        return null;
+    }
+}
+   private function storeRecuRasFiles(Facture $facture, UploadedFile $file): array
+{
+    $directory = 'documents/Factures/' . $facture->id . '/Recus';
+
+    // Ensure directory exists
+    if (!file_exists(public_path($directory))) {
+        mkdir(public_path($directory), 0777, true);
+    }
+
+    // Define a single fixed filename
+    $filename = 'RecuRas-' . $facture->id . '.' . $file->getClientOriginalExtension();
+    $filepath = $directory . '/' . $filename;
+
+    // 🔥 Delete old file if exists
+    if (!empty($facture->RecuRas)) {
+        $oldPath = public_path($directory . '/' . $facture->RecuRas);
+        if (file_exists($oldPath)) {
+            unlink($oldPath);
+        }
+    }
+
+    // Move (overwrite)
+    $file->move(public_path($directory), $filename);
+
+    return [
+        'filename' => $filename,
+        'filepath' => $filepath,
+    ];
+}
     
+ private function storeRecuRTvaFiles(Facture $facture, UploadedFile $file): array
+{
+    $directory = 'documents/Factures/' . $facture->id . '/Recus';
+
+    // Ensure directory exists
+    if (!file_exists(public_path($directory))) {
+        mkdir(public_path($directory), 0777, true);
+    }
+
+    // Define a single fixed filename
+    $filename = 'RecuRTVA-' . $facture->id . '.' . $file->getClientOriginalExtension();
+    $filepath = $directory . '/' . $filename;
+
+    // 🔥 Delete old file if exists
+    if (!empty($facture->RecuRTva)) {
+        $oldPath = public_path($directory . '/' . $facture->RecuRTva);
+        if (file_exists($oldPath)) {
+            unlink($oldPath);
+        }
+    }
+
+    // Move (overwrite)
+    $file->move(public_path($directory), $filename);
+
+    return [
+        'filename' => $filename,
+        'filepath' => $filepath,
+    ];
+}   
 
 }

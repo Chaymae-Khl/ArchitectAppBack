@@ -207,7 +207,7 @@ Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteControll
     Route::get('/getFactureById/{id}', [ComptabiliteController::class, 'getFactureById']);
     Route::get('/{id}', [ComptabiliteController::class, 'show']);
     Route::post('/factures/{id}/save-pdf', [ComptabiliteController::class, 'savePDF']);
-  
+  Route::post('/factures/UploadRecus/{id}', [ComptabiliteController::class, 'SaveRecusData']);
 
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);

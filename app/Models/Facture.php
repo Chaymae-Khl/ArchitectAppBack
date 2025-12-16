@@ -28,8 +28,11 @@ class Facture extends Model
         'StatusArchitecte',
         'Mode_Paiement',
         'UploadedFile',
-        'Remarque'
-        
+        'Remarque',
+        'RecuRTva',
+        'RecuRas',
+        'FactureFile'
+
     ];
 
     protected $casts = [

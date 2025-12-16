@@ -276,4 +276,30 @@ private function deleteDocumentIfExists(string $filePath): void
         'facture' => $facture,
     ]);
 }
+public function SaveRecusData(Request $request, $id)
+{
+  
+    $request->validate([
+        'RecuRas' => 'sometimes|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
+        'RecuRTva' => 'sometimes|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
+    ]);
+    
+    $facture = $this->comptabiliteService->SaveRecus(
+        $id, 
+        [
+            'RecuRas' => $request->file('RecuRas'),
+            'RecuRTva' => $request->file('RecuRTva')
+        ]
+    );
+    
+    if (!$facture) {
+        \Log::error('Failed to update facture ID: ' . $id);
+        return response()->json(['error' => 'Failed to update invoice'], 500);
+    }
+     
+    return response()->json([
+        'message' => 'Recus saved successfully',
+        'facture' => $facture,
+    ]);
+}
 }
