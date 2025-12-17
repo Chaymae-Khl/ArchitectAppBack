@@ -37,80 +37,65 @@ public function getFactureNotPaidData()
             'data' => $factureData
         ]);
     }
-      public function store(StoreFactureRequest $request): JsonResponse
-    {
-        try {
-            $facture = $this->comptabiliteService->createFacture($request->validated());
+    public function store(StoreFactureRequest $request): JsonResponse
+{
+    \Log::info('Request data:', $request->all());
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Facture créée avec succès',
-                'data' => [
-                    'facture' => $facture,
-                    'numero_facture' => $facture->numero_facture
-                ]
-            ], 201);
+    try {
+        // Get validated data (WITHOUT files)
+        $data = $request->validated();
+ 
 
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Erreur lors de la création de la facture',
-                'error' => $e->getMessage()
-            ], 500);
-        }
+        $facture = $this->comptabiliteService->createFacture($data);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Facture créée avec succès',
+            'data' => [
+                'facture' => $facture,
+                'numero_facture' => $facture->numero_facture
+            ]
+        ], 201);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la création de la facture',
+            'error' => $e->getMessage()
+        ], 500);
     }
+}
+
+
 
     /**
      * Save PDF for invoice
      */
- public function savePDF(Request $request, int $factureId): JsonResponse
-    {
-        $request->validate([
-            'pdf_base64' => 'required|string',
-            'file_name' => 'required|string'
+public function savePDF(Request $request, string $factureId): JsonResponse
+{
+    $request->validate([
+        'FactureFile' => 'required|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
+    ]);
+
+    try {
+        // Get the uploaded file from the request
+        $file = $request->file('FactureFile');
+        
+        // Pass the UploadedFile object directly, not an array
+        $facture = $this->comptabiliteService->saveFacturePdfFile($file, $factureId);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'PDF enregistré avec succès',
+            'data' => $facture
         ]);
 
-        try {
-            $success = $this->comptabiliteService->saveFacturePDF(
-                $factureId,
-                $request->pdf_base64,
-                $request->file_name
-            );
-
-            if ($success) {
-                // Get updated facture with PDF path
-                $facture = Facture::findOrFail($factureId);
-                
-                return response()->json([
-                    'success' => true,
-                    'message' => 'PDF sauvegardé avec succès',
-                    'data' => [
-                        'pdf_path' => $facture->chemin_pdf,
-                        'pdf_url' => $facture->chemin_pdf ? 
-                            asset('storage/' . $facture->chemin_pdf) : null
-                    ]
-                ]);
-            }
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Échec de la sauvegarde du PDF'
-            ], 500);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Erreur lors de la sauvegarde du PDF',
-                'error' => $e->getMessage()
-            ], 500);
-        }
-    }
-
-// Add this helper method if it doesn't exist
-private function deleteDocumentIfExists(string $filePath): void
-{
-    if (File::exists(public_path($filePath))) {
-        File::delete(public_path($filePath));
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de l\'enregistrement du PDF',
+            'error' => $e->getMessage()
+        ], 500);
     }
 }
 
@@ -248,10 +233,10 @@ private function deleteDocumentIfExists(string $filePath): void
     ]);
     
     $request->validate([
-        'statut' => 'sometimes|in:Payée,Impayée,En attente',
-        'Mode_Paiement' => 'sometimes|string|max:255',
-        'UploadedFile' => 'sometimes|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
-        'Remarque' => 'sometimes|string|nullable',
+        'statut' => 'nullable',
+        'Mode_Paiement' => 'nullable',
+        'UploadedFile' => 'nullable',
+        'Remarque' => 'nullable',
     ]);
     
     $facture = $this->comptabiliteService->updateFactureDetails(

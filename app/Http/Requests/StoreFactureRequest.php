@@ -33,7 +33,8 @@ class StoreFactureRequest extends FormRequest
             'Mode_Paiement' => 'sometimes|string|nullable',
             'UploadedFile' => 'sometimes|string|nullable',
             'Remarque' => 'sometimes|string|nullable',
-            
+          
+
         ];
     }
 }

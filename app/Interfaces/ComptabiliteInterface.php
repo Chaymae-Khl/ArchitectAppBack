@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Interfaces;
+use Illuminate\Http\UploadedFile;
 
 interface ComptabiliteInterface
 {
@@ -14,6 +15,7 @@ interface ComptabiliteInterface
        public function  getFactureNotPaid();
        public function  updateFactureDetails(int $id, array $data);
        public function  SaveRecus(int $id, array $data);
+       public function  saveFacturePdfFile(UploadedFile $file, int $factureId);
 
 
 }

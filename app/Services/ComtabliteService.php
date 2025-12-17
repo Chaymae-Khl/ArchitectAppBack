@@ -138,43 +138,50 @@ class ComtabliteService implements ComptabiliteInterface
 
     //Factures methods
 
-     public function createFacture(array $data): Facture
-    {
-        return DB::transaction(function () use ($data) {
-            // Generate invoice number
-          $offerId = $data['Offer_id'] ?? null;
-$numeroFacture = Facture::generateInvoiceNumber($offerId);
+   public function createFacture(array $data): Facture
+{
+    return DB::transaction(function () use ($data) {
 
-            
-            $facture = Facture::create([
-                'numero_facture' => $numeroFacture,
-                'Offer_id' => $data['Offer_id'] ?? null,
-                'MO_id' => $data['MO_id'] ?? null,
-                'type_facture' => $data['type_facture'],
-                'montant_ht' => $data['montant_ht'],
-                'taux_tva' => $data['taux_tva'],
-                'montant_tva' => $data['montant_tva'],
-                'montant_ttc' => $data['montant_ttc'],
-                'reste_a_facturer' => $data['reste_a_facturer'],
-                'date_facturation' => now(),
-                'statut' => $data['statut'],
-                'phases_selectionnees' => $data['phases_selectionnees']?? null,
-                'articles_selectionnees' => $data['articles_selectionnees'] ?? null,
-                'StatusArchitecte' => $data['StatusArchitecte'] ?? null,
-                'Mode_Paiement' => $data['Mode_Paiement'] ?? null,  
-                'UploadedFile' => $data['UploadedFile'] ?? null,
-                'Remarque' => $data['Remarque'] ?? null,
-            ]);
+        $offerId = $data['Offer_id'] ?? null;
+        $numeroFacture = Facture::generateInvoiceNumber($offerId);
 
-            
+        $facture = Facture::create([
+            'numero_facture' => $numeroFacture,
+            'Offer_id' => $data['Offer_id'] ?? null,
+            'MO_id' => $data['MO_id'] ?? null,
+            'type_facture' => $data['type_facture'],
+            'montant_ht' => $data['montant_ht'],
+            'taux_tva' => $data['taux_tva'],
+            'montant_tva' => $data['montant_tva'],
+            'montant_ttc' => $data['montant_ttc'],
+            'reste_a_facturer' => $data['reste_a_facturer'],
+            'date_facturation' => now(),
+            'statut' => $data['statut'],
+            'phases_selectionnees' => $data['phases_selectionnees'] ?? null,
+            'articles_selectionnees' => $data['articles_selectionnees'] ?? null,
+        ]);
 
-            return $facture;
-        });
-    }
- 
-     private function storeFacturePdfFile(Facture $facture, UploadedFile $file): array
-    {
-    $directory = 'documents/Factures/' . $facture->id .'/FacturePdf';
+
+        return $facture;
+    });
+}
+
+
+   public function saveFacturePdfFile(UploadedFile $file, int $factureId){
+    \Log::info('Fiiiiiiiiiileeeeeeeeee data:', ['file_name' => $file->getClientOriginalName()]);
+
+    $facture = Facture::findOrFail($factureId);
+    $fileData = $this->storeFacturePdfFile($facture, $file);
+
+    // Update the facture record with the new PDF path
+    $facture->FactureFile = $fileData['FactureFile'];
+    $facture->save();
+
+    return $facture->fresh();
+}
+   private function storeFacturePdfFile(Facture $facture, UploadedFile $file): array
+{
+    $directory = 'documents/Factures/' . $facture->id . '/FacturePdf';
 
     // Ensure directory exists
     if (!file_exists(public_path($directory))) {
@@ -186,8 +193,9 @@ $numeroFacture = Facture::generateInvoiceNumber($offerId);
     $filepath = $directory . '/' . $filename;
 
     // 🔥 Delete old file if exists
-    if (!empty($facture->UploadedFile)) {
-        $oldPath = public_path($directory . '/' . $facture->UploadedFile);
+    // Check the same field you're updating
+    if (!empty($facture->FactureFile)) {
+        $oldPath = public_path($facture->FactureFile);
         if (file_exists($oldPath)) {
             unlink($oldPath);
         }
@@ -197,11 +205,9 @@ $numeroFacture = Facture::generateInvoiceNumber($offerId);
     $file->move(public_path($directory), $filename);
 
     return [
-        'filename' => $filename,
-        'filepath' => $filepath,
+        'FactureFile' => $filepath,
     ];
 }
-
     /**
      * Get invoice by ID with offer relationship
      */
