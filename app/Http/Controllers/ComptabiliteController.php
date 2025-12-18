@@ -37,6 +37,20 @@ public function getFactureNotPaidData()
             'data' => $factureData
         ]);
     }
+
+public function getFactureCountStatus()
+    {
+        $factureCountData = $this->comptabiliteService->getNumberFacturesGroupedByStatus();
+
+        return response()->json([
+            'data' => $factureCountData
+        ]);
+    }
+
+
+
+
+
     public function store(StoreFactureRequest $request): JsonResponse
 {
     \Log::info('Request data:', $request->all());

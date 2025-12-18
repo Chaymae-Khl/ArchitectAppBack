@@ -203,6 +203,8 @@ Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteControll
      Route::post('/factures', [ComptabiliteController::class, 'store']);
     Route::get('/Factures/{OfferId}', [ComptabiliteController::class, 'getByOffer']);
     Route::get('/AllFactures', [ComptabiliteController::class, 'GetAllFactures']);
+    Route::get('/FacturesCountStatus', [ComptabiliteController::class, 'getFactureCountStatus']);
+
     Route::get('/NotPaidFacture', [ComptabiliteController::class, 'getFactureNotPaidData']);
     Route::get('/getFactureById/{id}', [ComptabiliteController::class, 'getFactureById']);
     Route::get('/{id}', [ComptabiliteController::class, 'show']);

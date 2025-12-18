@@ -16,6 +16,7 @@ interface ComptabiliteInterface
        public function  updateFactureDetails(int $id, array $data);
        public function  SaveRecus(int $id, array $data);
        public function  saveFacturePdfFile(UploadedFile $file, int $factureId);
+       public function  getNumberFacturesGroupedByStatus();
 
 
 }

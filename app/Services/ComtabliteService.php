@@ -469,5 +469,53 @@ public function updateFactureDetails(int $factureId, array $data): ?Facture
         'filepath' => $filepath,
     ];
 }   
+public function getNumberFacturesGroupedByStatus(){
+
+$CountNotPaid=$this->getNumberFacturesNotPaid();
+$CountPaid=$this->getNumberFacturesPaid();
+$CountInProgress=$this->getNumberFacturesInProgress();
+
+
+    return [
+        'NotPaid' => $CountNotPaid,
+        'Paid' => $CountPaid,
+        'InProgress' => $CountInProgress,
+
+    ];
+
+}
+
+private function getNumberFacturesNotPaid(){
+ return Facture::
+ select(
+    DB::raw('YEAR(created_at) as year'),
+    DB::raw('MONTH(created_at) as month'),
+    DB::raw('COUNT(*) as total')
+    )->where('statut', 'Impayée') 
+    ->groupBy('year','month')
+    ->orderBy('month')
+    ->get(); 
+}
+private function getNumberFacturesPaid(){
+return Facture:: select(
+    DB::raw('YEAR(created_at) as year'),
+    DB::raw('MONTH(created_at) as month'),
+    DB::raw('COUNT(*) as total')
+    )->where('statut', 'Payée') 
+    ->groupBy('year','month')
+    ->orderBy('month')
+    ->get(); 
+}
+
+private function getNumberFacturesInProgress(){
+return Facture::select(
+    DB::raw('YEAR(created_at) as year'),
+    DB::raw('MONTH(created_at) as month'),
+    DB::raw('COUNT(*) as total')
+    )->where('statut', 'en attente') 
+    ->groupBy('year','month')
+    ->orderBy('month')
+    ->get(); 
+}
 
 }
