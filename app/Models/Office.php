@@ -21,6 +21,7 @@ class Office extends Model
         'CnssNum',
         'email',
         'phone',
+        'BankAccounts',
         'StatusPersoPhysiq',
         'ras_PersoPhysiq',
         'Rtva_PersoPhysiq',
@@ -29,4 +30,7 @@ class Office extends Model
         'ras_PersoMorale',
         'Rtva_PersoMorale'
     ];
+    protected $casts = [
+    'BankAccounts' => 'array',
+];
 }

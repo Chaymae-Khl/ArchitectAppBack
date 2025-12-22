@@ -27,6 +27,7 @@ return new class extends Migration
             $table->string('CnssNum')->nullable();
             $table->string('email')->unique()->nullable();
             $table->string('phone')->nullable();
+            $table->json('BankAccounts')->nullable();
 
             $table->string('ras_PersoPhysiq')->nullable();
             $table->string('Rtva_PersoPhysiq')->nullable();

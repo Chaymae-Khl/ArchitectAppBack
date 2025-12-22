@@ -59,22 +59,41 @@ public function maitreOuvrage(): BelongsTo
      * Generate invoice number
      */
     //the invoice should every mounth to start from 1 for each project
-  public static function generateInvoiceNumber(?int $offerId): string
+public static function generateInvoiceNumber(?int $offerId): string
 {
     $year = date('y');
     $month = date('m');
 
-    // If no offer ID, generate a generic invoice number
+    // If no offer ID, generate a standard invoice number
     if (!$offerId) {
-        $lastInvoice = self::orderBy('id', 'desc')->first();
-        $sequence = $lastInvoice ? intval(explode('-', $lastInvoice->numero_facture)[2]) + 1 : 1;
+        // Get the last invoice for the current month and year with type "standard" or null Offer_id
+        $lastInvoice = self::whereNull('Offer_id')
+            ->whereYear('created_at', date('Y'))
+            ->whereMonth('created_at', date('m'))
+            ->orderBy('id', 'desc')
+            ->first();
+
+        if ($lastInvoice) {
+            // Extract the sequence number from the existing invoice
+            $parts = explode('-', $lastInvoice->numero_facture);
+            $lastSequence = end($parts);
+            $sequence = intval($lastSequence) + 1;
+        } else {
+            // First invoice of the month
+            $sequence = 1;
+        }
 
         return "FACT-STD-{$year}-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
     }
 
-    $lastInvoice = self::where('Offer_id', $offerId)->orderBy('id', 'desc')->first();
+    // For project invoices (with Offer_id)
+    $lastInvoice = self::where('Offer_id', $offerId)
+        ->whereYear('created_at', date('Y'))
+        ->whereMonth('created_at', date('m'))
+        ->orderBy('id', 'desc')
+        ->first();
 
-    if ($lastInvoice && $lastInvoice->numero_facture) {
+    if ($lastInvoice) {
         $parts = explode('-', $lastInvoice->numero_facture);
         $lastSequence = end($parts);
         $sequence = intval($lastSequence) + 1;

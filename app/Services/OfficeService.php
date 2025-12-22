@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Interfaces\OfficeInterface;
 use App\Models\Office;
+ use App\Models\BankAccount;
 use Illuminate\Support\Facades\File;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -100,4 +101,20 @@ class OfficeService implements OfficeInterface
 
         return $directories[$type] . '/' . $filename;
     }
+
+public function createMultipleBankAccounts(array $bankAccountsData): Collection
+{
+    $createdAccounts = new Collection();
+
+    foreach ($bankAccountsData as $accountData) {
+        $bankAccount = BankAccount::create($accountData);
+        $createdAccounts->add($bankAccount);
+    }
+    
+    return $createdAccounts;
+}
+public function getAllBankAccounts(): Collection
+{
+    return BankAccount::all(['bank_name', 'account_number']);
+}
 }

@@ -155,6 +155,9 @@ Route::get('/offices', [OfficeController::class, 'index']);
 Route::delete('/office/delete/{id}', [OfficeController::class, 'destroy']);
 Route::get('/offices/contract', [OfficeController::class, 'getContract']);
 Route::get('/offices/InfosTaux', [OfficeController::class, 'getTauxInfos']);
+ //BankAccount Routes
+Route::post('/office/bank-account-create', [OfficeController::class, 'CreateBankAccount']);
+Route::get('/bankAccounts', [OfficeController::class, 'GetAllBankAccounts']);
 
 
 //Users management routes
