@@ -157,6 +157,10 @@ class ComtabliteService implements ComptabiliteInterface
             'reste_a_facturer' => $data['reste_a_facturer'],
             'date_facturation' => now(),
             'statut' => $data['statut'],
+            'ExonorationTVA' => $data['ExonorationTVA'] ?? null,
+            'NumeroExonoration' => $data['NumeroExonoration'] ?? null,
+            'ModalitePaiement' => $data['ModalitePaiement'] ?? null,
+            'nmbr_jours' => $data['nmbr_jours'] ?? null,
             'phases_selectionnees' => $data['phases_selectionnees'] ?? null,
             'articles_selectionnees' => $data['articles_selectionnees'] ?? null,
         ]);

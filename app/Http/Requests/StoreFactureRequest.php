@@ -33,7 +33,10 @@ class StoreFactureRequest extends FormRequest
             'Mode_Paiement' => 'sometimes|string|nullable',
             'UploadedFile' => 'sometimes|string|nullable',
             'Remarque' => 'sometimes|string|nullable',
-          
+            'ExonorationTVA' => 'sometimes|boolean|nullable',
+            'NumeroExonoration' => 'sometimes|string|nullable',
+            'ModalitePaiement' => 'sometimes|nullable',
+            'nmbr_jours' => 'sometimes|integer|nullable',
 
         ];
     }

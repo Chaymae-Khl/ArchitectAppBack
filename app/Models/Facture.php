@@ -31,7 +31,11 @@ class Facture extends Model
         'Remarque',
         'RecuRTva',
         'RecuRas',
-        'FactureFile'
+        'FactureFile',
+        'ExonorationTVA',
+        'NumeroExonoration',
+        'ModalitePaiement',
+        'nmbr_jours'
 
     ];
 

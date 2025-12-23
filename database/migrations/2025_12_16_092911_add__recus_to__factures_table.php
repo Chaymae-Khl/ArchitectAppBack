@@ -14,8 +14,11 @@ return new class extends Migration
         Schema::table('factures', function (Blueprint $table) {
             $table->string('RecuRas')->nullable();  
             $table->string('RecuRTva')->nullable();  
-            $table->string('FactureFile')->nullable();  
-
+            $table->string('FactureFile')->nullable(); 
+            $table->boolean('ExonorationTVA')->nullable();
+            $table->string('NumeroExonoration')->nullable();
+            $table->string('ModalitePaiement')->nullable();
+            $table->integer('nmbr_jours')->nullable();
         });
     }
 
