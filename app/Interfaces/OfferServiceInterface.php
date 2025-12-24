@@ -15,4 +15,6 @@ interface OfferServiceInterface
     public function deleteOffer($id);
     public function updateOfferPdf($id, $file);
     public function updateLegalizedPdf($id, $file);
+    public function updateStatutOffer($id, $statut);
+
 }

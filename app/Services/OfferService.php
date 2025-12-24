@@ -145,6 +145,7 @@ class OfferService implements OfferServiceInterface
                 'surface' => $data['Surface'],
                 'project_title_prov' => $data['Project_Title_prov'],
                 'description_projet' => $data['Description_projet'],
+                'statutOffer' => 'En cours',
                 'surface_prov' => $data['surface_prov'],
                 'construction_cost_per_m2' => $data['construction_cost_per_m2'],
                 'estimation_prov' => $data['Estimation_PROV'],
@@ -449,5 +450,13 @@ class OfferService implements OfferServiceInterface
         $offer->phaseSuivis()->delete();
         $offer->divers()->delete();
         $offer->conditions()->delete();
+    }
+    public function updateStatutOffer($id, $statut)
+    {
+        $offer = Offer::findOrFail($id);
+        $offer->statutOffer = $statut;
+        $offer->save();
+
+        return $offer;
     }
 }

@@ -261,4 +261,24 @@ class OfferController extends Controller
             ], 500);
         }
     }
+
+  public function updateStatutOffer(Request $request, $id)
+{
+    $request->validate([
+        'statutOffer' => 'required|string'
+    ]);
+
+    \Log::info('Updating offer status', [
+        'id' => $id,
+        'statut' => $request->statutOffer
+    ]);
+
+    $offer = $this->offerService->updateStatutOffer($id, $request->statutOffer);
+
+    return response()->json([
+        'status' => 'success',
+        'data' => $offer
+    ]);
+}
+
 }

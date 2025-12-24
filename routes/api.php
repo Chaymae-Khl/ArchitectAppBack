@@ -48,6 +48,7 @@ Route::delete('/offer/delete/{id}', [OfferController::class, 'destroy']);
 Route::put('/offer/offer-update/{id}', [OfferController::class, 'update']);
 Route::post('/offers/{id}/upload-pdf', [OfferController::class, 'updatePdf']);
 Route::get('/offers/offer/{id}', [OfferController::class,'gettheOfferById']);
+Route::put('/offer/updateStatut/{id}', [OfferController::class, 'updateStatutOffer']);
 
 //project routes
 Route::post('/project-create', [ProjectController::class, 'store']);

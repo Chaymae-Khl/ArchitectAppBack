@@ -231,7 +231,15 @@ class ComtabliteService implements ComptabiliteInterface
     }
 public function getFactures()
 {
-    return Facture::orderBy('created_at', 'desc')->get();
+    return Facture::with(['offer:id,statutOffer'])
+        ->where(function ($query) {
+            $query->whereNull('Offer_id')
+                  ->orWhereHas('offer', function ($q) {
+                      $q->where('statutOffer', '<>', 'Annulé'); // Using <> instead of !=
+                  });
+        })
+        ->orderBy('created_at', 'desc')
+        ->get();
 }
     public function getFacturesById(int $id): ?Facture
     {

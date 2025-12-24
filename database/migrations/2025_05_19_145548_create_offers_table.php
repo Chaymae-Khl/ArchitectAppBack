@@ -23,6 +23,7 @@ return new class extends Migration {
             $table->decimal('surface',20,2)->nullable(); // Surface
             $table->string('project_title_prov')->nullable(); // Project_Title_prov
             $table->string('description_projet')->nullable();
+            $table->string('statutOffer')->nullable();  
 
             $table->decimal('surface_prov', 20, 2)->nullable();
             $table->decimal('construction_cost_per_m2',20,2)->nullable(); // new field

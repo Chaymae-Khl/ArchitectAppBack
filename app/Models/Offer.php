@@ -27,6 +27,7 @@ class Offer extends Model
         'cout_prestation',
         'totaleDevisTTC',
         'FraisDiverDisplayInDevis',
+        'statutOffer',
         // Phase Étude
         'base_calcule_etude',
         'honoraires_etude',
@@ -58,10 +59,18 @@ class Offer extends Model
 
 
     //for the id that should contain the date and padded ID
-   public function getOfferIdAttribute()
+// In App\Models\Offer.php, update the getOfferIdAttribute() method:
+public function getOfferIdAttribute()
 {
-  $year = $this->created_at->format('y');
-     $paddedId = str_pad($this->id, 3, '0', STR_PAD_LEFT); // 4-digit ID with leading zeros
+    // Check if created_at exists and is not null
+    if ($this->created_at && !is_null($this->created_at)) {
+        $year = $this->created_at->format('y');
+    } else {
+        // Use current year or a default value if created_at is null
+        $year = date('y');
+    }
+    
+    $paddedId = str_pad($this->id, 3, '0', STR_PAD_LEFT);
     
     return "DV-{$year}-{$paddedId}";
 }
