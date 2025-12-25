@@ -5,9 +5,11 @@ use App\Interfaces\ComptabiliteInterface;
 use App\Models\Project;
  use App\Models\Facture;
  use App\Models\Offer;
+ use App\Models\FactureFournisseur;
 use Illuminate\Http\UploadedFile;
  use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Carbon\Carbon;
 
 class ComtabliteService implements ComptabiliteInterface
 {
@@ -229,31 +231,28 @@ class ComtabliteService implements ComptabiliteInterface
             ->orderBy('created_at', 'desc')
             ->get();
     }
-public function getFactures()
-{
-    return Facture::with(['offer:id,statutOffer'])
-        ->where(function ($query) {
-            $query->whereNull('Offer_id')
-                  ->orWhereHas('offer', function ($q) {
-                      $q->where('statutOffer', '<>', 'Annulé'); // Using <> instead of !=
-                  });
-        })
-        ->orderBy('created_at', 'desc')
-        ->get();
-}
+    public function getFactures()
+    { 
+    return Facture::all();
+    }
+    
     public function getFacturesById(int $id): ?Facture
     {
         return Facture::find($id);
     }
-public function getFactureNotPaid()
+
+    public function getFactureNotPaid()
 {
+    $today = Carbon::today();
+
     return Facture::with([
         'offer:id,project_title_prov',
         'offer.maitreOuvrageSections:id,offer_id,nom,prenom,denomination,tel,Watsp,email',
         'maitreOuvrage:id,nom,prenom,denomination,tel,Watsp,email',
     ])
-    ->where('statut', 'Impayée')
-    ->orderBy('created_at', 'desc')
+    ->whereNotNull('date_facturation')
+    ->whereNotNull('nmbr_jours')
+    ->where('statut', '!=', 'Payée')
     ->get([
         'id',
         'numero_facture',
@@ -266,8 +265,20 @@ public function getFactureNotPaid()
         'reste_a_facturer',
         'date_facturation',
         'statut',
+        'nmbr_jours',
     ])
-    ->map(function ($facture) {
+    ->filter(function ($facture) use ($today) {
+        $dueDate = Carbon::parse($facture->date_facturation)
+            ->addDays($facture->nmbr_jours);
+
+        return $today->greaterThan($dueDate);
+    })
+    ->map(function ($facture) use ($today) {
+
+        $dueDate = Carbon::parse($facture->date_facturation)
+            ->addDays($facture->nmbr_jours);
+
+        $daysLate = $dueDate->diffInDays($today);
 
         // Determine maître d’ouvrage source
         $mo = $facture->maitreOuvrage
@@ -276,8 +287,11 @@ public function getFactureNotPaid()
         return [
             'id' => $facture->id,
             'numero_facture' => $facture->numero_facture,
-            'statut' => $facture->statut,
+            'statut' => 'Impayée',
             'date_facturation' => $facture->date_facturation,
+            'date_echeance' => $dueDate->toDateString(),
+            'jours_de_retard' => $daysLate,
+
             'montant_ht' => $facture->montant_ht,
             'montant_tva' => $facture->montant_tva,
             'montant_ttc' => $facture->montant_ttc,
@@ -297,7 +311,8 @@ public function getFactureNotPaid()
                 'email' => $mo->email,
             ] : null,
         ];
-    });
+    })
+    ->values();
 }
 
 public function updateFactureDetails(int $factureId, array $data): ?Facture
@@ -529,5 +544,9 @@ return Facture::select(
     ->orderBy('month')
     ->get(); 
 }
-
+// Fournisseur Facture
+  public function createFournisseurFacture(array $data)
+    {
+        return FactureFournisseur::create($data);
+    }
 }

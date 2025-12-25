@@ -16,6 +16,7 @@ use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\DocumentManagementModuleController;
 use App\Http\Controllers\CahierChargeController;
 use App\Http\Controllers\ComptabiliteController;
+use App\Http\Controllers\FournisseurController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -211,10 +212,18 @@ Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteControll
 
     Route::get('/NotPaidFacture', [ComptabiliteController::class, 'getFactureNotPaidData']);
     Route::get('/getFactureById/{id}', [ComptabiliteController::class, 'getFactureById']);
-    Route::get('/{id}', [ComptabiliteController::class, 'show']);
+   
     Route::post('/factures/{id}/save-pdf', [ComptabiliteController::class, 'savePDF']);
-  Route::post('/factures/UploadRecus/{id}', [ComptabiliteController::class, 'SaveRecusData']);
+    Route::post('/factures/UploadRecus/{id}', [ComptabiliteController::class, 'SaveRecusData']);
+   
 
+  //Fournisseurs routes
+    Route::get('/GetFournisseurType', [FournisseurController::class, 'getFournisseurTypes']);
+    Route::post('/CreateFournisseurType', [FournisseurController::class, 'createFournisseurType']);
+ Route::get('/GetFournisseur', [FournisseurController::class, 'getFournisseur']);
+    Route::post('/CreateFournisseur', [FournisseurController::class, 'createFournisseur']);
+
+  
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);

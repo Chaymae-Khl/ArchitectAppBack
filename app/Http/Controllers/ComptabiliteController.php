@@ -113,34 +113,7 @@ public function savePDF(Request $request, string $factureId): JsonResponse
     }
 }
 
-    /**
-     * Get invoice by ID
-     */
-    public function show(int $id): JsonResponse
-    {
-        try {
-            $facture = $this->comptabiliteService->getFactureWithProject($id);
-
-            if (!$facture) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Facture non trouvée'
-                ], 404);
-            }
-
-            return response()->json([
-                'success' => true,
-                'data' => $facture
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Erreur lors de la récupération de la facture',
-                'error' => $e->getMessage()
-            ], 500);
-        }
-    }
+   
 
     /**
      * Get invoices by project
@@ -301,4 +274,32 @@ public function SaveRecusData(Request $request, $id)
         'facture' => $facture,
     ]);
 }
+
+
+//Fournisseur Factures
+
+    public function createFournisseurFacture(Request $request)
+      {
+       $validated = $request->validate([
+        'Fournisseur_id'=> 'nullable',
+        'Ref_Facture'=> 'nullable',
+        'Date_Facturation'=> 'nullable',
+        'Montants'=> 'nullable',
+        'Status_paiement'=> 'nullable',
+        'Date_paiement'=> 'nullable',
+        'Justif_paiement'=> 'nullable',
+        'AttachementFacture'=> 'nullable',
+        ]);
+  try {
+        $FournisseurFact = $this->service->createFournisseurFacture($request->all());
+          return response()->json([
+                'Fournisseur Fact' => $FournisseurFact
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to create Fournisseur type',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 }

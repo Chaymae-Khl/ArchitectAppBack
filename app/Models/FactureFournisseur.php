@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class FactureFournisseur extends Model
+{
+     use HasFactory;
+
+    protected $fillable = [
+        'Fournisseur_id',
+        'Ref_Facture',
+        'Date_Facturation',
+        'Montants',
+        'Status_paiement',
+        'Date_paiement',
+        'Justif_paiement',
+        'AttachementFacture',
+       
+    ];
+}

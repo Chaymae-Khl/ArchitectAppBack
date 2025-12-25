@@ -32,6 +32,8 @@ use App\Services\PrestationService;
 use App\Services\OfferService;
 use App\Services\ComtabliteService;
 use App\Interfaces\ComptabiliteInterface;
+use App\Services\FournisseurService;
+use App\Interfaces\FournisseurServiceInterface;
 
 
 
@@ -55,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AgendaInterface::class, AgendaService::class);
         $this->app->bind(DocumentManagementInterface::class, DocManagementService::class);
         $this->app->bind(ComptabiliteInterface::class, ComtabliteService::class);
+        $this->app->bind(FournisseurServiceInterface::class, FournisseurService::class);
 
         }
 

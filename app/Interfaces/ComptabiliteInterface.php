@@ -5,7 +5,7 @@ use Illuminate\Http\UploadedFile;
 
 interface ComptabiliteInterface
 {
-       
+       //Facture Clients
        public function  getProjectDetails($projectId);
        public function  getFactures();
        public function  createFacture(array $data);
@@ -18,5 +18,8 @@ interface ComptabiliteInterface
        public function  saveFacturePdfFile(UploadedFile $file, int $factureId);
        public function  getNumberFacturesGroupedByStatus();
 
+       //Facture Fournisseurs
+       public function  createFournisseurFacture(array $data);
+       
 
 }
