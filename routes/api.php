@@ -220,8 +220,13 @@ Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteControll
   //Fournisseurs routes
     Route::get('/GetFournisseurType', [FournisseurController::class, 'getFournisseurTypes']);
     Route::post('/CreateFournisseurType', [FournisseurController::class, 'createFournisseurType']);
- Route::get('/GetFournisseur', [FournisseurController::class, 'getFournisseur']);
+    Route::get('/GetFournisseur', [FournisseurController::class, 'getFournisseur']);
     Route::post('/CreateFournisseur', [FournisseurController::class, 'createFournisseur']);
+
+    //Facture founisseur routes 
+    Route::post('/Create-facture-fournisseur', [ComptabiliteController::class, 'storefactureFournisseur']);
+    Route::get('/GetFournisseurFactures', [ComptabiliteController::class, 'getFactureFournisseur']);
+    Route::get('/getFacturesFournisseursById/{id}', [ComptabiliteController::class, 'getFactureFournisseurById']);
 
   
 });

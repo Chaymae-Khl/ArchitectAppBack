@@ -545,8 +545,91 @@ return Facture::select(
     ->get(); 
 }
 // Fournisseur Facture
-  public function createFournisseurFacture(array $data)
+public function createFournisseurFacture(array $data, UploadedFile $factureFile = null, UploadedFile $justifFile = null)
+{
+    // Create the facture first
+    $facture = FactureFournisseur::create($data);
+    
+    // Store facture file if provided
+    if ($factureFile) {
+        $factureFileInfo = $this->storeFournisseurFactureFiles($facture, $factureFile);
+        $facture->update(['AttachementFacture' => $factureFileInfo['filepath']]);
+    }
+    
+    // Store justification file if provided
+    if ($justifFile) {
+        $justifFileInfo = $this->storeJustifPaiementFiles($facture, $justifFile);
+        $facture->update(['Justif_paiement' => $justifFileInfo['filepath']]);
+    }
+    
+    return $facture->fresh(); // Return refreshed instance with file names
+}
+private function storeJustifPaiementFiles(FactureFournisseur $facture, UploadedFile $file): array
+{
+    $directory = 'documents/FacturesFournisseur/' . $facture->id . '/JustifPaiement';
+
+    // Ensure directory exists
+    if (!file_exists(public_path($directory))) {
+        mkdir(public_path($directory), 0777, true);
+    }
+
+    // Define a single fixed filename
+    $filename = 'JustifPaiement-' . $facture->id . '.' . $file->getClientOriginalExtension();
+    $filepath = $directory . '/' . $filename;
+
+    // 🔥 Delete old file if exists
+    if (!empty($facture->Justif_paiement)) {
+        $oldPath = public_path($directory . '/' . $facture->Justif_paiement);
+        if (file_exists($oldPath)) {
+            unlink($oldPath);
+        }
+    }
+
+    // Move (overwrite)
+    $file->move(public_path($directory), $filename);
+
+    return [
+        'filename' => $filename,
+        'filepath' => $filepath,
+    ];
+}
+
+private function storeFournisseurFactureFiles(FactureFournisseur $facture, UploadedFile $file): array
+{
+    $directory = 'documents/FacturesFournisseur/' . $facture->id . '/Facture';
+
+    // Ensure directory exists
+    if (!file_exists(public_path($directory))) {
+        mkdir(public_path($directory), 0777, true);
+    }
+
+    // Define a single fixed filename
+    $filename = 'FactureFournisseur-' . $facture->id . '.' . $file->getClientOriginalExtension();
+    $filepath = $directory . '/' . $filename;
+
+    // 🔥 Delete old file if exists
+    if (!empty($facture->AttachementFacture)) {
+        $oldPath = public_path($directory . '/' . $facture->AttachementFacture);
+        if (file_exists($oldPath)) {
+            unlink($oldPath);
+        }
+    }
+
+    // Move (overwrite)
+    $file->move(public_path($directory), $filename);
+
+    return [
+        'filename' => $filename,
+        'filepath' => $filepath,
+    ];
+}
+
+   public function getFacturesFournisseurs()
+    { 
+    return FactureFournisseur::with('Fournisseur.typeFournisseur')->get();
+    }
+      public function getFacturesFournisseursById(int $id)   
     {
-        return FactureFournisseur::create($data);
+        return FactureFournisseur::with('Fournisseur.typeFournisseur')->find($id);
     }
 }

@@ -19,7 +19,8 @@ interface ComptabiliteInterface
        public function  getNumberFacturesGroupedByStatus();
 
        //Facture Fournisseurs
-       public function  createFournisseurFacture(array $data);
-       
+       public function  createFournisseurFacture(array $data, UploadedFile $factureFile = null, UploadedFile $justifFile = null);
+       public function  getFacturesFournisseursById(int $id);
+
 
 }

@@ -278,26 +278,58 @@ public function SaveRecusData(Request $request, $id)
 
 //Fournisseur Factures
 
-    public function createFournisseurFacture(Request $request)
-      {
-       $validated = $request->validate([
-        'Fournisseur_id'=> 'nullable',
-        'Ref_Facture'=> 'nullable',
-        'Date_Facturation'=> 'nullable',
-        'Montants'=> 'nullable',
-        'Status_paiement'=> 'nullable',
-        'Date_paiement'=> 'nullable',
-        'Justif_paiement'=> 'nullable',
-        'AttachementFacture'=> 'nullable',
+   // Example usage in a controller
+public function storefactureFournisseur(Request $request)
+{
+    $validated = $request->validate([
+        'Fournisseur_id' => 'nullable',
+        'Ref_Facture' => 'nullable',
+        'Date_Facturation' => 'nullable|date',
+        'Montants' => 'nullable|numeric',
+        'Status_paiement' => 'nullable|string',
+        'Date_paiement' => 'nullable|date',
+         'facture_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+        'justif_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+    ]);
+    
+    $facture = $this->comptabiliteService->createFournisseurFacture(
+        $validated,
+        $request->file('facture_file'),
+        $request->file('justif_file')
+    );
+    
+    return response()->json(['facture' => $facture], 201);
+}
+    
+public function getFactureFournisseur()
+    {
+        $factureData = $this->comptabiliteService->getFacturesFournisseurs();
+
+        return response()->json([
+            'data' => $factureData
         ]);
-  try {
-        $FournisseurFact = $this->service->createFournisseurFacture($request->all());
-          return response()->json([
-                'Fournisseur Fact' => $FournisseurFact
-            ], 201);
+    }    
+    public function getFactureFournisseurById(int $id): JsonResponse
+    {
+        try {
+            $facture = $this->comptabiliteService->getFacturesFournisseursById($id);
+
+            if (!$facture) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Facture non trouvée'
+                ], 404);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $facture
+            ]);
+
         } catch (\Exception $e) {
             return response()->json([
-                'message' => 'Failed to create Fournisseur type',
+                'success' => false,
+                'message' => 'Erreur lors de la récupération de la facture',
                 'error' => $e->getMessage()
             ], 500);
         }
