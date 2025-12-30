@@ -334,4 +334,69 @@ public function getFactureFournisseur()
             ], 500);
         }
     }
+    // In ComptabiliteController class, add this method:
+public function updatefactureFournisseur(Request $request, int $id)
+{
+    \Log::info('=== UPDATE FOURNISSEUR FACTURE REQUEST START ===');
+    \Log::info('Request all data:', $request->all());
+    \Log::info('Files:', [
+        'facture_file' => $request->hasFile('facture_file') ? 'has file' : 'no file',
+        'justif_file' => $request->hasFile('justif_file') ? 'has file' : 'no file'
+    ]);
+    
+    // Add debug for each field
+    \Log::info('Individual field check:');
+    \Log::info('Fournisseur_id: ' . $request->input('Fournisseur_id'));
+    \Log::info('Ref_Facture: ' . $request->input('Ref_Facture'));
+    \Log::info('Montants: ' . $request->input('Montants'));
+    \Log::info('Date_Facturation: ' . $request->input('Date_Facturation'));
+    \Log::info('Status_paiement: ' . $request->input('Status_paiement'));
+    \Log::info('Date_paiement: ' . $request->input('Date_paiement'));
+    
+    // Use more flexible validation - remove 'required' for all fields
+    $validated = $request->validate([
+        'Fournisseur_id' => 'nullable',
+        'Ref_Facture' => 'nullable|string|max:255',
+        'Date_Facturation' => 'nullable|date',
+        'Montants' => 'nullable|numeric|min:0',
+        'Status_paiement' => 'nullable|string|max:255',
+        'Date_paiement' => 'nullable|date',
+        'facture_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+        'justif_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+    ]);
+    
+    \Log::info('Validated data:', $validated);
+    
+    // Check if we have any data to update
+    if (empty($validated)) {
+        \Log::warning('No validated data received for update');
+        return response()->json([
+            'success' => false,
+            'message' => 'No data provided for update'
+        ], 400);
+    }
+    
+    $facture = $this->comptabiliteService->updateFournisseurFacture(
+        $id,
+        $validated,
+        $request->file('facture_file'),
+        $request->file('justif_file')
+    );
+    
+    if (!$facture) {
+        \Log::error('Failed to update facture ID: ' . $id);
+        return response()->json([
+            'success' => false,
+            'message' => 'Failed to update facture'
+        ], 500);
+    }
+    
+    \Log::info('=== UPDATE FOURNISSEUR FACTURE REQUEST END ===');
+    
+    return response()->json([
+        'success' => true,
+        'message' => 'Facture updated successfully',
+        'data' => $facture
+    ], 200);
+}
 }

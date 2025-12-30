@@ -227,7 +227,7 @@ Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteControll
     Route::post('/Create-facture-fournisseur', [ComptabiliteController::class, 'storefactureFournisseur']);
     Route::get('/GetFournisseurFactures', [ComptabiliteController::class, 'getFactureFournisseur']);
     Route::get('/getFacturesFournisseursById/{id}', [ComptabiliteController::class, 'getFactureFournisseurById']);
-
+Route::put('/factures-fournisseur/{id}', [ComptabiliteController::class, 'updatefactureFournisseur']);
   
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);

@@ -2,6 +2,7 @@
 
 namespace App\Interfaces;
 use Illuminate\Http\UploadedFile;
+ use App\Models\FactureFournisseur;
 
 interface ComptabiliteInterface
 {
@@ -21,6 +22,11 @@ interface ComptabiliteInterface
        //Facture Fournisseurs
        public function  createFournisseurFacture(array $data, UploadedFile $factureFile = null, UploadedFile $justifFile = null);
        public function  getFacturesFournisseursById(int $id);
-
+       public function updateFournisseurFacture(
+        int $id, 
+        array $data, 
+        ?UploadedFile $factureFile = null, 
+        ?UploadedFile $justifFile = null
+    ): ?FactureFournisseur;
 
 }

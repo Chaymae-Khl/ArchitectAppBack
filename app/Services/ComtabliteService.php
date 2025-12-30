@@ -232,8 +232,8 @@ class ComtabliteService implements ComptabiliteInterface
             ->get();
     }
     public function getFactures()
-    { 
-    return Facture::all();
+    {
+        return Facture::orderBy('created_at', 'desc')->get();
     }
     
     public function getFacturesById(int $id): ?Facture
@@ -609,7 +609,7 @@ private function storeFournisseurFactureFiles(FactureFournisseur $facture, Uploa
 
     // 🔥 Delete old file if exists
     if (!empty($facture->AttachementFacture)) {
-        $oldPath = public_path($directory . '/' . $facture->AttachementFacture);
+        $oldPath = public_path($facture->AttachementFacture);
         if (file_exists($oldPath)) {
             unlink($oldPath);
         }
@@ -623,13 +623,63 @@ private function storeFournisseurFactureFiles(FactureFournisseur $facture, Uploa
         'filepath' => $filepath,
     ];
 }
-
    public function getFacturesFournisseurs()
     { 
-    return FactureFournisseur::with('Fournisseur.typeFournisseur')->get();
+    return FactureFournisseur::with('Fournisseur.typeFournisseur')->orderBy('created_at', 'desc')
+            ->get();
     }
       public function getFacturesFournisseursById(int $id)   
     {
         return FactureFournisseur::with('Fournisseur.typeFournisseur')->find($id);
     }
+    public function updateFournisseurFacture(
+    int $id, 
+    array $data, 
+    ?UploadedFile $factureFile = null, 
+    ?UploadedFile $justifFile = null
+): ?FactureFournisseur
+{
+    try {
+        \Log::info('=== UPDATE FOURNISSEUR FACTURE START ===');
+        $facture = FactureFournisseur::findOrFail($id);
+        
+        \Log::info('Facture found:', ['id' => $facture->id]);
+        \Log::info('Received data:', $data);
+        
+        // Update basic data
+        $facture->update($data);
+        
+        // Store updated facture file if provided
+        if ($factureFile) {
+            $factureFileInfo = $this->storeFournisseurFactureFiles($facture, $factureFile);
+            $facture->update(['AttachementFacture' => $factureFileInfo['filepath']]);
+        }
+        
+        // Store updated justification file if provided
+        if ($justifFile) {
+            $justifFileInfo = $this->storeJustifPaiementFiles($facture, $justifFile);
+            $facture->update(['Justif_paiement' => $justifFileInfo['filepath']]);
+        }
+        
+        \Log::info('Facture updated successfully:', ['id' => $facture->id]);
+        \Log::info('=== UPDATE FOURNISSEUR FACTURE END ===');
+        
+        return $facture->fresh();
+        
+    } catch (\Exception $e) {
+        \Log::error('Error updating fournisseur facture: ' . $e->getMessage());
+        \Log::error('Stack trace: ' . $e->getTraceAsString());
+        return null;
+    }
+}
+private function deleteFournisseurFactureFile(FactureFournisseur $facture, string $field): void
+{
+    if (!empty($facture->$field)) {
+        $oldPath = public_path($facture->$field);
+        if (file_exists($oldPath)) {
+            unlink($oldPath);
+        }
+        $facture->update([$field => null]);
+    }
+}
 }
