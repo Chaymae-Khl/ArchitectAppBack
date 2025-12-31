@@ -28,5 +28,6 @@ interface ComptabiliteInterface
         ?UploadedFile $factureFile = null, 
         ?UploadedFile $justifFile = null
     ): ?FactureFournisseur;
+       public function  saveFactureSignedPdfFile(UploadedFile $file, int $factureId);
 
 }

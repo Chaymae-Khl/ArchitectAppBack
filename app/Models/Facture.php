@@ -35,8 +35,8 @@ class Facture extends Model
         'ExonorationTVA',
         'NumeroExonoration',
         'ModalitePaiement',
-        'nmbr_jours'
-
+        'nmbr_jours',
+        'FactureSignedFile'
     ];
 
     protected $casts = [

@@ -682,4 +682,46 @@ private function deleteFournisseurFactureFile(FactureFournisseur $facture, strin
         $facture->update([$field => null]);
     }
 }
+
+ public function saveFactureSignedPdfFile(UploadedFile $file, int $factureId){
+    \Log::info('Fiiiiiiiiiileeeeeeeeee data:', ['file_name' => $file->getClientOriginalName()]);
+
+    $facture = Facture::findOrFail($factureId);
+    $fileData = $this->storeFactureSignedPdfFile($facture, $file);
+
+    // Update the facture record with the new PDF path
+    $facture->FactureSignedFile = $fileData['FactureSignedFile'];
+    $facture->save();
+
+    return $facture->fresh();
+}
+   private function storeFactureSignedPdfFile(Facture $facture, UploadedFile $file): array
+{
+    $directory = 'documents/Factures/' . $facture->id . '/FactureSignedPdf';
+
+    // Ensure directory exists
+    if (!file_exists(public_path($directory))) {
+        mkdir(public_path($directory), 0777, true);
+    }
+
+    // Define a single fixed filename
+    $filename = 'Facture_Signé-' . $facture->numero_facture . '.' . $file->getClientOriginalExtension();
+    $filepath = $directory . '/' . $filename;
+
+    // 🔥 Delete old file if exists
+    // Check the same field you're updating
+    if (!empty($facture->FactureSignedFile)) {
+        $oldPath = public_path($facture->FactureSignedFile);
+        if (file_exists($oldPath)) {
+            unlink($oldPath);
+        }
+    }
+
+    // Move (overwrite)
+    $file->move(public_path($directory), $filename);
+
+    return [
+        'FactureSignedFile' => $filepath,
+    ];
+}
 }

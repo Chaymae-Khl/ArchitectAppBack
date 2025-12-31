@@ -113,7 +113,57 @@ public function savePDF(Request $request, string $factureId): JsonResponse
     }
 }
 
-   
+  public function saveFactureSignedPDF(Request $request, string $factureId): JsonResponse
+{
+    // Debug logging
+    \Log::info('Request data:', $request->all());
+    \Log::info('Files in request:', $request->file() ? array_keys($request->file()) : ['no files']);
+    
+    if ($request->hasFile('FactureSignedFile')) {
+        \Log::info('FactureSignedFile found:', [
+            'name' => $request->file('FactureSignedFile')->getClientOriginalName(),
+            'size' => $request->file('FactureSignedFile')->getSize(),
+            'mime' => $request->file('FactureSignedFile')->getMimeType()
+        ]);
+    }
+
+    $request->validate([
+        'FactureSignedFile' => 'required|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
+    ]);
+
+    try {
+        // Get the uploaded file from the request
+        $file = $request->file('FactureSignedFile');
+        
+        if (!$file) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucun fichier trouvé dans la requête'
+            ], 400);
+        }
+        
+        // Pass the UploadedFile object directly, not an array
+        $facture = $this->comptabiliteService->saveFactureSignedPdfFile($file, $factureId);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'PDF enregistré avec succès',
+            'data' => $facture
+        ]);
+
+    } catch (\Exception $e) {
+        \Log::error('Error saving signed facture PDF:', [
+            'error' => $e->getMessage(),
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de l\'enregistrement du PDF',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 
     /**
      * Get invoices by project
