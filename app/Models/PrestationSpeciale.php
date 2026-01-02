@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo; // Add this import
+
+class PrestationSpeciale extends Model
+{
+       protected $fillable = [
+        'MO_id',
+        'Date_Debut_Intervention',
+        'Date_Fin_Intervention',
+        'Adresse_Intervention',
+        'Nature_Intervention',
+        'Decriptive',
+        'FileAttachement',
+        'PaymentMethod',
+        'Montant_Prestation',
+        'Prestation_Detaille_list' ,
+         'Prestaion_Speciale_PDF'
+    ];
+      protected $casts = [
+        'Prestation_Detaille_list' => 'array' 
+     ];
+     public function maitreOuvrage(): BelongsTo
+{
+    return $this->belongsTo(MaitreOuvrageSection::class, 'MO_id', 'id');
+}
+}

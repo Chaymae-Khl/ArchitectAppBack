@@ -17,6 +17,7 @@ use App\Http\Controllers\DocumentManagementModuleController;
 use App\Http\Controllers\CahierChargeController;
 use App\Http\Controllers\ComptabiliteController;
 use App\Http\Controllers\FournisseurController;
+use App\Http\Controllers\PrestationSpecialeController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -228,8 +229,14 @@ Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteControll
     Route::post('/Create-facture-fournisseur', [ComptabiliteController::class, 'storefactureFournisseur']);
     Route::get('/GetFournisseurFactures', [ComptabiliteController::class, 'getFactureFournisseur']);
     Route::get('/getFacturesFournisseursById/{id}', [ComptabiliteController::class, 'getFactureFournisseurById']);
-Route::put('/factures-fournisseur/{id}', [ComptabiliteController::class, 'updatefactureFournisseur']);
+    Route::put('/factures-fournisseur/{id}', [ComptabiliteController::class, 'updatefactureFournisseur']);
   
+
+
+    //Prestation Specile routes
+    Route::post('/Create-prestationspeciale', [PrestationSpecialeController::class, 'storePrestationSpesiale']);
+Route::get('/GetAllPrestationSpeciale', [PrestationSpecialeController::class, 'GetAllPrectationspeciale']);
+
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
