@@ -18,6 +18,7 @@ use App\Http\Controllers\CahierChargeController;
 use App\Http\Controllers\ComptabiliteController;
 use App\Http\Controllers\FournisseurController;
 use App\Http\Controllers\PrestationSpecialeController;
+use App\Http\Controllers\AttendancerController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -27,6 +28,13 @@ Route::get('/AuthUser', [AuthController::class, 'user']);
 Route::get('/AuthUserInfos', [AuthController::class, 'GetAuthuserAllInfos']);
 
 Route::get('/allUsers', [AuthController::class, 'allUsers']);
+
+
+//Attendence
+Route::get('/attendance/today', [AttendancerController::class, 'today']);
+Route::post('/attendance/check-in', [AttendancerController::class, 'checkIn']);
+
+
 
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);

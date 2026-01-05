@@ -14,7 +14,7 @@ class PrestationSpecialeService implements PrestationSpecialeInterface
 
       public function getAllPrestationSpeciale(): Collection
     {
-        return PrestationSpeciale::with(['maitreOuvrage'])->get();
+        return PrestationSpeciale::with(['maitreOuvrage'])->orderBy('created_at', 'desc')->get();
     }
 
 
