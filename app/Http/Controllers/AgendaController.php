@@ -97,7 +97,12 @@ class AgendaController extends Controller
 
         return response()->json($result, $result['success'] ? 200 : 500);
     }
+ public function getYesterdayAllTasks()
+    {
+        $result = $this->agendaService->getYesterdayUserTasks();
 
+        return response()->json($result, $result['success'] ? 200 : 500);
+    }
     /**
      * Get tasks for a specific user
      */

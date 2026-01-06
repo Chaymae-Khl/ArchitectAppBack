@@ -10,4 +10,6 @@ interface AgendaInterface
     public function addNewTask(array $data);
     public function updateTaskStatus($id, array $data);
     public function deleteTaskbyId($id);
+    public function getYesterdayUserTasks();
+
 }

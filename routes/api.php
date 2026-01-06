@@ -198,6 +198,7 @@ Route::get('/tasks/all', [AgendaController::class, 'getAllTasks']);
 Route::get('/tasks/user/{userId}', [AgendaController::class, 'getUserTasks']);
 Route::delete('/task/delete/{id}', [AgendaController::class, 'deleteTask']);
 Route::put('/task/updateStatus/{id}', [AgendaController::class, 'updateStatus']);
+Route::get('/Yesterdaytasks/all', [AgendaController::class, 'getYesterdayAllTasks']);
 
 //Document Managemenet routes
 Route::get('/documentsPhaseEtude/{id}', [DocumentManagementModuleController::class, 'getProjectDocuments']);

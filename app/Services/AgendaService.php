@@ -228,4 +228,67 @@ class AgendaService implements AgendaInterface
             ];
         }
     }
+public function getYesterdayUserTasks()
+{
+    try {
+        $yesterdayStart = Carbon::yesterday()->startOfDay();
+        $yesterdayEnd   = Carbon::yesterday()->endOfDay();
+        $yesterdayDate  = Carbon::yesterday()->toDateString(); // ← added
+
+        $tasks = Tasks::with(['User.employee', 'Project.offer', 'TaskCreatedByUser'])
+            ->whereBetween('created_at', [$yesterdayStart, $yesterdayEnd])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $groupedTasks = $tasks->groupBy('user_id')->map(function ($userTasks) {
+
+            $user = $userTasks->first()->User;
+
+            return [
+                'user_id'    => $user->id,
+                'user_name'  => $user->name,
+                'user_image' => optional($user->employee)->Photo,
+                'tasks'      => $userTasks->map(function ($task) {
+                    return [
+                        'id' => $task->id,
+                        'Task' => $task->Task,
+                        'Description' => $task->Description,
+                        'Doc_Attache' => $task->Doc_Attache,
+                        'Audio_Attache' => $task->Audio_Attache,
+                        'userTask' => $task->userTask,
+                        'priorite' => $task->priorite,
+                        'status' => $task->status,
+                        'project_name' => $task->Project?->offer?->project_title_prov,
+                        'taskCreatedBy' => $task->TaskCreatedByUser?->name,
+                        'start_date' => $task->start_date
+                            ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s')
+                            : null,
+                        'end_date' => $task->end_date
+                            ? Carbon::parse($task->end_date)->format('Y-m-d\TH:i:s')
+                            : null,
+                        'created_at' => Carbon::parse($task->created_at)->format('Y-m-d\TH:i:s'),
+                        'updated_at' => Carbon::parse($task->updated_at)->format('Y-m-d\TH:i:s'),
+                    ];
+                })->values()
+            ];
+        })->values();
+
+        return [
+            'success'        => true,
+            'yesterday_date' => $yesterdayDate, // ← added
+            'users'          => $groupedTasks,
+            'total_users'    => $groupedTasks->count()
+        ];
+
+    } catch (\Exception $e) {
+        return [
+            'success' => false,
+            'message' => 'Error retrieving yesterday tasks',
+            'error' => $e->getMessage()
+        ];
+    }
+}
+
+
+
 }
