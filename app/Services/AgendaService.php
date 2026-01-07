@@ -240,7 +240,7 @@ public function getYesterdayUserTasks()
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $groupedTasks = $tasks->groupBy('user_id')->map(function ($userTasks) {
+        $groupedTasks = $tasks->groupBy('userTask')->map(function ($userTasks) {
 
             $user = $userTasks->first()->User;
 
