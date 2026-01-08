@@ -11,5 +11,6 @@ interface AgendaInterface
     public function updateTaskStatus($id, array $data);
     public function deleteTaskbyId($id);
     public function getYesterdayUserTasks();
+    public function UpdateAdvancementFields(array $data);
 
 }

@@ -77,6 +77,22 @@ class AgendaController extends Controller
 
         return response()->json($result, $result['success'] ? 200 : 404);
     }
+public function UpdateFieldsForAdvancement(Request $request, $id)
+{
+    $request->validate([
+        'AdvancementComment' => 'nullable|string',
+        'AdvancementAudio_Attache' => 'nullable|file|mimes:mp3,wav,m4a,ogg,webm',
+        'AdvancementDoc_Attache' => 'nullable|file|mimes:pdf,doc,docx,jpg,png',
+    ]);
+
+    $data = $request->all();
+    $data['task_id'] = $id;
+
+    $result = $this->agendaService->UpdateAdvancementFields($data);
+
+    return response()->json($result, $result['success'] ? 200 : 500);
+}
+
 
     /**
      * Get tasks of the authenticated user

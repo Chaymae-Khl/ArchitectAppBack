@@ -31,6 +31,9 @@ class AgendaService implements AgendaInterface
                                 'status' => $task->status,
                                 'project_name' => $task->Project?->offer ? $task->Project?->offer->project_title_prov : null,
                                 'taskCreatedBy' => $task->TaskCreatedByUser ? $task->TaskCreatedByUser->name : null,
+                                'AdvancementDoc_Attache' => $task->AdvancementDoc_Attache,
+                                'AdvancementAudio_Attache' => $task->AdvancementAudio_Attache,
+                                'AdvancementComment' => $task->AdvancementComment,
                                 'start_date' => $task->start_date ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s') : null,
                                 'end_date' => $task->end_date ? Carbon::parse($task->end_date)->format('Y-m-d\TH:i:s') : null,
                                 'created_at' => $task->created_at ? Carbon::parse($task->created_at)->format('Y-m-d\TH:i:s') : null,
@@ -173,6 +176,96 @@ class AgendaService implements AgendaInterface
             ];
         }
     }
+
+
+public function UpdateAdvancementFields(array $data)
+{
+    try {
+        // Validate that we have a task ID to update
+        if (!isset($data['task_id']) || empty($data['task_id'])) {
+            return [
+                'success' => false,
+                'message' => '❌ Task ID is required for update'
+            ];
+        }
+        
+        $taskId = $data['task_id'];
+        
+        // Find the existing task
+        $task = Tasks::find($taskId);
+        
+        if (!$task) {
+            return [
+                'success' => false,
+                'message' => '❌ Task not found'
+            ];
+        }
+        
+        // Prepare update data
+        $updateData = [];
+        
+        // Update comment if provided
+        if (isset($data['AdvancementComment'])) {
+            $updateData['AdvancementComment'] = $data['AdvancementComment'];
+        }
+        
+        // Handle file uploads
+        $fileFields = [
+            'AdvancementAudio_Attache' => 'documents/Agenda/Tasks/audio',
+            'AdvancementDoc_Attache' => 'documents/Agenda/Tasks/documents',
+        ];
+        
+        foreach ($fileFields as $field => $path) {
+            if (isset($data[$field]) && $data[$field] instanceof \Illuminate\Http\UploadedFile) {
+                $file = $data[$field];
+                $fileName = $file->getClientOriginalName();
+                $fileUserId = $data['user_id'] ?? ($task->user_id ?? null);
+                
+                // Optional: Delete old file if exists
+                if ($task->$field && file_exists(public_path($task->$field))) {
+                    unlink(public_path($task->$field));
+                }
+                
+                // Ensure directory exists
+                $fullPath = public_path($path . '/' . $fileUserId);
+                if (!file_exists($fullPath)) {
+                    mkdir($fullPath, 0755, true);
+                }
+                
+                $file->move($fullPath, $fileName);
+                $updateData[$field] = $path . '/' . $fileUserId . '/' . $fileName;
+            }
+        }
+        
+        // Only update if there's something to update
+        if (!empty($updateData)) {
+            $task->update($updateData);
+            
+            // Refresh the model to get updated attributes
+            $task->refresh();
+            
+            return [
+                'success' => true,
+                'message' => '✅ Task updated successfully',
+                'task' => $task
+            ];
+        } else {
+            return [
+                'success' => true,
+                'message' => 'ℹ️ No changes to update',
+                'task' => $task
+            ];
+        }
+        
+    } catch (\Exception $e) {
+        return [
+            'success' => false,
+            'message' => '❌ Error updating task',
+            'error' => $e->getMessage()
+        ];
+    }
+}
+
 
     public function updateTaskStatus($id, array $data)
     {
