@@ -59,4 +59,25 @@ class PrestationSpecialeController extends Controller
             ], 500);
         }
     }
+       public function uploadDevis(Request $request)
+    {
+        $request->validate([
+            'devis' => 'required|file|mimes:pdf|max:10240',
+            'prestation_id' => 'required|integer|exists:prestation_speciales,id'
+        ]);
+
+        try {
+            $result = $this->PrestationSpecialeInterface->uploadDevis(
+                $request->input('prestation_id'),
+                $request->file('devis')
+            );
+
+            return response()->json($result);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to upload devis: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

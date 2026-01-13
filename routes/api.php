@@ -246,7 +246,7 @@ Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteControll
     //Prestation Specile routes
     Route::post('/Create-prestationspeciale', [PrestationSpecialeController::class, 'storePrestationSpesiale']);
 Route::get('/GetAllPrestationSpeciale', [PrestationSpecialeController::class, 'GetAllPrectationspeciale']);
-
+Route::post('/upload-devis', [PrestationSpecialeController::class, 'uploadDevis']);
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
