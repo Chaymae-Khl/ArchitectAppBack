@@ -108,7 +108,8 @@ class HRService implements HRServiceInterface
                 'Document_Diplome',
                 'Document_CIN',
                 'Document_CNSS',
-                'Document_Contract'
+                'Document_Contract',
+                'Situation'
             ];
 
             foreach ($employeeAllowed as $field) {

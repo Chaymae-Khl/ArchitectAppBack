@@ -118,6 +118,7 @@ class HRController extends Controller
             'Date_Obtention' => 'nullable|date',
             'etablissement' => 'nullable|string|max:255',
             'ville' => 'nullable|string|max:100',
+            'Situation' => 'nullable|string|max:100',
         ]);
 
         $employee = $this->hrService->updateEmployee($userId, $validated);
@@ -248,7 +249,7 @@ try {
             'Situation_Familiale', 'Date_Embauche', 'Fonction', 'N_cnss',
             'Type_contract', 'Salaire', 'Photo', 'Date_Obtention',
             'etablissement', 'ville', 'Document_Diplome', 'Document_CIN',
-            'Document_CNSS', 'Document_Contract'
+            'Document_CNSS', 'Document_Contract', 'Situation'
         ];
 
        foreach ($employeeAllowed as $field) {

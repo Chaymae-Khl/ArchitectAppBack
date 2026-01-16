@@ -19,8 +19,10 @@ class DatabaseSeeder extends Seeder
         //     'name' => 'Test User',
         //     'email' => 'test@example.com',
         // ]);
-        Role::firstOrCreate(['name' => 'Manager']);
-        Role::firstOrCreate(['name' => 'HR']);
-        Role::firstOrCreate(['name' => 'Employee']);
+        Role::firstOrCreate(['name' => 'Admin']);
+        Role::firstOrCreate(['name' => 'Architrecte']);
+        Role::firstOrCreate(['name' => 'Ing civil']);
+        Role::firstOrCreate(['name' => 'Assistante']);
+        Role::firstOrCreate(['name' => 'Technicien']);
     }
 }

@@ -32,6 +32,8 @@ class Employee extends Model
         'Document_CIN',
         'Document_CNSS',
         'Document_Contract',
+        'Situation',
+
     ];
 
     /** 🔹 Relationships */

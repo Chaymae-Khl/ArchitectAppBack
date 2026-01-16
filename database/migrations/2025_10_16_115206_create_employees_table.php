@@ -33,6 +33,8 @@ return new class extends Migration
     $table->string('Document_CIN')->nullable();
     $table->string('Document_CNSS')->nullable();
     $table->string('Document_Contract')->nullable();
+        $table->string('Situation')->nullable();
+
             $table->timestamps();
         });
     }
