@@ -97,5 +97,11 @@ class AuthController extends Controller
             'users' => $users
         ]);
     }
-    
+    public function getAuthUserRole(Request $request)
+{
+    return response()->json([
+        'role' => $this->authService->getAuthUserRole()
+    ]);
+}
+
 }

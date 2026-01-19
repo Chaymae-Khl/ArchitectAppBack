@@ -147,4 +147,10 @@ public function GetAuthuserAllInfos()
       
         return  $users = User::select('id', 'name')->get();
 }
+public function getAuthUserRole()
+{
+    return auth()->user()?->roles->pluck('name');
+}
+
+
 }

@@ -12,5 +12,6 @@ interface AuthServiceInterface
 
     public function logout(User $user): void;
     public function getAllusers();
-   
+   public function getAuthUserRole();
+
 }
