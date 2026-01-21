@@ -19,6 +19,7 @@ use App\Http\Controllers\ComptabiliteController;
 use App\Http\Controllers\FournisseurController;
 use App\Http\Controllers\PrestationSpecialeController;
 use App\Http\Controllers\AttendancerController;
+use App\Models\User;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -187,7 +188,9 @@ Route::post('/hr/employees/{userId}/upload', [HrController::class, 'uploadFile']
 Route::post('/hr/employees/{userId}/update-with-files', [HrController::class, 'updateEmployeeWithFiles']);
 Route::get('/hr/organigram', [HRController::class, 'getOrganigram']);
 Route::get('/hr/employees', [HRController::class, 'getAllEmployees']);
-
+ Route::get('/users/{user}/attendances', function (User $user) {
+        return response()->json($user->attendances()->orderBy('date', 'desc')->get());
+    });
 
 
 //Tasks management routes

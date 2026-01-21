@@ -9,7 +9,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
-
+ 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
@@ -54,7 +54,10 @@ class User extends Authenticatable
         return $this->hasOne(Employee::class);
     }
 
-
+public function attendances()
+{
+    return $this->hasMany(attendances::class);
+}
 
 
 
