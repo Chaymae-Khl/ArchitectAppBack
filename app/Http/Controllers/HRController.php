@@ -308,6 +308,13 @@ try {
         }
     });
 }
+ public function GetUsersAttendances()
+    {
+        $attendances = $this->hrService->getUsersAttendances();
+        return response()->json([
+            'Attendances' => $attendances
+        ]);
+    }
 
 
 }

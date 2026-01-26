@@ -191,6 +191,7 @@ Route::get('/hr/employees', [HRController::class, 'getAllEmployees']);
  Route::get('/users/{user}/attendances', function (User $user) {
         return response()->json($user->attendances()->orderBy('date', 'desc')->get());
     });
+Route::get('/hr/Attendances', [HRController::class, 'GetUsersAttendances']);
 
 
 //Tasks management routes

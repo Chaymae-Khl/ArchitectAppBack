@@ -41,21 +41,23 @@ public function ProjectInfoForMapInfo()
 
  public function getProjectById($uuid)
     {
-        return Project::where('uuid', $uuid)
-            ->with([
-                'offer.maitreOuvrageSections',
-                'intervenants',
-                'phaseEtude.subphases',
-                'phaseEtude.moMeetings',
-                'chantier.ResponsableChantier',
-                'chantier.AssuranceChantier',
-                'chantier.VisiteChantier.PhotosChantier',
-                'chantier.VisiteChantier.FichiersComplementaire_Chantier',
-                'chantier.TimingChantier.ArretChantier',
-                'Autorisation.Commision',
-                
-            ])
-            ->first();
+     return Project::where('uuid', $uuid)
+    ->with([
+        'offer.maitreOuvrageSections',
+        'intervenants',
+        'phaseEtude.subphases',
+        'phaseEtude.moMeetings',
+        'chantier.ResponsableChantier',
+        'chantier.AssuranceChantier',
+        'chantier.VisiteChantier.PhotosChantier',
+        'chantier.VisiteChantier.FichiersComplementaire_Chantier',
+        'chantier.TimingChantier.ArretChantier',
+        'Autorisation.Commision',
+      'Tasks.User:id,name',
+'Tasks.TaskCreatedByUser:id,name',  
+    ])
+    ->first();
+
     }
 public function getProjectByID_Not_UUID($id)
 {

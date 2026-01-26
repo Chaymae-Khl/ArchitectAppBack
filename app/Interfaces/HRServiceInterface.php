@@ -25,5 +25,8 @@ interface HRServiceInterface
     public function updateEmployee(int $userId, array $data): Employee;
     public function getOrganigramHierarchy();
     public function getAllEmployees();
+     
 
+    //Attendance Management interfaces
+    public function getUsersAttendances();
 }

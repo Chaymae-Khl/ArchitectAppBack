@@ -7,6 +7,7 @@ use App\Models\Employee;
 use \Spatie\Permission\Models\Role; 
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use App\Models\attendances;
 
 
 class HRService implements HRServiceInterface
@@ -169,4 +170,13 @@ public function getOrganigramHierarchy()
             ];
         });
 }
+public function getUsersAttendances()
+{
+    return attendances::with(['user:id,name'])
+        ->select('id', 'user_id', 'status', 'check_in_at', 'date')
+        ->get();
+}
+
+
+
 }

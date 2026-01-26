@@ -14,5 +14,8 @@ class attendances extends Model
     'status',     
     'check_in_at',
     ];
-
+   public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 }
