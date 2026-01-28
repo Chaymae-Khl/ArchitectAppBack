@@ -20,6 +20,7 @@ use App\Http\Controllers\FournisseurController;
 use App\Http\Controllers\PrestationSpecialeController;
 use App\Http\Controllers\AttendancerController;
 use App\Models\User;
+use App\Http\Controllers\CongeController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -35,7 +36,10 @@ Route::get('/allUsers', [AuthController::class, 'allUsers']);
 Route::get('/attendance/today', [AttendancerController::class, 'today']);
 Route::post('/attendance/check-in', [AttendancerController::class, 'checkIn']);
 
-
+//Conge routes
+Route::post('/CreateConge', [CongeController::class, 'addConge']);
+Route::get('/conges', [CongeController::class, 'index']);
+Route::get('/Myconges', [CongeController::class, 'GetMyConges']);
 
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);

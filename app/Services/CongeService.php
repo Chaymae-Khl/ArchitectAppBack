@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Services;
+
+use App\Interfaces\CongeInterface;
+ use App\Models\conge;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\File;
+
+class CongeService implements CongeInterface
+{
+    
+    public function addNewConge(array $data)
+    {
+        try {
+            $user = Auth::user();
+            $userId = $user->id;
+             $congeData = [
+                'type_conge' => $data['type_conge'],
+                'date_debut' => $data['date_debut'] ?? null,
+                'date_fin' => $data['date_fin'] ?? null,
+                'status' => $data['status'] ?? null,
+                'Description' => $data['Description'] ?? null,
+                'user_id' => $userId
+            ];
+
+            // Handle file uploads
+            $fileFields = [
+                'JustifMaladie' => 'documents/employees/CongeDocs/JustifMaladie',
+             ];
+
+            foreach ($fileFields as $field => $path) {
+                if (isset($data[$field]) && $data[$field] instanceof \Illuminate\Http\UploadedFile) {
+                    $file = $data[$field];
+                    $fileName = $file->getClientOriginalName();
+                    $fileUserId = $userId;
+
+                    $file->move(public_path($path . '/' . $fileUserId), $fileName);
+                    $congeData[$field] = $path . '/' . $fileUserId . '/' . $fileName;
+                }
+            }
+
+            $conge = Conge::create($congeData);
+
+            return [
+                'success' => true,
+                'message' => '✅ conge created successfully',
+                'Conge' => $conge
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => '❌ Error creating task',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+  public function getAllConges()
+    {
+        return Conge::all();
+    }
+
+ public function getMyConges()
+{
+    try {
+        $userId = Auth::id(); // cleaner than Auth::user()->id
+
+        $conges = Conge::where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return [
+            'success' => true,
+            'Conge' => $conges
+        ];
+
+    } catch (\Exception $e) {
+        return [
+            'success' => false,
+            'message' => '❌ Error fetching congés',
+            'error' => $e->getMessage()
+        ];
+    }
+}
+ 
+ 
+
+}

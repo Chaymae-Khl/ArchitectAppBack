@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class Conge extends Model
+{
+       use HasFactory;
+
+    protected $fillable = [
+        'user_id',
+        'type_conge',
+        'date_debut',
+        'date_fin',
+        'status',
+        'Description',
+        'JustifMaladie',
+        'CongeDocument',
+
+
+    ];
+
+      public function User()
+    {
+    return $this->hasOne(User::class);
+    }
+}
