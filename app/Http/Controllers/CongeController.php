@@ -22,6 +22,7 @@ class CongeController extends Controller
             'type_conge' => 'nullable',
             'date_debut' => 'nullable',
             'date_fin' => 'nullable',
+            'nombre_jours' => 'nullable',
              'Description' => 'nullable',
              'JustifMaladie', 'nullable|file',
         ]);
@@ -39,5 +40,19 @@ class CongeController extends Controller
     {
         return response()->json($this->CongeService->getMyConges()
     );
+    }
+
+    public function uploadSignedCongeDocument(Request $request, $congeId)
+    {
+        $request->validate([
+            'CongeDocument' => 'required|file',
+        ]);
+
+        $file = $request->file('CongeDocument');
+        $userId = Auth::id();
+
+        $result = $this->CongeService->uploadSignedCongeDocument($file, $userId, $congeId);
+
+        return response()->json($result, $result['success'] ? 201 : 500);
     }
 }

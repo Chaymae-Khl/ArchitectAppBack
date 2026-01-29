@@ -20,6 +20,7 @@ class CongeService implements CongeInterface
              $congeData = [
                 'type_conge' => $data['type_conge'],
                 'date_debut' => $data['date_debut'] ?? null,
+                'nombre_jours' => $data['nombre_jours'] ?? null,
                 'date_fin' => $data['date_fin'] ?? null,
                 'status' => $data['status'] ?? null,
                 'Description' => $data['Description'] ?? null,
@@ -86,6 +87,22 @@ class CongeService implements CongeInterface
     }
 }
  
- 
+public function uploadSignedCongeDocument($file, $userId, $congeId)
+{
+    $path = 'documents/employees/CongeDocs/CongeDocument';
+    $fileName = $file->getClientOriginalName();
 
+    $file->move(public_path($path . '/' . $userId), $fileName);
+
+    // Store the file path in the CongeDocument field of the corresponding Conge
+    $conge = Conge::find($congeId);
+    if ($conge) {
+        $conge->CongeDocument = $path . '/' . $userId . '/' . $fileName;
+        $conge->save();
+    }
+
+    return $path . '/' . $userId . '/' . $fileName;
+}
+
+   
 }

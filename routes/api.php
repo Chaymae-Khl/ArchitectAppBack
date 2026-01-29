@@ -40,6 +40,7 @@ Route::post('/attendance/check-in', [AttendancerController::class, 'checkIn']);
 Route::post('/CreateConge', [CongeController::class, 'addConge']);
 Route::get('/conges', [CongeController::class, 'index']);
 Route::get('/Myconges', [CongeController::class, 'GetMyConges']);
+Route::post('/conges/{congeId}/upload-signed-document', [CongeController::class, 'uploadSignedCongeDocument']);
 
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);

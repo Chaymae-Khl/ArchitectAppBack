@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('type_conge')->nullable();
             $table->date('date_debut')->nullable();
             $table->date('date_fin')->nullable();
+            $table->string('nombre_jours')->nullable();
             $table->string('status')->default('pending')->nullable();
             $table->text('Description')->nullable();
             $table->string('JustifMaladie')->nullable();

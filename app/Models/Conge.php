@@ -14,6 +14,7 @@ class Conge extends Model
         'type_conge',
         'date_debut',
         'date_fin',
+        'nombre_jours',
         'status',
         'Description',
         'JustifMaladie',
