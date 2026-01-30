@@ -94,14 +94,20 @@ public function uploadSignedCongeDocument($file, $userId, $congeId)
 
     $file->move(public_path($path . '/' . $userId), $fileName);
 
-    // Store the file path in the CongeDocument field of the corresponding Conge
     $conge = Conge::find($congeId);
     if ($conge) {
         $conge->CongeDocument = $path . '/' . $userId . '/' . $fileName;
         $conge->save();
+        return [
+            'success' => true,
+            'file_path' => $conge->CongeDocument
+        ];
     }
 
-    return $path . '/' . $userId . '/' . $fileName;
+    return [
+        'success' => false,
+        'message' => 'Conge not found'
+    ];
 }
 
    
