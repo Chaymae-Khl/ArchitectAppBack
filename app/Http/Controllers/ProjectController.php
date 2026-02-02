@@ -237,12 +237,16 @@ public function generateContract(Request $request, $projectId)
         $TVA = $offer['estimation_TVA'] ?? 0;
         $estimation_WithTVA = $CoutprestationArchoitecte * $TVA/100;
         $totalCoutprestationTTc = $estimation_WithTVA + $CoutprestationArchoitecte;
+$designationsTotal = collect($designations)->sum('CoutAfterRabais');
+$phaseSuivisTotal = collect($phaseSuivis)->sum('CoutAfterRabais');
+$diversTotal = collect($divers)->sum('CoutAfterRabais');
 
+$totalCoutAfterRabais = $designationsTotal + $phaseSuivisTotal + $diversTotal;
         // Convert numbers to letters
         $numberToWords = new NumberToWords();
         $frenchTransformer = $numberToWords->getNumberTransformer('fr');
-        $tauxPrestationHTLettre = $frenchTransformer->toWords($tauxPrestationHT);
-        $totalCoutprestationTTcLettre = $frenchTransformer->toWords($totalCoutprestationTTc); 
+        $tauxPrestationHTLettre = $frenchTransformer->toWords($grandtotalTTC);
+        $totalCoutprestationTTcLettre = $frenchTransformer->toWords($grandtotalTTC); 
 
         $data = [
             'project_id' => $project['project_id'] ?? 'N/A',
@@ -276,7 +280,9 @@ public function generateContract(Request $request, $projectId)
             'tauxPrestationHTLettre' => $tauxPrestationHTLettre ?? 'N/A',
             'tauxPrestationHT' => $tauxPrestationHT ?? 'N/A',
             'coutPrestationHT' => $offer['cout_prestation'] ?? 'N/A',
-            'totalCoutprestationTTc' => isset($totalCoutprestationTTc) ? number_format($totalCoutprestationTTc, 2, ',', ' ') : 'N/A',
+            'taux_rabais' => isset($offer['taux_rabais']) ? number_format($offer['taux_rabais'], 0, '', ' ') : 'N/A',
+
+            'totalCoutprestationTTc' => isset($grandtotalTTC) ? number_format($grandtotalTTC, 2, ',', ' ') : 'N/A',
             'totalCoutprestationTTcLettre' => $totalCoutprestationTTcLettre ?? 'N/A',
         ];
 
@@ -406,7 +412,7 @@ private function processVisitBasedPhaseSuivi($templateProcessor, $data)
 
     foreach ($data as $index => $item) {
         $visitCount = $item['sortie'] ?? 0;
-        $unitCost = $item['cout'] ?? 0;
+        $unitCost = $item['CoutAfterRabais'] ?? 0;
         $totalItemCost = $item['total'] ?? ($visitCount * $unitCost);
 
         $rows[] = [
@@ -445,7 +451,7 @@ private function processPercentageBasedPhaseSuivi($templateProcessor, $data)
     $totalTaux = 0;
 
     foreach ($data as $index => $item) {
-        $cost = floatval(str_replace(',', '.', $item['cout'] ?? '0'));
+        $cost = floatval(str_replace(',', '.', $item['CoutAfterRabais'] ?? '0'));
         $taux = floatval(str_replace(',', '.', $item['taux'] ?? '0'));
         $rows[] = [
             'suivi_numPercentage' => $index + 1,
@@ -506,7 +512,7 @@ private function addDesignationsTable($templateProcessor, $designations)
     $totalTaux = 0;
 
     foreach ($designations as $index => $item) {
-        $cost = floatval(str_replace(',', '.', $item['cout'] ?? '0'));
+        $cost = floatval(str_replace(',', '.', $item['CoutAfterRabais'] ?? '0'));
         $taux = floatval(str_replace(',', '.', $item['taux'] ?? '0'));
         $rows[] = [
             'designation_num' => $index + 1,
@@ -544,7 +550,7 @@ private function addDiversTable($templateProcessor, $divers)
     $totalValue = 0;
     
     foreach ($divers as $index => $item) {
-        $value = floatval(str_replace(',', '.', $item['valuediv'] ?? '0'));
+        $value = floatval(str_replace(',', '.', $item['CoutAfterRabais'] ?? '0'));
         $rows[] = [
             'divers_num' => $index + 1,
             'divers_label' => $item['label'] ?? '',
