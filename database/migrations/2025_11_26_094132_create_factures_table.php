@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('factures', function (Blueprint $table) {
             $table->id();
             $table->string('numero_facture')->unique();
-            $table->foreignId('Offer_id')->nullable()->constrained()->onDelete('cascade');
+            $table->foreignId('Offer_id')->nullable()->constrained('offers')->onDelete('cascade');
             $table->foreignId('MO_id')->nullable()->constrained('maitre_ouvrage_sections')->onDelete('cascade');
             $table->string('type_facture')->nullable(); // 'Facture de project', 'Facture generale'
             $table->decimal('montant_ht', 15, 2)->nullable();
