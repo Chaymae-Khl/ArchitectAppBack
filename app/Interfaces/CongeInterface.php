@@ -9,5 +9,8 @@ interface CongeInterface
      public function getAllConges();
      public function getMyConges();
      public function uploadSignedCongeDocument($file, $userId, $congeId);
+ public function deleteConge(int $congeId);
+     public function validateConge($congeId);
+     public function AnnulerConge($congeId);
 
 }

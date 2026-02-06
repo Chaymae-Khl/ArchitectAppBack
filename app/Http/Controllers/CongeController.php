@@ -55,4 +55,25 @@ class CongeController extends Controller
 
         return response()->json($result, $result['success'] ? 201 : 500);
     }
+       public function deleteConge($id)
+    {
+        $this->CongeService->deleteConge($id);
+        return response()->json([
+            'message' => 'Conge deleted successfully'
+        ]);
+    }
+        public function validateCongeRequest($id)
+    {
+        $this->CongeService->validateConge($id);
+        return response()->json([
+            'message' => 'Conge Validated successfully'
+        ]);
+    }
+     public function AnnulerCongeRequest($id)
+    {
+        $this->CongeService->AnnulerConge($id);
+        return response()->json([
+            'message' => 'Conge Cancelled successfully'
+        ]);
+    }
 }

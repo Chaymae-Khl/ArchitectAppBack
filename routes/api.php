@@ -41,6 +41,9 @@ Route::post('/CreateConge', [CongeController::class, 'addConge']);
 Route::get('/conges', [CongeController::class, 'index']);
 Route::get('/Myconges', [CongeController::class, 'GetMyConges']);
 Route::post('/conges/{congeId}/upload-signed-document', [CongeController::class, 'uploadSignedCongeDocument']);
+Route::delete('/conge/deleteconge/{id}', [CongeController::class, 'deleteConge']);
+Route::put('/conge/validateconge/{id}', [CongeController::class, 'validateCongeRequest']);
+Route::put('/conge/cancelconge/{id}', [CongeController::class, 'AnnulerCongeRequest']);
 
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);

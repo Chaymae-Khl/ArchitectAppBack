@@ -59,10 +59,10 @@ class CongeService implements CongeInterface
             ];
         }
     }
-  public function getAllConges()
-    {
-        return Conge::all();
-    }
+ public function getAllConges()
+{
+    return Conge::with('user:id,name')->get();
+}
 
  public function getMyConges()
 {
@@ -110,5 +110,31 @@ public function uploadSignedCongeDocument($file, $userId, $congeId)
     ];
 }
 
-   
+    public function deleteConge(int $congeId)
+    {
+    $conge = Conge::findOrFail($congeId);
+    $conge->delete();
+    }
+
+       public function validateConge($congeId)
+{
+    $conge = Conge::findOrFail($congeId);
+
+    $conge->update([
+        'status' => 'Validé'
+    ]);
+
+    return $conge;
+}
+  public function AnnulerConge($congeId)
+{
+    $conge = Conge::findOrFail($congeId);
+
+    $conge->update([
+        'status' => 'Annulé'
+    ]);
+
+    return $conge;
+}
+
 }

@@ -166,7 +166,7 @@ public function getOrganigramHierarchy()
         ->map(function($employee) {
             return [
                 'id' => $employee->id,
-                'name' => $employee->user->name
+                'name' => $employee->user?->name
             ];
         });
 }

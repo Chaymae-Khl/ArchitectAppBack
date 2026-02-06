@@ -13,7 +13,7 @@ use App\Models\Employee;
 
 class AuthService implements AuthServiceInterface
 {
-      protected const TOKEN_EXPIRATION_HOURS = 1;
+      protected const TOKEN_EXPIRATION_HOURS = 8;
     protected const MAX_LOGIN_ATTEMPTS = 5;
 
   public function register(array $data): User
@@ -50,11 +50,20 @@ class AuthService implements AuthServiceInterface
     }
 
     $token = $this->createToken($user);
-    
+    $user->makeHidden([
+    'id',
+    'name',
+    'email',
+    'email_verified_at',
+    'created_at',
+    'updated_at',
+]);
     return [
         'user' => $user,
         'token' => $token,
-        'token_expires_at' => now()->addHours(self::TOKEN_EXPIRATION_HOURS)
+        'token_expires_at' => now()
+    ->addHours(self::TOKEN_EXPIRATION_HOURS)
+    ->toISOString(),
     ];
 }
 
