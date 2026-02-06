@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Interfaces\CongeInterface;
- use App\Models\conge;
+ use App\Models\Conge;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
