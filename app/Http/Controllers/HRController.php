@@ -315,6 +315,12 @@ try {
             'Attendances' => $attendances
         ]);
     }
-
+ public function GetBirthDaysEmployee()
+    {
+        $BirthDays = $this->hrService->getBithdays();
+        return response()->json([
+            'BirthDays' => $BirthDays
+        ]);
+    }
 
 }

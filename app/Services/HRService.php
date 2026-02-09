@@ -176,7 +176,18 @@ public function getUsersAttendances()
         ->select('id', 'user_id', 'status', 'check_in_at', 'date')
         ->get();
 }
-
-
+ 
+public function getBithdays()
+{
+    return Employee::with('user:id,name')
+        ->get(['id', 'user_id', 'Date_Naissance'])
+        ->map(function ($employee) {
+            return [
+                'id' => $employee->id,
+                'name' => $employee->user?->name,
+                'date_naissance' => \Carbon\Carbon::parse($employee->Date_Naissance)->format('Y-m-d'),
+            ];
+        });
+}
 
 }
