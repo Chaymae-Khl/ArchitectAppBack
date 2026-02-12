@@ -137,4 +137,14 @@ public function uploadSignedCongeDocument($file, $userId, $congeId)
     return $conge;
 }
 
+public function getCongesForPlanning()
+{
+    return Conge::select('id', 'user_id', 'date_debut', 'date_fin')
+        ->where('status', 'Validé')
+        ->with('user:id,name')
+        ->get();
+}
+
+
+
 }

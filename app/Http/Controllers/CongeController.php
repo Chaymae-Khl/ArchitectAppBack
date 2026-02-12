@@ -41,7 +41,11 @@ class CongeController extends Controller
         return response()->json($this->CongeService->getMyConges()
     );
     }
-
+  public function GetCongesforPlanning()
+    {
+        return response()->json($this->CongeService->getCongesForPlanning()
+    );
+    }
     public function uploadSignedCongeDocument(Request $request, $congeId)
     {
         $request->validate([
