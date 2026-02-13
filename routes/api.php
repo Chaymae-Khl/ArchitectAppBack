@@ -45,6 +45,7 @@ Route::delete('/conge/deleteconge/{id}', [CongeController::class, 'deleteConge']
 Route::put('/conge/validateconge/{id}', [CongeController::class, 'validateCongeRequest']);
 Route::put('/conge/cancelconge/{id}', [CongeController::class, 'AnnulerCongeRequest']);
 Route::get('/congesForPlanning', [CongeController::class, 'GetCongesforPlanning']);
+Route::get('/congesForuser/{id}', [CongeController::class, 'GetCongesforUser']);
 
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);

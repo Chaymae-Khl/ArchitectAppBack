@@ -145,6 +145,11 @@ public function getCongesForPlanning()
         ->get();
 }
 
-
-
+public function getCongesForUser(int $userId)
+{
+    return Conge::select('id', 'user_id', 'date_debut', 'date_fin')
+        ->where('user_id', $userId)
+        ->where('status', 'Validé')
+        ->get();
+}
 }
