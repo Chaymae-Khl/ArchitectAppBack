@@ -33,7 +33,7 @@ class AuthService implements AuthServiceInterface
             
             'Salaire' => 0,
         ]);
-
+  
         // 3️⃣ Return the user (with employee relation eager loaded)
         return $user->load('employee');
     }
