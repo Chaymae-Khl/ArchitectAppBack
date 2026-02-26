@@ -6,6 +6,7 @@ use App\Models\Project;
  use App\Models\Facture;
  use App\Models\Offer;
  use App\Models\FactureFournisseur;
+ use App\Models\PlanComptable;
 use Illuminate\Http\UploadedFile;
  use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -723,5 +724,30 @@ private function deleteFournisseurFactureFile(FactureFournisseur $facture, strin
     return [
         'FactureSignedFile' => $filepath,
     ];
+}
+
+
+//Plan Comptable
+public function createAccountPlanComptable(array $data)
+{
+    return PlanComptable::create($data);
+
+}
+
+public function getAllAccountPlanComptable()
+{
+    return PlanComptable::all();
+}
+public function deleteAccountPlanComptable(int $id)
+{
+    $plan = PlanComptable::findOrFail($id);
+    $plan->delete();
+}
+  
+public function updateAccountPlanComptable(int $id, array $data)
+{
+    $plan = PlanComptable::findOrFail($id);
+    $plan->update($data);
+    return $plan;
 }
 }

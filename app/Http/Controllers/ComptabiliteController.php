@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Interfaces\ComptabiliteInterface;
 use App\Http\Requests\StoreFactureRequest;
 use App\Models\Facture;
+use App\Models\PlanComptable;
 use App\Services\FactureService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
@@ -448,5 +449,96 @@ public function updatefactureFournisseur(Request $request, int $id)
         'message' => 'Facture updated successfully',
         'data' => $facture
     ], 200);
+}
+
+//Plan Comptable
+public function createAccountPlanComptable(Request $request): JsonResponse
+{
+    $validated = $request->validate([
+        'accounts' => 'required|array',
+        'accounts.*.numero' => 'required|string|distinct|unique:plan_comptables,numero',
+        'accounts.*.intitule' => 'required|string',
+        'accounts.*.intervalle' => 'nullable|string',
+    ]);
+
+    try {
+        $accounts = [];
+
+        foreach ($validated['accounts'] as $account) {
+            $accounts[] = PlanComptable::create($account);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Comptes créés avec succès',
+            'data' => $accounts
+        ], 201);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la création',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function getAllAccountPlanComptable(): JsonResponse
+{
+    try {
+        $plansComptables = $this->comptabiliteService->getAllAccountPlanComptable();
+
+        return response()->json([
+            'success' => true,
+            'data' => $plansComptables
+        ]);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la récupération des plans comptables',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function deleteAccountPlanComptable(int $id): JsonResponse
+{
+    try {
+        $this->comptabiliteService->deleteAccountPlanComptable($id);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Plan comptable supprimé avec succès'
+        ]);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la suppression du plan comptable',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function updateAccountPlanComptable(Request $request, int $id): JsonResponse
+{
+    try {
+        $plan = $this->comptabiliteService->updateAccountPlanComptable($id, [
+            'numero' => $request->numero,
+            'intitule' => $request->intitule,
+            'intervalle' => $request->intervalle,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $plan,
+            'message' => 'Compte mis à jour avec succès'
+        ]);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la mise à jour',
+            'error' => $e->getMessage()
+        ], 500);
+    }
 }
 }

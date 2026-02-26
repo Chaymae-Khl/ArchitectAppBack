@@ -30,4 +30,10 @@ interface ComptabiliteInterface
     ): ?FactureFournisseur;
        public function  saveFactureSignedPdfFile(UploadedFile $file, int $factureId);
 
+       //Plan Comptable
+       public function  createAccountPlanComptable(array $data);
+       public function  getAllAccountPlanComptable();
+       public function  deleteAccountPlanComptable(int $id);
+public function updateAccountPlanComptable(int $id, array $data);
+
 }

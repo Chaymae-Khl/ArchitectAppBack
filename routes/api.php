@@ -228,10 +228,10 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
 
 
 //Comptabilite routes
-Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteController::class, 'getProjectDetails']);
+    Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteController::class, 'getProjectDetails']);
 
   //Facture routes
-     Route::post('/factures', [ComptabiliteController::class, 'store']);
+    Route::post('/factures', [ComptabiliteController::class, 'store']);
     Route::get('/Factures/{OfferId}', [ComptabiliteController::class, 'getByOffer']);
     Route::get('/AllFactures', [ComptabiliteController::class, 'GetAllFactures']);
     Route::get('/FacturesCountStatus', [ComptabiliteController::class, 'getFactureCountStatus']);
@@ -241,7 +241,7 @@ Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteControll
    
     Route::post('/factures/{id}/save-pdf', [ComptabiliteController::class, 'savePDF']);
     Route::post('/factures/UploadRecus/{id}', [ComptabiliteController::class, 'SaveRecusData']);
-       Route::post('/factures/{id}/save-SignedFacture', [ComptabiliteController::class, 'saveFactureSignedPDF']);
+    Route::post('/factures/{id}/save-SignedFacture', [ComptabiliteController::class, 'saveFactureSignedPDF']);
 
 
   //Fournisseurs routes
@@ -255,13 +255,18 @@ Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteControll
     Route::get('/GetFournisseurFactures', [ComptabiliteController::class, 'getFactureFournisseur']);
     Route::get('/getFacturesFournisseursById/{id}', [ComptabiliteController::class, 'getFactureFournisseurById']);
     Route::put('/factures-fournisseur/{id}', [ComptabiliteController::class, 'updatefactureFournisseur']);
-  
+
+    //Plan comptable routes
+    Route::post('/CreatePlanComptable', [ComptabiliteController::class, 'createAccountPlanComptable']);
+    Route::get('/GetPlanComptable', [ComptabiliteController::class, 'getAllAccountPlanComptable']);
+    Route::delete('/plan-comptable-Account/delete/{id}', [ComptabiliteController::class, 'deleteAccountPlanComptable']);
+    Route::put('/plan-comptable-Account/update/{id}', [ComptabiliteController::class, 'updateAccountPlanComptable']);
 
 
     //Prestation Specile routes
     Route::post('/Create-prestationspeciale', [PrestationSpecialeController::class, 'storePrestationSpesiale']);
-Route::get('/GetAllPrestationSpeciale', [PrestationSpecialeController::class, 'GetAllPrectationspeciale']);
-Route::post('/upload-devis', [PrestationSpecialeController::class, 'uploadDevis']);
+    Route::get('/GetAllPrestationSpeciale', [PrestationSpecialeController::class, 'GetAllPrectationspeciale']);
+    Route::post('/upload-devis', [PrestationSpecialeController::class, 'uploadDevis']);
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
