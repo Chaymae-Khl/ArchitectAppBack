@@ -249,6 +249,7 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
     Route::post('/CreateFournisseurType', [FournisseurController::class, 'createFournisseurType']);
     Route::get('/GetFournisseur', [FournisseurController::class, 'getFournisseur']);
     Route::post('/CreateFournisseur', [FournisseurController::class, 'createFournisseur']);
+    Route::get('/GetAllFournisseurData', [FournisseurController::class, 'getAllFournisseursInfos']);
 
     //Facture founisseur routes 
     Route::post('/Create-facture-fournisseur', [ComptabiliteController::class, 'storefactureFournisseur']);

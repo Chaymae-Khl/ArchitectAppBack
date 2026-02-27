@@ -27,7 +27,10 @@ class FournisseurService implements FournisseurServiceInterface
         }])
         ->get();
     }
- 
+     public function getAllFournisseurs()
+    {
+        return Fournisseur::all();
+    }
     public function createFournisseur(array $data)
     {
         return Fournisseur::create($data);

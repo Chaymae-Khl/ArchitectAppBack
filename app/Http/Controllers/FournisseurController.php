@@ -22,7 +22,11 @@ class FournisseurController extends Controller
     );
     
     }
-     
+
+    public function getAllFournisseursInfos()
+    {
+        return response()->json($this->service->getAllFournisseurs());
+    }
 
     public function createFournisseurType(Request $request)
       {
