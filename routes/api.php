@@ -53,9 +53,11 @@ Route::get('/statutjuridiques', [StatutJuridiqueController::class, 'index']);
 Route::delete('/statut-juridiques-delete/{id}', [StatutJuridiqueController::class, 'destroy']);
 Route::delete('/maitre-ouvrage-delete/{maitreOuvrageId}', [StatutJuridiqueController::class, 'deleteMaitreOuvrageById']);
 Route::put('/statut-juridiques-update/{id}', [StatutJuridiqueController::class, 'update']);
-// Maitre douvrage routes 
+// Maitre douvrage section routes 
 Route::get('/maitres-ouvrages', [StatutJuridiqueController::class, 'getAllMaitresOuvrages']);
 Route::post('/Addmaitres-ouvrageSection', [StatutJuridiqueController::class, 'AddNewMaitreOuvrageSection']);
+Route::delete('/maitre-ouvrageSection-delete/{maitreOuvrageId}', [StatutJuridiqueController::class, 'deleteMaitreOuvrageSectionById']);
+Route::put('/maitre-ouvrage-update/{id}', [StatutJuridiqueController::class, 'updateMaitreOuvrage']);
 
 //prestation routes
 Route::apiResource('prestations', PrestationController::class);
@@ -260,6 +262,8 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
     //Plan comptable routes
     Route::post('/CreatePlanComptable', [ComptabiliteController::class, 'createAccountPlanComptable']);
     Route::get('/GetPlanComptable', [ComptabiliteController::class, 'getAllAccountPlanComptable']);
+    Route::get('/GetPlanComptableForSelect', [ComptabiliteController::class, 'getAllAccountPlanComptableForSelect']);
+
     Route::delete('/plan-comptable-Account/delete/{id}', [ComptabiliteController::class, 'deleteAccountPlanComptable']);
     Route::put('/plan-comptable-Account/update/{id}', [ComptabiliteController::class, 'updateAccountPlanComptable']);
 

@@ -97,6 +97,7 @@ class OfficeController extends Controller
         'bank_accounts' => 'required|array|min:1',
         'bank_accounts.*.bank_name' => 'required|string|max:255',
         'bank_accounts.*.account_Number' => 'required|numeric|unique:bank_accounts,account_Number',
+            'bank_accounts.*.plan_comptable_id' => 'nullable|exists:plan_comptables,id'
     ]);
 
     try {

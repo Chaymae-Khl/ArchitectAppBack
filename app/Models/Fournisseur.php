@@ -16,10 +16,18 @@ class Fournisseur extends Model
             'Tel',
             'Num_Enrgist_TVA',
             'Infos_Supp',
-            'type_fournisseur_id'
+            'ICE',
+            'IF',
+            'type_fournisseur_id',
+            'plan_comptable_id'
     ];
   public function typeFournisseur()
     {
         return $this->belongsTo(TypeFournisseur::class, 'type_fournisseur_id');
     }
+public function tierable()
+{
+    return $this->morphOne(Tiers::class, 'tierable');  
+}
+
 }

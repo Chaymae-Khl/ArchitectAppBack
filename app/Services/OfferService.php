@@ -10,6 +10,8 @@ use App\Models\OfferDesignation;
 use App\Models\OfferDiver;
 use App\Models\OfferConditions;
 use App\Models\OfferPhaseSuivi;
+use App\Models\Tiers;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -65,6 +67,8 @@ class OfferService implements OfferServiceInterface
             'maitreOuvrageSections.*.Email' => 'nullable|email',
             'maitreOuvrageSections.*.RC' => 'nullable|string',
             'maitreOuvrageSections.*.ICE' => 'nullable|string',
+            'maitreOuvrageSections.*.plan_comptable_id' => 'nullable|exists:plan_comptables,id',
+
             'foncierSections' => 'nullable|array',
             'foncierSections.*.StatutFancier' => 'nullable|string',
             'foncierSections.*.RegimeFancier' => 'nullable|string',
@@ -359,7 +363,7 @@ class OfferService implements OfferServiceInterface
     {
         // Create maitre d'ouvrage sections
         foreach ($data['maitreOuvrageSections'] ?? [] as $section) {
-            MaitreOuvrageSection::create([
+            $client = MaitreOuvrageSection::create([
                 'offer_id' => $offer->id,
                 'statut_juridique' => $section['StatutJuridique'] ?? null,
                 'maitre_ouvrage' => $section['MaitreOuvrage'] ?? null,
@@ -374,7 +378,12 @@ class OfferService implements OfferServiceInterface
                 'email' => $section['Email'] ?? null,
                 'rc' => $section['RC'] ?? null,
                 'ice' => $section['ICE'] ?? null,
+                'plan_comptable_id' => $section['plan_comptable_id'] ?? null,
             ]);
+             // Attach client as tier
+    if (!empty($section['plan_comptable_id'])) {
+        $this->attachTierToAccount($section['plan_comptable_id'], $client);
+    }
         }
 
         // Create foncier sections
@@ -459,4 +468,12 @@ class OfferService implements OfferServiceInterface
 
         return $offer;
     }
+private function attachTierToAccount($planComptableId, $entity)
+{
+    Tiers::create([
+        'plan_comptable_id' => $planComptableId,
+        'tierable_id' => $entity->id,
+        'tierable_type' => get_class($entity), // MaitreOuvrageSection or Fournisseur
+    ]);
+}
 }

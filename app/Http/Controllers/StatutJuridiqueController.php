@@ -109,7 +109,8 @@ class StatutJuridiqueController extends Controller
 public function AddNewMaitreOuvrageSection(Request $request)
 {
     $validated = $request->validate([
-         
+          'statut_juridique' => 'nullable',  
+        'maitre_ouvrage' => 'nullable',  
          'denomination'    => 'nullable|string',
         'nom'             => 'nullable|string',
         'prenom'          => 'nullable|string',
@@ -121,6 +122,8 @@ public function AddNewMaitreOuvrageSection(Request $request)
         'email'           => 'nullable|email',
         'rc'              => 'nullable|string',
         'ice'             => 'nullable|string',
+        'plan_comptable_id' => 'nullable|exists:plan_comptables,id',
+            
     ]);
 
     $maitreOuvrage =$this->service->createMaitreOuvrage($validated); 
@@ -129,4 +132,68 @@ public function AddNewMaitreOuvrageSection(Request $request)
         'data'    => $maitreOuvrage
     ], 201);
 }
+
+public function deleteMaitreOuvrageSectionById($id)
+{
+    try {
+        $this->service->deleteMaitreOuvrageSection($id);
+
+        return response()->json([
+            'message' => 'Maître d\'ouvrage supprimé avec succès'
+        ], 200);
+        
+    } catch (\Exception $e) {
+        // Check if it's the specific "linked to offer" error
+        if ($e->getMessage() === 'Impossible de supprimer ce maître d\'ouvrage car il est lié à une offre.') {
+            return response()->json([
+                'message' => 'Suppression impossible',
+                'error' => $e->getMessage()
+            ], 400); // Using 400 Bad Request instead of 500
+        }
+        
+        // For other unexpected errors
+        return response()->json([
+            'message' => 'Échec de la suppression du maître d\'ouvrage',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function updateMaitreOuvrage(Request $request, $id)
+{
+    try {
+
+        $validated = $request->validate([
+            'statut_juridique' => 'nullable|string',
+            'maitre_ouvrage' => 'nullable|string',
+            'denomination' => 'nullable|string',
+            'nom' => 'nullable|string',
+            'prenom' => 'nullable|string',
+            'cin' => 'nullable|string',
+            'nationalite' => 'nullable|string',
+            'tel' => 'nullable|string',
+            'Watsp' => 'nullable|string',
+            'addresse' => 'nullable|string',
+            'email' => 'nullable|email',
+            'rc' => 'nullable|string',
+            'ice' => 'nullable|string',
+            'plan_comptable_id' => 'nullable|integer'
+        ]);
+
+        $maitreOuvrage = $this->service->updateMaitreOuvrage($id, $validated);
+
+        return response()->json([
+            'message' => 'Maitre d\'ouvrage modifié avec succès',
+            'data' => $maitreOuvrage
+        ], 200);
+
+    } catch (\Exception $e) {
+
+        return response()->json([
+            'message' => 'Erreur lors de la modification',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+               
+    
 }

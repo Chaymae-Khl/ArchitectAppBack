@@ -64,7 +64,10 @@ public function getFournisseur()
             'Tel'=> 'nullable',
             'Num_Enrgist_TVA'=> 'nullable',
             'Infos_Supp'=> 'nullable',
-            'type_fournisseur_id'=> 'nullable'
+            'type_fournisseur_id'=> 'nullable',
+             'ICE'=> 'nullable',
+            'IF'=> 'nullable',
+             'plan_comptable_id'=> 'nullable'
         ]);
   try {
         $Fournisseurtype = $this->service->createFournisseur($request->all());

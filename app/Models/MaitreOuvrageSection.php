@@ -23,11 +23,17 @@ class MaitreOuvrageSection extends Model
         'addresse',
         'email',
         'rc',
-        'ice'
+        'ice',
+        'plan_comptable_id'
     ];
 
     public function offer()
     {
         return $this->belongsTo(Offer::class);
     }
+ public function tierable()
+{
+    return $this->morphOne(Tiers::class, 'tierable'); // Use Tiers (capital T)
+}
+ 
 }

@@ -3,6 +3,7 @@
 namespace App\Services;
 use App\Models\Fournisseur;
 use App\Models\TypeFournisseur;
+use App\Models\Tiers;
 use Illuminate\Support\Collection;
 use App\Interfaces\FournisseurServiceInterface;
 
@@ -16,7 +17,7 @@ class FournisseurService implements FournisseurServiceInterface
  
     public function createTypeFournisseur(array $data)
     {
-        return TypeFournisseur::create($data);
+         TypeFournisseur::create($data);
     }
     
     public function getFournisseurs()
@@ -29,10 +30,22 @@ class FournisseurService implements FournisseurServiceInterface
     }
      public function getAllFournisseurs()
     {
-        return Fournisseur::all();
+        return Fournisseur::with('typeFournisseur')->get();
     }
     public function createFournisseur(array $data)
     {
-        return Fournisseur::create($data);
+        $fournisseur = Fournisseur::create($data);
+          if (!empty($fournisseur['plan_comptable_id'])) {
+            $this->attachTierToAccount($fournisseur['plan_comptable_id'], $fournisseur);
+        }
+        return $fournisseur;
     }
+  private function attachTierToAccount($planComptableId, $entity)
+{
+    Tiers::create([
+        'plan_comptable_id' => $planComptableId,
+        'tierable_id' => $entity->id,
+        'tierable_type' => get_class($entity), // MaitreOuvrageSection or Fournisseur
+    ]);
+}
 }

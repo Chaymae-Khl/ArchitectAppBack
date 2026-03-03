@@ -11,4 +11,9 @@ class PlanComptable extends Model
         'intitule',
         'intervalle',
     ];
+
+public function tiers()
+{
+     return $this->hasMany(Tiers::class, 'plan_comptable_id');
+}
 }

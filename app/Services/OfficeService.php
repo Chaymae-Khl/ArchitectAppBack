@@ -7,6 +7,7 @@ use App\Models\Office;
  use App\Models\BankAccount;
 use Illuminate\Support\Facades\File;
 use Illuminate\Database\Eloquent\Collection;
+use App\Models\Tiers;
 
 class OfficeService implements OfficeInterface
 {
@@ -64,8 +65,7 @@ class OfficeService implements OfficeInterface
 
         if (isset($files['ContractArchitecte'])) {
             $data['ContractArchitecte'] = $this->handleFileUpload($files['ContractArchitecte'], 'contract', $office ? $office->ContractArchitecte : null);
-        }
-
+        }  
         // Save or update
         if ($office) {
             $office->update($data);
@@ -109,12 +109,24 @@ public function createMultipleBankAccounts(array $bankAccountsData): Collection
     foreach ($bankAccountsData as $accountData) {
         $bankAccount = BankAccount::create($accountData);
         $createdAccounts->add($bankAccount);
+        if (!empty($accountData['plan_comptable_id'])) {
+            $this->attachTierToAccount($accountData['plan_comptable_id'], $bankAccount);
+    }
+       
     }
     
     return $createdAccounts;
 }
 public function getAllBankAccounts(): Collection
 {
-    return BankAccount::all(['bank_name', 'account_number']);
+    return BankAccount::all(['bank_name', 'account_number', 'plan_comptable_id']);
+}
+private function attachTierToAccount($planComptableId, $entity)
+{
+    Tiers::create([
+        'plan_comptable_id' => $planComptableId,
+        'tierable_id' => $entity->id,
+        'tierable_type' => get_class($entity), // MaitreOuvrageSection or Fournisseur
+    ]);
 }
 }

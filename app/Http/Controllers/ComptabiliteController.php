@@ -458,7 +458,7 @@ public function createAccountPlanComptable(Request $request): JsonResponse
         'accounts' => 'required|array',
         'accounts.*.numero' => 'required|string|distinct|unique:plan_comptables,numero',
         'accounts.*.intitule' => 'required|string',
-        'accounts.*.intervalle' => 'nullable|string',
+       
     ]);
 
     try {
@@ -500,6 +500,24 @@ public function getAllAccountPlanComptable(): JsonResponse
         ], 500);
     }
 }
+public function getAllAccountPlanComptableForSelect(): JsonResponse
+{
+    try {
+        $plansComptables = $this->comptabiliteService->getAllAccountPlanComptableForSelect();
+
+        return response()->json([
+            'success' => true,
+            'data' => $plansComptables
+        ]);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la récupération des plans comptables',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 public function deleteAccountPlanComptable(int $id): JsonResponse
 {
     try {
@@ -524,7 +542,7 @@ public function updateAccountPlanComptable(Request $request, int $id): JsonRespo
         $plan = $this->comptabiliteService->updateAccountPlanComptable($id, [
             'numero' => $request->numero,
             'intitule' => $request->intitule,
-            'intervalle' => $request->intervalle,
+            
         ]);
 
         return response()->json([

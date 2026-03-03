@@ -736,6 +736,11 @@ public function createAccountPlanComptable(array $data)
 
 public function getAllAccountPlanComptable()
 {
+  $accounts = PlanComptable::with('tiers.tierable')->get();
+    return $accounts;
+}
+public function getAllAccountPlanComptableForSelect()
+{
     return PlanComptable::all();
 }
 public function deleteAccountPlanComptable(int $id)

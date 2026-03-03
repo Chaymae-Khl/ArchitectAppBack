@@ -6,6 +6,7 @@ use App\Interfaces\StatutJuridiqueServiceInterface;
 use App\Models\StatutJuri;
 use App\Models\MaitreOuvrage;
 use App\Models\MaitreOuvrageSection;
+use App\Models\Tiers;
 
 class StatutJuridiqueService implements StatutJuridiqueServiceInterface
 {
@@ -81,6 +82,8 @@ class StatutJuridiqueService implements StatutJuridiqueServiceInterface
 {
     return MaitreOuvrageSection::select([
         'id',
+       'statut_juridique',
+        'maitre_ouvrage',
         'denomination',
         'nom',
         'prenom',
@@ -91,8 +94,9 @@ class StatutJuridiqueService implements StatutJuridiqueServiceInterface
         'addresse',
         'email',
         'rc',
-        'ice'
-    ])->get();
+        'ice',
+        'plan_comptable_id'
+    ])->orderBy('created_at', 'desc')->get();
 }
 
 
@@ -101,6 +105,43 @@ class StatutJuridiqueService implements StatutJuridiqueServiceInterface
      */
     public function createMaitreOuvrage(array $data)
     {
-        return MaitreOuvrageSection::create($data);
+        $mo_data = MaitreOuvrageSection::create($data);
+          if (!empty($data['plan_comptable_id'])) {
+        $this->attachTierToAccount($data['plan_comptable_id'], $mo_data);
     }
+        return $mo_data;
+    }
+
+    // delete a Maitre Ouvrage by ID
+public function deleteMaitreOuvrageSection($id)
+{
+    $maitreOuvrage = MaitreOuvrageSection::with('offer')->findOrFail($id);
+    
+    // Check if it's linked to any offers
+    if ($maitreOuvrage->offer) {
+        throw new \Exception('Impossible de supprimer ce maître d\'ouvrage car il est lié à une offre.');
+    }
+    
+    $maitreOuvrage->delete();
+    return true;
+}
+public function updateMaitreOuvrage($id, array $data)
+{
+    $maitreOuvrage = MaitreOuvrageSection::findOrFail($id);
+
+    $maitreOuvrage->update($data);
+        if (!empty($data['plan_comptable_id'])) {
+            $this->attachTierToAccount($data['plan_comptable_id'], $maitreOuvrage);
+        }
+
+    return $maitreOuvrage;
+}
+private function attachTierToAccount($planComptableId, $entity)
+{
+    Tiers::create([
+        'plan_comptable_id' => $planComptableId,
+        'tierable_id' => $entity->id,
+        'tierable_type' => get_class($entity), // MaitreOuvrageSection or Fournisseur
+    ]);
+}
 }
