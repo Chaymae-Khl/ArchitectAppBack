@@ -13,9 +13,10 @@ return new class extends Migration
     {
         Schema::create('tiers', function (Blueprint $table) {
             $table->id();
-    $table->unsignedBigInteger('plan_comptable_id'); // the parent account
-    $table->unsignedBigInteger('tierable_id');       // the related model id
-    $table->string('tierable_type');                 // the related model class
+    $table->unsignedBigInteger('plan_comptable_id')->nullable(); // the parent account
+    $table->unsignedBigInteger('tierable_id')->nullable();       // the related model id
+    $table->string('tierable_type')->nullable();                 // the related model class
+     $table->string('name')->nullable();
     $table->timestamps();
         });
     }

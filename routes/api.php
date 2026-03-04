@@ -19,6 +19,7 @@ use App\Http\Controllers\ComptabiliteController;
 use App\Http\Controllers\FournisseurController;
 use App\Http\Controllers\PrestationSpecialeController;
 use App\Http\Controllers\AttendancerController;
+use App\Http\Controllers\TiersController;
 use App\Models\User;
 use App\Http\Controllers\CongeController;
 
@@ -252,7 +253,8 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
     Route::get('/GetFournisseur', [FournisseurController::class, 'getFournisseur']);
     Route::post('/CreateFournisseur', [FournisseurController::class, 'createFournisseur']);
     Route::get('/GetAllFournisseurData', [FournisseurController::class, 'getAllFournisseursInfos']);
-
+    Route::delete('/Fournisseur/delete/{id}', [FournisseurController::class, 'supprimerFournisseur']);
+Route::put('/fournisseursUpdate/{id}', [FournisseurController::class, 'updateFournisseur']);
     //Facture founisseur routes 
     Route::post('/Create-facture-fournisseur', [ComptabiliteController::class, 'storefactureFournisseur']);
     Route::get('/GetFournisseurFactures', [ComptabiliteController::class, 'getFactureFournisseur']);
@@ -272,6 +274,10 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
     Route::post('/Create-prestationspeciale', [PrestationSpecialeController::class, 'storePrestationSpesiale']);
     Route::get('/GetAllPrestationSpeciale', [PrestationSpecialeController::class, 'GetAllPrectationspeciale']);
     Route::post('/upload-devis', [PrestationSpecialeController::class, 'uploadDevis']);
+
+
+    //Tiers routes
+    Route::post('/CreateTiers', [TiersController::class, 'createTiers']);
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);

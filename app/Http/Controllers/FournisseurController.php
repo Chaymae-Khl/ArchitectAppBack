@@ -81,4 +81,48 @@ public function getFournisseur()
             ], 500);
         }
     }
+public function supprimerFournisseur($id)
+    {
+        try {
+            $this->service->supprimerFournisseur($id);
+            return response()->json([
+                'message' => 'Fournisseur deleted successfully'
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to delete Fournisseur',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+  public function updateFournisseur(Request $request, $id)
+{
+    $validated = $request->validate([
+        'Nomcomplet'=> 'nullable',
+        'Adresse'=> 'nullable',
+        'Email'=> 'nullable',
+        'Tel'=> 'nullable',
+        'Num_Enrgist_TVA'=> 'nullable',
+        'Infos_Supp'=> 'nullable',
+        'type_fournisseur_id'=> 'nullable',
+        'ICE'=> 'nullable',
+        'IF'=> 'nullable',
+        'plan_comptable_id'=> 'nullable'
+    ]);
+
+    try {
+        $fournisseur = $this->service->updateFournisseur($id, $validated);
+
+        return response()->json([
+            'message' => 'Fournisseur updated successfully',
+            'data' => $fournisseur
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to update fournisseur',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}  
 }

@@ -38,6 +38,8 @@ use App\Services\PrestationSpecialeService;
 use App\Interfaces\PrestationSpecialeInterface;
 use App\Services\CongeService;
 use App\Interfaces\CongeInterface;
+use App\Interfaces\TiersInterface;
+use App\Services\TiersService;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -61,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(FournisseurServiceInterface::class, FournisseurService::class);
         $this->app->bind(PrestationSpecialeInterface::class, PrestationSpecialeService::class);
         $this->app->bind(CongeInterface::class, CongeService::class);
+        $this->app->bind(TiersInterface::class, TiersService::class);
 
         }
 

@@ -10,4 +10,6 @@ interface FournisseurServiceInterface
         public function  createFournisseur(array $data);
         public function  getFournisseurs();
          public function getAllFournisseurs();
+         public function supprimerFournisseur($id);
+         public function updateFournisseur($id, array $data);
 }

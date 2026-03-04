@@ -16,27 +16,28 @@ class AuthService implements AuthServiceInterface
       protected const TOKEN_EXPIRATION_HOURS = 8;
     protected const MAX_LOGIN_ATTEMPTS = 5;
 
-  public function register(array $data): User
-    {
-        // 1️⃣ Create the user
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']),
-        ]);
+ public function register(array $data): User
+{
+    // 1️⃣ Create the user
+    $user = User::create([
+        'name' => $data['name'],
+        'email' => $data['email'],
+        'password' => Hash::make($data['password']),
+    ]);
 
-        // 2️⃣ Create the linked employee automatically
-        Employee::create([
-            'user_id' => $user->id,
-            // optional default values:
-            'Date_Embauche' => now(),
-            
-            'Salaire' => 0,
-        ]);
-  
-        // 3️⃣ Return the user (with employee relation eager loaded)
-        return $user->load('employee');
-    }
+    // 2️⃣ Assign default role
+    $user->assignRole('User'); // make sure 'User' role exists in your roles table
+
+    // 3️⃣ Create the linked employee automatically
+    Employee::create([
+        'user_id' => $user->id,
+        'Date_Embauche' => now(),
+        'Salaire' => 0,
+    ]);
+
+    // 4️⃣ Return the user with employee relation
+    return $user->load('employee');
+}
 
    public function login(array $credentials): array
 {

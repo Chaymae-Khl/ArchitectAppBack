@@ -48,4 +48,33 @@ class FournisseurService implements FournisseurServiceInterface
         'tierable_type' => get_class($entity), // MaitreOuvrageSection or Fournisseur
     ]);
 }
+
+public function supprimerFournisseur($id)
+{
+    $fournisseur = Fournisseur::findOrFail($id);
+    $fournisseur->delete();
+    return true;
+}
+public function updateFournisseur($id, array $data)
+{
+    $fournisseur = Fournisseur::findOrFail($id);
+
+    $fournisseur->update($data);
+
+    // Update or create tier if plan comptable exists
+    if (!empty($data['plan_comptable_id'])) {
+
+        Tiers::updateOrCreate(
+            [
+                'tierable_id' => $fournisseur->id,
+                'tierable_type' => Fournisseur::class
+            ],
+            [
+                'plan_comptable_id' => $data['plan_comptable_id']
+            ]
+        );
+    }
+
+    return $fournisseur->load('typeFournisseur');
+}
 }

@@ -11,6 +11,7 @@ class Tiers extends Model
         'plan_comptable_id',
         'tierable_id',
         'tierable_type',
+        'name',
     ];
 
  public function planComptable()
