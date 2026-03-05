@@ -7,6 +7,8 @@ use App\Models\Project;
  use App\Models\Offer;
  use App\Models\FactureFournisseur;
  use App\Models\PlanComptable;
+ use App\Models\journals;
+
 use Illuminate\Http\UploadedFile;
  use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -741,6 +743,7 @@ public function getAllAccountPlanComptable()
 }
 public function getAllAccountPlanComptableForSelect()
 {
+
     return PlanComptable::all();
 }
 public function deleteAccountPlanComptable(int $id)
@@ -754,5 +757,11 @@ public function updateAccountPlanComptable(int $id, array $data)
     $plan = PlanComptable::findOrFail($id);
     $plan->update($data);
     return $plan;
+}
+
+
+//Journals 
+public function GetAllJournals(){
+    return journals::all();
 }
 }

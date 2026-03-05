@@ -254,7 +254,7 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
     Route::post('/CreateFournisseur', [FournisseurController::class, 'createFournisseur']);
     Route::get('/GetAllFournisseurData', [FournisseurController::class, 'getAllFournisseursInfos']);
     Route::delete('/Fournisseur/delete/{id}', [FournisseurController::class, 'supprimerFournisseur']);
-Route::put('/fournisseursUpdate/{id}', [FournisseurController::class, 'updateFournisseur']);
+    Route::put('/fournisseursUpdate/{id}', [FournisseurController::class, 'updateFournisseur']);
     //Facture founisseur routes 
     Route::post('/Create-facture-fournisseur', [ComptabiliteController::class, 'storefactureFournisseur']);
     Route::get('/GetFournisseurFactures', [ComptabiliteController::class, 'getFactureFournisseur']);
@@ -265,9 +265,11 @@ Route::put('/fournisseursUpdate/{id}', [FournisseurController::class, 'updateFou
     Route::post('/CreatePlanComptable', [ComptabiliteController::class, 'createAccountPlanComptable']);
     Route::get('/GetPlanComptable', [ComptabiliteController::class, 'getAllAccountPlanComptable']);
     Route::get('/GetPlanComptableForSelect', [ComptabiliteController::class, 'getAllAccountPlanComptableForSelect']);
-
     Route::delete('/plan-comptable-Account/delete/{id}', [ComptabiliteController::class, 'deleteAccountPlanComptable']);
     Route::put('/plan-comptable-Account/update/{id}', [ComptabiliteController::class, 'updateAccountPlanComptable']);
+
+    //Jounals
+    Route::get('/GetJournals', [ComptabiliteController::class, 'getAllJournals']);
 
 
     //Prestation Specile routes

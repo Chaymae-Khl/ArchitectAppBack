@@ -33,9 +33,11 @@ interface ComptabiliteInterface
        //Plan Comptable
        public function  createAccountPlanComptable(array $data);
        public function  getAllAccountPlanComptable();
-              public function  getAllAccountPlanComptableForSelect();
+       public function  getAllAccountPlanComptableForSelect();
 
        public function  deleteAccountPlanComptable(int $id);
-public function updateAccountPlanComptable(int $id, array $data);
-
+       public function updateAccountPlanComptable(int $id, array $data);
+       
+       //Journals
+       public function GetAllJournals();
 }

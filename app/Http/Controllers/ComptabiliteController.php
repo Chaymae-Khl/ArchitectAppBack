@@ -559,4 +559,26 @@ public function updateAccountPlanComptable(Request $request, int $id): JsonRespo
         ], 500);
     }
 }
+
+
+//Journals
+public function getAllJournals(): JsonResponse
+{
+    try {
+        $Journals = $this->comptabiliteService->GetAllJournals();
+
+        return response()->json([
+            'success' => true,
+            'data' => $Journals
+        ]);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la récupération des journaux',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
 }
