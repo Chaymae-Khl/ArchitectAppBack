@@ -6,20 +6,26 @@ use Illuminate\Http\Request;
 use App\Interfaces\ComptabiliteInterface;
 use App\Http\Requests\StoreFactureRequest;
 use App\Models\Facture;
+use App\Models\Fournisseur;
 use App\Models\PlanComptable;
 use App\Services\FactureService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\File;
+use App\Interfaces\JournalEntriesInterface;
+use App\Models\FactureFournisseur;
 
 class ComptabiliteController extends Controller
 {
  
     private $comptabiliteService;
+    private $journalEntriesService;
 
-    public function __construct(ComptabiliteInterface $comptabiliteService)
+    public function __construct(ComptabiliteInterface $comptabiliteService,JournalEntriesInterface $journalEntriesService)
     {
         $this->comptabiliteService = $comptabiliteService;
+        $this->journalEntriesService = $journalEntriesService;
+
     }
 
     public function getProjectDetails($projectId)
@@ -342,7 +348,27 @@ public function storefactureFournisseur(Request $request)
          'facture_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         'justif_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
     ]);
-    
+
+   if($validated['Status_paiement']==='Payée'){
+    $fournisseur = Fournisseur::with('tierable')
+        ->find($validated['Fournisseur_id'] ?? null);
+
+    $fournisseurTierId = $fournisseur && $fournisseur->tierable
+        ? $fournisseur->tierable->id
+        : null;
+
+    $dataForJournalEntries = [
+        'num_facture'   => $validated['Ref_Facture'] ?? null,
+        'tier_id'       => $fournisseurTierId,
+        'date_echeance' => $validated['Date_paiement'] ?? null,
+        'debit'         => $validated['Montants'] ?? null,
+        'credit'        => null,
+    ];
+
+    $this->journalEntriesService
+        ->createEtriesForFactFournisseur($dataForJournalEntries);
+}
+
     $facture = $this->comptabiliteService->createFournisseurFacture(
         $validated,
         $request->file('facture_file'),
@@ -388,21 +414,6 @@ public function getFactureFournisseur()
     // In ComptabiliteController class, add this method:
 public function updatefactureFournisseur(Request $request, int $id)
 {
-    \Log::info('=== UPDATE FOURNISSEUR FACTURE REQUEST START ===');
-    \Log::info('Request all data:', $request->all());
-    \Log::info('Files:', [
-        'facture_file' => $request->hasFile('facture_file') ? 'has file' : 'no file',
-        'justif_file' => $request->hasFile('justif_file') ? 'has file' : 'no file'
-    ]);
-    
-    // Add debug for each field
-    \Log::info('Individual field check:');
-    \Log::info('Fournisseur_id: ' . $request->input('Fournisseur_id'));
-    \Log::info('Ref_Facture: ' . $request->input('Ref_Facture'));
-    \Log::info('Montants: ' . $request->input('Montants'));
-    \Log::info('Date_Facturation: ' . $request->input('Date_Facturation'));
-    \Log::info('Status_paiement: ' . $request->input('Status_paiement'));
-    \Log::info('Date_paiement: ' . $request->input('Date_paiement'));
     
     // Use more flexible validation - remove 'required' for all fields
     $validated = $request->validate([
@@ -415,9 +426,32 @@ public function updatefactureFournisseur(Request $request, int $id)
         'facture_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         'justif_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
     ]);
-    
-    \Log::info('Validated data:', $validated);
-    
+  
+$facture = FactureFournisseur::findOrFail($id);
+
+$oldStatus = $facture->Status_paiement;
+$newStatus = $validated['Status_paiement'] ?? null;
+
+if ($oldStatus !== 'Payée' && $newStatus === 'Payée') {
+//Journal Achat
+    $fournisseur = Fournisseur::with('tierable')
+        ->find($validated['Fournisseur_id'] ?? null);
+
+    $fournisseurTierId = $fournisseur && $fournisseur->tierable
+        ? $fournisseur->tierable->id
+        : null;
+
+    $dataForJournalEntries = [
+        'num_facture'   => $validated['Ref_Facture'] ?? null,
+        'tier_id'       => $fournisseurTierId,
+        'date_echeance' => $validated['Date_paiement'] ?? null,
+        'debit'         => $validated['Montants'] ?? null,
+        'credit'        => null,
+    ];
+
+    $this->journalEntriesService
+        ->createEtriesForFactFournisseur($dataForJournalEntries);
+}
     // Check if we have any data to update
     if (empty($validated)) {
         \Log::warning('No validated data received for update');
@@ -581,4 +615,23 @@ public function getAllJournals(): JsonResponse
     }
 }
 
+
+//Journals Entries
+
+   public function addNewEntriesForFactFournisseur(Request $request)
+    {
+        $request->validate([
+      
+        'num_facture'=> 'nullable',
+        'tier_id'=> 'nullable',
+          
+        'date_echeance'=> 'nullable',
+        'debit'=> 'nullable',
+        'credit'=> 'nullable'
+        ]);
+
+        $result = $this->journalEntriesService->createEtriesForFactFournisseur($request->all());
+
+        return response()->json($result, $result['success'] ? 201 : 500);
+    }
 }

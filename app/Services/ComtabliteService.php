@@ -761,7 +761,17 @@ public function updateAccountPlanComptable(int $id, array $data)
 
 
 //Journals 
-public function GetAllJournals(){
-    return journals::all();
+public function getAllJournals()
+{
+    return journals::with([
+        // Load journal entries
+        'journalEntries',
+        // Load Tier but only id and plan_comptable_id
+         'journalEntries.Tier.tierable' ,
+        // Load planComptable but only numero
+        'journalEntries.Tier.planComptable' => function($query) {
+            $query->select('id', 'numero');
+        },
+    ])->get();
 }
 }

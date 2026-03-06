@@ -22,11 +22,12 @@ class FournisseurService implements FournisseurServiceInterface
     
     public function getFournisseurs()
     {
-    return Fournisseur::select('id', 'Nomcomplet', 'type_fournisseur_id')
-        ->with(['typeFournisseur' => function ($query) {
-            $query->select('id', 'TypeName');
-        }])
-        ->get();
+   return Fournisseur::select('id', 'Nomcomplet', 'type_fournisseur_id')
+    ->with([
+        'typeFournisseur:id,TypeName',
+        'tierable'
+    ])
+    ->get();
     }
      public function getAllFournisseurs()
     {

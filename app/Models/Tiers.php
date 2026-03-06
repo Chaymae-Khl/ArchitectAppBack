@@ -24,4 +24,9 @@ public function tierable()
 {
     return $this->morphTo();
 }
+
+public function JournalEntries()
+    {
+        return $this->hasMany(JournalEntries::class, 'tier_id');
+    }
 }
