@@ -18,6 +18,9 @@ class FactureFournisseur extends Model
         'Date_paiement',
         'Justif_paiement',
         'AttachementFacture',
+        'montant_Tva',
+        'AchatAccount',
+        'TVAAccount'
        
     ];
      public function Fournisseur()

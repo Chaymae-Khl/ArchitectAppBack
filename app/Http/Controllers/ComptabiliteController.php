@@ -343,30 +343,62 @@ public function storefactureFournisseur(Request $request)
         'Ref_Facture' => 'nullable',
         'Date_Facturation' => 'nullable|date',
         'Montants' => 'nullable|numeric',
+        'montant_Tva'=> 'nullable|numeric',
         'Status_paiement' => 'nullable|string',
         'Date_paiement' => 'nullable|date',
+        'TVAAccount' => 'nullable',
+        'AchatAccount'=> 'nullable',
          'facture_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         'justif_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
     ]);
-
+$MontantHt=$validated['Montants']-$validated['montant_Tva'];
    if($validated['Status_paiement']==='Payée'){
-    $fournisseur = Fournisseur::with('tierable')
+    $fournisseur = Fournisseur::with('tierable.planComptable')
         ->find($validated['Fournisseur_id'] ?? null);
 
     $fournisseurTierId = $fournisseur && $fournisseur->tierable
         ? $fournisseur->tierable->id
+        : null; 
+    $fournisseurTierName= $fournisseur && $fournisseur->tierable
+        ? $fournisseur->tierable->Nomcomplet
         : null;
-
-    $dataForJournalEntries = [
+    $fournisseurPlanComptableId = $fournisseur && $fournisseur->tierable->planComptable
+        ? $fournisseur->tierable->planComptable->id
+        : null;
+    
+   $dataForJournalEntries = [
+     //Achat
+    [
+    'num_facture'   => $validated['Ref_Facture'] ?? null,
+    'tier_id'       => $fournisseurTierId,
+    'Account_Num'   => $validated['AchatAccount'] ?? null,
+    'libelle'       => 'Achats: fact n°' . ($validated['Ref_Facture'] ?? ''),
+    'debit'         => $MontantHt ?? null,
+    'credit'        => null,
+],
+    //TVA
+    [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'Account_Num'   =>$validated['TVAAccount'] ?? null,
+        'libelle'       => 'Etat - TVA recuperable 20%',
+        'debit'         => $validated['montant_Tva'] ??null,
+        'credit'        =>  null,
+    ],
+    //Fournisseur
+    [
+        'num_facture'   => $validated['Ref_Facture'] ?? null,
+        'tier_id'       => $fournisseurTierId,
+        'Account_Num'   => $fournisseurPlanComptableId,
+        'libelle'       => 'Fornisseur ' . ($fournisseurTierName ?? ''),
         'date_echeance' => $validated['Date_paiement'] ?? null,
-        'debit'         => $validated['Montants'] ?? null,
-        'credit'        => null,
-    ];
+        'debit'         => null,
+        'credit'        => $validated['Montants'] ?? null,
+    ]
+];
 
-    $this->journalEntriesService
-        ->createEtriesForFactFournisseur($dataForJournalEntries);
+$this->journalEntriesService->createEntriesForFactFournisseur($dataForJournalEntries);
+    
 }
 
     $facture = $this->comptabiliteService->createFournisseurFacture(
@@ -421,8 +453,11 @@ public function updatefactureFournisseur(Request $request, int $id)
         'Ref_Facture' => 'nullable|string|max:255',
         'Date_Facturation' => 'nullable|date',
         'Montants' => 'nullable|numeric|min:0',
+        'montant_Tva' => 'nullable|numeric|min:0',
         'Status_paiement' => 'nullable|string|max:255',
         'Date_paiement' => 'nullable|date',
+        'TVAAccount' => 'nullable',
+        'AchatAccount'=> 'nullable',
         'facture_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         'justif_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
     ]);
@@ -434,23 +469,53 @@ $newStatus = $validated['Status_paiement'] ?? null;
 
 if ($oldStatus !== 'Payée' && $newStatus === 'Payée') {
 //Journal Achat
-    $fournisseur = Fournisseur::with('tierable')
+    $fournisseur = Fournisseur::with('tierable.planComptable')
         ->find($validated['Fournisseur_id'] ?? null);
 
-    $fournisseurTierId = $fournisseur && $fournisseur->tierable
+      $fournisseurTierId = $fournisseur && $fournisseur->tierable
         ? $fournisseur->tierable->id
+        : null; 
+    $fournisseurTierName= $fournisseur && $fournisseur->tierable
+        ? $fournisseur->tierable->Nomcomplet
         : null;
+    $fournisseurPlanComptableId = $fournisseur && $fournisseur->tierable->planComptable
+        ? $fournisseur->tierable->planComptable->id
+        : null;
+            $MontantHt=$validated['Montants']-$validated['montant_Tva'];
 
-    $dataForJournalEntries = [
+  $dataForJournalEntries = [
+     //Achat
+    [
+    'num_facture'   => $validated['Ref_Facture'] ?? null,
+    'tier_id'       => $fournisseurTierId,
+    'Account_Num'   => $validated['AchatAccount'] ?? null,
+    'libelle'       => 'Achats: fact n°' . ($validated['Ref_Facture'] ?? ''),
+    'debit'         => $MontantHt ?? null,
+    'credit'        => null,
+],
+    //TVA
+    [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'Account_Num'   =>$validated['TVAAccount'] ?? null,
+        'libelle'       => 'Etat - TVA recuperable 20%',
+        'debit'         => $validated['montant_Tva'] ??null,
+        'credit'        =>  null,
+    ],
+    //Fournisseur
+    [
+        'num_facture'   => $validated['Ref_Facture'] ?? null,
+        'tier_id'       => $fournisseurTierId,
+        'Account_Num'   => $fournisseurPlanComptableId,
+        'libelle'       => 'Fornisseur ' . ($fournisseurTierName ?? ''),
         'date_echeance' => $validated['Date_paiement'] ?? null,
-        'debit'         => $validated['Montants'] ?? null,
-        'credit'        => null,
-    ];
+        'debit'         => null,
+        'credit'        => $validated['Montants'] ?? null,
+    ]
+];
 
     $this->journalEntriesService
-        ->createEtriesForFactFournisseur($dataForJournalEntries);
+        ->createEntriesForFactFournisseur($dataForJournalEntries);
 }
     // Check if we have any data to update
     if (empty($validated)) {
@@ -631,6 +696,25 @@ public function getAllJournals(): JsonResponse
         ]);
 
         $result = $this->journalEntriesService->createEtriesForFactFournisseur($request->all());
+
+        return response()->json($result, $result['success'] ? 201 : 500);
+    }
+      public function addNewEntriesForFactFournisseurFromForm(Request $request)
+    {
+        $request->validate([
+        'jour'=> 'nullable',
+        'date'=> 'nullable',
+        'num_facture'=> 'nullable',
+        'tier_id'=> 'nullable',
+        'journal_id'=> 'nullable',
+        'libelle'=> 'nullable',
+        'date_echeance'=> 'nullable',
+        'Account_Num'=> 'nullable',
+        'debit'=> 'nullable',
+        'credit'=> 'nullable'
+        ]);
+
+        $result = $this->journalEntriesService->createEntriesForFactForform($request->all());
 
         return response()->json($result, $result['success'] ? 201 : 500);
     }

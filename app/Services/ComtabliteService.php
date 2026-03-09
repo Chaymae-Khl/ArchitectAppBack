@@ -766,6 +766,7 @@ public function getAllJournals()
     return journals::with([
         // Load journal entries
         'journalEntries',
+        'journalEntries.Account',
         // Load Tier but only id and plan_comptable_id
          'journalEntries.Tier.tierable' ,
         // Load planComptable but only numero

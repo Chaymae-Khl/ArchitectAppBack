@@ -11,14 +11,27 @@ use App\Models\TypeFournisseur;
 
 class JournalEntriesService implements JournalEntriesInterface
 {
-       public function createEtriesForFactFournisseur(array $data)
-    {
-     $data['date'] = date('Y-m-d');
-     $data['jour'] = date('d');
-     $jornal = journals::find(1);
-     $data['journal_id'] = $jornal ? $jornal->id : null;
-   $data['libelle'] = 'Achats: fact n°' . ($data['num_facture'] ?? '');
-     $entriesData= JournalEntries::create($data);
-     return  $entriesData;
+     public function createEntriesForFactFournisseur(array $entries)
+{
+    $journal = journals::find(1);
+    $savedEntries = [];
+
+  foreach ($entries as $data) {
+
+    if (!is_array($data)) {
+        continue;
     }
+
+    $data['date'] = date('Y-m-d');
+    $data['jour'] = date('d');
+    $data['journal_id'] = $journal ? $journal->id : null;
+
+    $savedEntries[] = JournalEntries::create($data);
+}
+
+    return $savedEntries;
+}
+public function createEntriesForFactForform($entries){
+   return JournalEntries::create($entries);
+}
 }

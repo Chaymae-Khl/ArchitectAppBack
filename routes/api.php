@@ -274,7 +274,7 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
 
     //JournalEntries
     Route::post('/NewEntriesForFactFournisseur', [ComptabiliteController::class, 'addNewEntriesForFactFournisseur']);
-
+    Route::post('/NewEntriesForFactFournisseurForForm', [ComptabiliteController::class, 'addNewEntriesForFactFournisseurFromForm']);
 
     //Prestation Specile routes
     Route::post('/Create-prestationspeciale', [PrestationSpecialeController::class, 'storePrestationSpesiale']);

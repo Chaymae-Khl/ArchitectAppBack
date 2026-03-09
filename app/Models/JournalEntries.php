@@ -14,6 +14,7 @@ class JournalEntries extends Model
         'journal_id',
         'libelle',
         'date_echeance',
+        'Account_Num',
         'debit',
         'credit'
     ];
@@ -21,6 +22,10 @@ class JournalEntries extends Model
        public function Tier()
     {
         return $this->belongsTo(Tiers::class);
+    } 
+    public function Account()
+    {
+        return $this->belongsTo(PlanComptable::class, 'Account_Num');
     }
        public function Journal()
     {

@@ -16,6 +16,8 @@ return new class extends Migration
             $table->string('jour')->nullable();
             $table->date('date')->nullable();
             $table->string('num_facture')->nullable();
+            $table->foreignId('Account_Num')->nullable()->constrained('plan_comptables')->onDelete('cascade');
+
             $table->foreignId('tier_id')->nullable()->constrained('tiers')->onDelete('cascade');
             $table->foreignId('journal_id')->nullable()->constrained('journals')->onDelete('cascade');
             $table->string('libelle')->nullable();

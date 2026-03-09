@@ -7,6 +7,7 @@ use Illuminate\Support\Collection;
 
 interface JournalEntriesInterface
 {
-    public function createEtriesForFactFournisseur(array $data);
-  
+    public function createEntriesForFactFournisseur(array $entries);
+      public function createEntriesForFactForform($entries);
+
 }
