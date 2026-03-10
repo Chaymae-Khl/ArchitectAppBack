@@ -31,7 +31,19 @@ class JournalEntriesService implements JournalEntriesInterface
 
     return $savedEntries;
 }
-public function createEntriesForFactForform($entries){
-   return JournalEntries::create($entries);
+public function createEntriesForFactForform($entries)
+{
+    $entry = JournalEntries::create($entries);
+
+    return [
+        'success' => true,
+        'data' => $entry
+    ];
 }
+public function DeleteEntriesForFact($id){
+     $entry = JournalEntries::findOrFail($id);
+    $entry->delete();
+}
+
+ 
 }

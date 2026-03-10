@@ -744,7 +744,7 @@ public function getAllAccountPlanComptable()
 public function getAllAccountPlanComptableForSelect()
 {
 
-    return PlanComptable::all();
+    return PlanComptable::with(['tiers','tiers.tierable' ])->get();
 }
 public function deleteAccountPlanComptable(int $id)
 {

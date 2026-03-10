@@ -706,6 +706,7 @@ public function getAllJournals(): JsonResponse
         'date'=> 'nullable',
         'num_facture'=> 'nullable',
         'tier_id'=> 'nullable',
+        'reference'=> 'nullable',
         'journal_id'=> 'nullable',
         'libelle'=> 'nullable',
         'date_echeance'=> 'nullable',
@@ -718,4 +719,23 @@ public function getAllJournals(): JsonResponse
 
         return response()->json($result, $result['success'] ? 201 : 500);
     }
+    public function deleteEntryById(int $id): JsonResponse
+{
+    try {
+        $this->journalEntriesService->DeleteEntriesForFact($id);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Entry supprimé avec succès'
+        ]);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la suppression du Entry',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+ 
 }

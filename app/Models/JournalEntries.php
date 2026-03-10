@@ -10,6 +10,7 @@ class JournalEntries extends Model
         'jour',
         'date',
         'num_facture',
+        'reference',
         'tier_id',
         'journal_id',
         'libelle',

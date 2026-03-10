@@ -9,5 +9,7 @@ interface JournalEntriesInterface
 {
     public function createEntriesForFactFournisseur(array $entries);
       public function createEntriesForFactForform($entries);
+      public function DeleteEntriesForFact($id);
 
+ 
 }
