@@ -119,7 +119,7 @@ public function createMultipleBankAccounts(array $bankAccountsData): Collection
 }
 public function getAllBankAccounts(): Collection
 {
-    return BankAccount::all(['bank_name', 'account_number', 'plan_comptable_id']);
+    return BankAccount::all(['id','bank_name', 'account_number', 'plan_comptable_id']);
 }
 private function attachTierToAccount($planComptableId, $entity)
 {

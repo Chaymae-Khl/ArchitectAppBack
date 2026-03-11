@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\File;
 use App\Interfaces\JournalEntriesInterface;
 use App\Models\FactureFournisseur;
+use App\Models\BankAccount;
 
 class ComptabiliteController extends Controller
 {
@@ -348,10 +349,15 @@ public function storefactureFournisseur(Request $request)
         'Date_paiement' => 'nullable|date',
         'TVAAccount' => 'nullable',
         'AchatAccount'=> 'nullable',
-         'facture_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+        'facture_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         'justif_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+        'Mode_Paiement' => 'nullable',
+        'Montant_HT' => 'nullable',
+        'BanqueName' => 'nullable',
+        'CaisseAccount' => 'nullable'
     ]);
-$MontantHt=$validated['Montants']-$validated['montant_Tva'];
+$MontantHt = ($validated['Montants'] ?? 0) - ($validated['montant_Tva'] ?? 0);
+$validated['Montant_HT'] = $MontantHt;
    if($validated['Status_paiement']==='Payée'){
     $fournisseur = Fournisseur::with('tierable.planComptable')
         ->find($validated['Fournisseur_id'] ?? null);
@@ -372,8 +378,8 @@ $MontantHt=$validated['Montants']-$validated['montant_Tva'];
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $fournisseurTierId,
     'Account_Num'   => $validated['AchatAccount'] ?? null,
-    'libelle'       => 'Achats: fact n°' . ($validated['Ref_Facture'] ?? ''),
-    'debit'         => $MontantHt ?? null,
+    'libelle'       => 'Achats: facture n°' . ($validated['Ref_Facture'] ?? ''),
+    'debit'         => $validated['Montant_HT'] ?? null,
     'credit'        => null,
 ],
     //TVA
@@ -398,7 +404,67 @@ $MontantHt=$validated['Montants']-$validated['montant_Tva'];
 ];
 
 $this->journalEntriesService->createEntriesForFactFournisseur($dataForJournalEntries);
+
+    if($validated['Mode_Paiement']==='Espèce'){
+ $dataForJournalEntriesCaisse = [
+     //Fournisseur
+    [
+        'num_facture'   => $validated['Ref_Facture'] ?? null,
+        'tier_id'       => $fournisseurTierId,
+        'Account_Num'   =>$fournisseurPlanComptableId,
+        'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
+        'debit'         => $validated['Montants'] ??null,
+        'credit'        =>  null,
+    ]  ,
+    //Caisse
+   [
+    'num_facture'   => $validated['Ref_Facture'] ?? null,
+    'tier_id'       => $fournisseurTierId,
+    'Account_Num'   => $validated['CaisseAccount'] ?? null,
+    'libelle'       => 'Paiement facture n°' . ($validated['Ref_Facture'] ?? ''),
+    'debit'         => null,
+    'credit'        => $validated['Montants'] ??null,
+]
     
+];
+$this->journalEntriesService->createEntriesForFactFournisseurCaisse($dataForJournalEntriesCaisse);
+
+    }
+
+    // Banque/Cheque
+  elseif($validated['Mode_Paiement']==='Chèque' || $validated['Mode_Paiement']==='Virement'){
+      $bank = BankAccount::find($validated['BanqueName'] ?? null);
+$BankAccountPlanComptableId = $bank ? $bank->plan_comptable_id : null;
+ $dataForJournalEntriesBanque = [
+     //Fournisseur
+    [
+        'num_facture'   => $validated['Ref_Facture'] ?? null,
+        'tier_id'       => $fournisseurTierId,
+        'Account_Num'   =>$fournisseurPlanComptableId,
+        'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
+        'debit'         => $validated['Montants'] ??null,
+        'credit'        =>  null,
+    ]  ,
+    //Banque
+   [
+    'num_facture'   => $validated['Ref_Facture'] ?? null,
+    'tier_id'       => $fournisseurTierId,
+    'Account_Num'   => $BankAccountPlanComptableId ?? null,
+    'libelle' => (
+        ($validated['Mode_Paiement'] ?? '') === 'Virement' ? 'Virement facture n°' :
+        ((($validated['Mode_Paiement'] ?? '') === 'Chèque' || ($validated['Mode_Paiement'] ?? '') === 'Cheque') ? 'Chèque facture n°' :
+        'Paiement facture n°')
+    ) . ($validated['Ref_Facture'] ?? ''),
+    'debit'         => null,
+    'credit'        => $validated['Montants'] ??null,
+]
+    
+];
+$this->journalEntriesService->createEntriesForFactFournisseurBanque($dataForJournalEntriesBanque);
+
+    }
+
+
 }
 
     $facture = $this->comptabiliteService->createFournisseurFacture(
@@ -460,6 +526,10 @@ public function updatefactureFournisseur(Request $request, int $id)
         'AchatAccount'=> 'nullable',
         'facture_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         'justif_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+           'Mode_Paiement' => 'nullable',
+        'Montant_HT' => 'nullable',
+        'BanqueName' => 'nullable',
+        'CaisseAccount' => 'nullable'
     ]);
   
 $facture = FactureFournisseur::findOrFail($id);
@@ -468,6 +538,8 @@ $oldStatus = $facture->Status_paiement;
 $newStatus = $validated['Status_paiement'] ?? null;
 
 if ($oldStatus !== 'Payée' && $newStatus === 'Payée') {
+    $MontantHt = ($validated['Montants'] ?? 0) - ($validated['montant_Tva'] ?? 0);
+$validated['Montant_HT'] = $MontantHt;
 //Journal Achat
     $fournisseur = Fournisseur::with('tierable.planComptable')
         ->find($validated['Fournisseur_id'] ?? null);
@@ -516,6 +588,64 @@ if ($oldStatus !== 'Payée' && $newStatus === 'Payée') {
 
     $this->journalEntriesService
         ->createEntriesForFactFournisseur($dataForJournalEntries);
+          if($validated['Mode_Paiement']==='Espèce'){
+ $dataForJournalEntriesCaisse = [
+     //Fournisseur
+    [
+        'num_facture'   => $validated['Ref_Facture'] ?? null,
+        'tier_id'       => $fournisseurTierId,
+        'Account_Num'   =>$fournisseurPlanComptableId,
+        'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
+        'debit'         => $validated['Montants'] ??null,
+        'credit'        =>  null,
+    ]  ,
+    //Caisse
+   [
+    'num_facture'   => $validated['Ref_Facture'] ?? null,
+    'tier_id'       => $fournisseurTierId,
+    'Account_Num'   => $validated['CaisseAccount'] ?? null,
+    'libelle'       => 'Paiement facture n°' . ($validated['Ref_Facture'] ?? ''),
+    'debit'         => null,
+    'credit'        => $validated['Montants'] ??null,
+]
+    
+];
+$this->journalEntriesService->createEntriesForFactFournisseurCaisse($dataForJournalEntriesCaisse);
+
+    }
+
+    // Banque/Cheque
+  elseif($validated['Mode_Paiement']==='Chèque' || $validated['Mode_Paiement']==='Virement'){
+      $bank = BankAccount::find($validated['BanqueName'] ?? null);
+$BankAccountPlanComptableId = $bank ? $bank->plan_comptable_id : null;
+ $dataForJournalEntriesBanque = [
+     //Fournisseur
+    [
+        'num_facture'   => $validated['Ref_Facture'] ?? null,
+        'tier_id'       => $fournisseurTierId,
+        'Account_Num'   =>$fournisseurPlanComptableId,
+        'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
+        'debit'         => $validated['Montants'] ??null,
+        'credit'        =>  null,
+    ]  ,
+    //Banque
+   [
+    'num_facture'   => $validated['Ref_Facture'] ?? null,
+    'tier_id'       => $fournisseurTierId,
+    'Account_Num'   => $BankAccountPlanComptableId ?? null,
+    'libelle' => (
+        ($validated['Mode_Paiement'] ?? '') === 'Virement' ? 'Virement facture n°' :
+        ((($validated['Mode_Paiement'] ?? '') === 'Chèque' || ($validated['Mode_Paiement'] ?? '') === 'Cheque') ? 'Chèque facture n°' :
+        'Paiement facture n°')
+    ) . ($validated['Ref_Facture'] ?? ''),
+    'debit'         => null,
+    'credit'        => $validated['Montants'] ??null,
+]
+    
+];
+$this->journalEntriesService->createEntriesForFactFournisseurBanque($dataForJournalEntriesBanque);
+
+    }
 }
     // Check if we have any data to update
     if (empty($validated)) {

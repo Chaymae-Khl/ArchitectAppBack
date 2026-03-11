@@ -20,8 +20,11 @@ class FactureFournisseur extends Model
         'AttachementFacture',
         'montant_Tva',
         'AchatAccount',
-        'TVAAccount'
-       
+        'TVAAccount',
+        'Mode_Paiement',
+        'Montant_HT',
+        'BanqueName',
+        'CaisseAccount'
     ];
      public function Fournisseur()
     {

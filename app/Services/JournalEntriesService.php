@@ -11,9 +11,52 @@ use App\Models\TypeFournisseur;
 
 class JournalEntriesService implements JournalEntriesInterface
 {
-     public function createEntriesForFactFournisseur(array $entries)
+  //journal Achat
+  public function createEntriesForFactFournisseur(array $entries)
 {
     $journal = journals::find(1);
+    $savedEntries = [];
+
+  foreach ($entries as $data) {
+
+    if (!is_array($data)) {
+        continue;
+    }
+
+    $data['date'] = date('Y-m-d');
+    $data['jour'] = date('d');
+    $data['journal_id'] = $journal ? $journal->id : null;
+
+    $savedEntries[] = JournalEntries::create($data);
+}
+
+    return $savedEntries;
+}
+//journal Caisse
+public function createEntriesForFactFournisseurCaisse(array $entries)
+{
+    $journal = journals::find(4);
+    $savedEntries = [];
+
+  foreach ($entries as $data) {
+
+    if (!is_array($data)) {
+        continue;
+    }
+
+    $data['date'] = date('Y-m-d');
+    $data['jour'] = date('d');
+    $data['journal_id'] = $journal ? $journal->id : null;
+
+    $savedEntries[] = JournalEntries::create($data);
+}
+
+    return $savedEntries;
+}
+//journal Banque
+public function createEntriesForFactFournisseurBanque(array $entries)
+{
+    $journal = journals::find(3);
     $savedEntries = [];
 
   foreach ($entries as $data) {
