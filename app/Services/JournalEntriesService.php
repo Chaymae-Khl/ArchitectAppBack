@@ -32,6 +32,33 @@ class JournalEntriesService implements JournalEntriesInterface
 
     return $savedEntries;
 }
+
+  //journal Vente
+  public function createEntriesForFactClient(array $entries)
+{
+    $journal = journals::find(2);
+    $savedEntries = [];
+
+  foreach ($entries as $data) {
+
+    if (!is_array($data)) {
+        continue;
+    }
+
+    $data['date'] = date('Y-m-d');
+    $data['jour'] = date('d');
+    $data['journal_id'] = $journal ? $journal->id : null;
+
+    $savedEntries[] = JournalEntries::create($data);
+}
+
+    return $savedEntries;
+}
+
+
+
+
+
 //journal Caisse
 public function createEntriesForFactFournisseurCaisse(array $entries)
 {

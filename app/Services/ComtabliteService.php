@@ -358,7 +358,18 @@ public function updateFactureDetails(int $factureId, array $data): ?Facture
         if (isset($data['Remarque'])) {
             $updates['Remarque'] = $data['Remarque'];
         }
-        
+        if (isset($data['VenteAccount'])) {
+            $updates['VenteAccount'] = $data['VenteAccount'];
+        }
+        if (isset($data['TVAAccount'])) {
+            $updates['TVAAccount'] = $data['TVAAccount'];
+        }
+        if (isset($data['BanqueName'])) {
+            $updates['BanqueName'] = $data['BanqueName'];
+        }
+        if (isset($data['CaisseAccount'])) {
+            $updates['CaisseAccount'] = $data['CaisseAccount'];
+        }
         \Log::info('Updates to apply:', $updates);
         
         // Apply updates

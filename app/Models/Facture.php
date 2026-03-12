@@ -36,7 +36,11 @@ class Facture extends Model
         'NumeroExonoration',
         'ModalitePaiement',
         'nmbr_jours',
-        'FactureSignedFile'
+        'FactureSignedFile',
+        'VenteAccount',
+        'TVAAccount',
+        'BanqueName',
+        'CaisseAccount'
     ];
 
     protected $casts = [

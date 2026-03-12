@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\File;
 use App\Interfaces\JournalEntriesInterface;
 use App\Models\FactureFournisseur;
 use App\Models\BankAccount;
+use App\Models\MaitreOuvrageSection;
 
 class ComptabiliteController extends Controller
 {
@@ -270,7 +271,11 @@ public function savePDF(Request $request, string $factureId): JsonResponse
     $statut = $request->input('statut');
     $modePaiement = $request->input('Mode_Paiement');
     $remarque = $request->input('Remarque');
-    
+    $VenteAccount = $request->input('VenteAccount');
+    $TVAAccount = $request->input('TVAAccount');
+    $BanqueName = $request->input('BanqueName');
+    $CaisseAccount = $request->input('CaisseAccount');
+ 
     \Log::info('Form data values:', [
         'statut' => $statut,
         'Mode_Paiement' => $modePaiement,
@@ -279,17 +284,80 @@ public function savePDF(Request $request, string $factureId): JsonResponse
     
     $request->validate([
         'statut' => 'nullable',
+          'VenteAccount' => 'nullable',
+        'TVAAccount' => 'nullable',
+        'BanqueName' => 'nullable',
+        'CaisseAccount' => 'nullable',
         'Mode_Paiement' => 'nullable',
         'UploadedFile' => 'nullable',
         'Remarque' => 'nullable',
     ]);
-    
+       if($statut==='Payée'){
+    $Facture = Facture::with('maitreOuvrage')->find($id ?? null);
+    $mo = MaitreOuvrageSection::with('tierable.planComptable')
+        ->find($Facture->maitreOuvrage->id ?? null);
+        $MoTierId = $mo && $mo->tierable
+        ? $mo->tierable->id
+        : null;
+        $moTierNom= $mo
+        ? $mo->nom
+        : null;
+        $moTierpreNom= $mo
+        ? $mo->prenom
+        : null;
+        $moPlanComptableId = $mo && $mo->tierable->planComptable
+        ? $mo->tierable->planComptable->id
+        : null;
+  $dataForJournalEntries = [
+     //vente
+    [
+    'num_facture'   => $Facture->numero_facture ?? null,
+    'tier_id'       => $MoTierId,
+    'Account_Num'   => $VenteAccount ?? null,
+    'libelle'       => 'Ventes: facture n°' . ($Facture->numero_facture  ?? ''),
+    'debit'         =>  null,
+    'credit'        => $Facture->montant_ht ?? null,
+],
+    //TVA
+    [
+        'num_facture'   => $Facture->numero_facture ?? null,
+        'tier_id'       => $MoTierId,
+        'Account_Num'   =>$TVAAccount ?? null,
+        'libelle'       => 'Etat - TVA Facturée 20%',
+        'debit'         =>  null,
+        'credit'        =>  $Facture->montant_tva ?? null,
+    ],
+    //client
+    [
+        'num_facture'   => $Facture->numero_facture  ?? null,
+        'tier_id'       => $MoTierId,
+        'Account_Num'   => $moPlanComptableId,
+        'libelle'       => 'Client ' . ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
+        'date_echeance' =>null,
+        'debit'         =>  $Facture->montant_ttc ?? null,
+        'credit'        =>  null,
+    ]
+];
+
+$this->journalEntriesService->createEntriesForFactClient($dataForJournalEntries);
+
+
+
+
+
+
+
+       }
     $facture = $this->comptabiliteService->updateFactureDetails(
         $id, 
         [
             'statut' => $statut,
             'Mode_Paiement' => $modePaiement,
             'Remarque' => $remarque,
+            'VenteAccount' => $VenteAccount,
+            'TVAAccount' => $TVAAccount,
+            'BanqueName' => $BanqueName,
+            'CaisseAccount' => $CaisseAccount,
             'UploadedFile' => $request->file('UploadedFile')
         ]
     );
