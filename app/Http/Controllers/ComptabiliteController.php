@@ -275,7 +275,8 @@ public function savePDF(Request $request, string $factureId): JsonResponse
     $TVAAccount = $request->input('TVAAccount');
     $BanqueName = $request->input('BanqueName');
     $CaisseAccount = $request->input('CaisseAccount');
- 
+    $date_echeance = $request->input('date_echeance');
+
     \Log::info('Form data values:', [
         'statut' => $statut,
         'Mode_Paiement' => $modePaiement,
@@ -291,13 +292,17 @@ public function savePDF(Request $request, string $factureId): JsonResponse
         'Mode_Paiement' => 'nullable',
         'UploadedFile' => 'nullable',
         'Remarque' => 'nullable',
-    ]);
-       if($statut==='Payée'){
+        'date_echeance'=> 'nullable',
+
+    ]); 
     $Facture = Facture::with('maitreOuvrage')->find($id ?? null);
+    $oldStatus = $Facture->statut;
+$newStatus =$statut ?? null;
+     if ($oldStatus !== 'Payée' && $newStatus === 'Payée') {
     $mo = MaitreOuvrageSection::with('tierable.planComptable')
-        ->find($Facture->maitreOuvrage->id ?? null);
-        $MoTierId = $mo && $mo->tierable
-        ? $mo->tierable->id
+        ->find($Facture->MO_id ?? null);
+        $MoTierId = $mo 
+        ? $mo->tierable?->id
         : null;
         $moTierNom= $mo
         ? $mo->nom
@@ -305,7 +310,7 @@ public function savePDF(Request $request, string $factureId): JsonResponse
         $moTierpreNom= $mo
         ? $mo->prenom
         : null;
-        $moPlanComptableId = $mo && $mo->tierable->planComptable
+        $moPlanComptableId = $mo && $mo->tierable
         ? $mo->tierable->planComptable->id
         : null;
   $dataForJournalEntries = [
@@ -333,21 +338,16 @@ public function savePDF(Request $request, string $factureId): JsonResponse
         'tier_id'       => $MoTierId,
         'Account_Num'   => $moPlanComptableId,
         'libelle'       => 'Client ' . ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
-        'date_echeance' =>null,
+        'date_echeance' => $date_echeance,
         'debit'         =>  $Facture->montant_ttc ?? null,
         'credit'        =>  null,
     ]
 ];
 
 $this->journalEntriesService->createEntriesForFactClient($dataForJournalEntries);
+ }
 
-
-
-
-
-
-
-       }
+      
     $facture = $this->comptabiliteService->updateFactureDetails(
         $id, 
         [
@@ -357,8 +357,9 @@ $this->journalEntriesService->createEntriesForFactClient($dataForJournalEntries)
             'VenteAccount' => $VenteAccount,
             'TVAAccount' => $TVAAccount,
             'BanqueName' => $BanqueName,
-            'CaisseAccount' => $CaisseAccount,
-            'UploadedFile' => $request->file('UploadedFile')
+             'CaisseAccount' => $CaisseAccount,
+            'UploadedFile' => $request->file('UploadedFile'),
+            'date_echeance' => $date_echeance,
         ]
     );
     

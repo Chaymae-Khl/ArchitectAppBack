@@ -40,7 +40,8 @@ class Facture extends Model
         'VenteAccount',
         'TVAAccount',
         'BanqueName',
-        'CaisseAccount'
+        'CaisseAccount',
+        'date_echeance'
     ];
 
     protected $casts = [
@@ -72,43 +73,31 @@ public static function generateInvoiceNumber(?int $offerId): string
     $year = date('y');
     $month = date('m');
 
-    // If no offer ID, generate a standard invoice number
     if (!$offerId) {
-        // Get the last invoice for the current month and year with type "standard" or null Offer_id
+
         $lastInvoice = self::whereNull('Offer_id')
             ->whereYear('created_at', date('Y'))
-            ->whereMonth('created_at', date('m'))
-            ->orderBy('id', 'desc')
+            ->whereMonth('created_at', $month)
+            ->orderByDesc('id')
             ->first();
 
-        if ($lastInvoice) {
-            // Extract the sequence number from the existing invoice
-            $parts = explode('-', $lastInvoice->numero_facture);
-            $lastSequence = end($parts);
-            $sequence = intval($lastSequence) + 1;
-        } else {
-            // First invoice of the month
-            $sequence = 1;
-        }
+        $sequence = $lastInvoice
+            ? intval(substr($lastInvoice->numero_facture, -3)) + 1
+            : 1;
 
-        return "FACT-STD-{$year}-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
+        return "FACT-STD-$year-$month-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
     }
 
-    // For project invoices (with Offer_id)
     $lastInvoice = self::where('Offer_id', $offerId)
         ->whereYear('created_at', date('Y'))
-        ->whereMonth('created_at', date('m'))
-        ->orderBy('id', 'desc')
+        ->whereMonth('created_at', $month)
+        ->orderByDesc('id')
         ->first();
 
-    if ($lastInvoice) {
-        $parts = explode('-', $lastInvoice->numero_facture);
-        $lastSequence = end($parts);
-        $sequence = intval($lastSequence) + 1;
-    } else {
-        $sequence = 1;
-    }
+    $sequence = $lastInvoice
+        ? intval(substr($lastInvoice->numero_facture, -3)) + 1
+        : 1;
 
-    return "FACT-{$year}-0{$offerId}-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
+    return "FACT-D$offerId-$year-$month-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
 }
 }

@@ -37,7 +37,7 @@ class StoreFactureRequest extends FormRequest
             'NumeroExonoration' => 'sometimes|string|nullable',
             'ModalitePaiement' => 'sometimes|nullable',
             'nmbr_jours' => 'sometimes|integer|nullable',
-
+            'date_echeance'=> 'nullable',
         ];
     }
 }

@@ -143,17 +143,23 @@ class ComtabliteService implements ComptabiliteInterface
 
     //Factures methods
 
-   public function createFacture(array $data): Facture
+public function createFacture(array $data): Facture
 {
     return DB::transaction(function () use ($data) {
 
         $offerId = $data['Offer_id'] ?? null;
         $numeroFacture = Facture::generateInvoiceNumber($offerId);
+        // If MO_id is not provided, try to use the first maitreOuvrageSection of the offer
+      if (empty($data['MO_id'])) {
+    $offerdata = Offer::with('maitreOuvrageSections')->find($offerId);
 
+    $data['MO_id'] = $offerdata->maitreOuvrageSections->first()->id ?? null;
+}
         $facture = Facture::create([
             'numero_facture' => $numeroFacture,
             'Offer_id' => $data['Offer_id'] ?? null,
             'MO_id' => $data['MO_id'] ?? null,
+            'date_echeance' => $data['date_echeance'] ?? null,
             'type_facture' => $data['type_facture'],
             'montant_ht' => $data['montant_ht'],
             'taux_tva' => $data['taux_tva'],
@@ -369,6 +375,9 @@ public function updateFactureDetails(int $factureId, array $data): ?Facture
         }
         if (isset($data['CaisseAccount'])) {
             $updates['CaisseAccount'] = $data['CaisseAccount'];
+        }
+        if (isset($data['date_echeance'])) {
+            $updates['date_echeance'] = $data['date_echeance'];
         }
         \Log::info('Updates to apply:', $updates);
         
