@@ -38,6 +38,9 @@ class StoreFactureRequest extends FormRequest
             'ModalitePaiement' => 'sometimes|nullable',
             'nmbr_jours' => 'sometimes|integer|nullable',
             'date_echeance'=> 'nullable',
+            'NumCheque'=> 'nullable',
+            'TVA_taux'=> 'nullable',
+            'montant_HT'=> 'nullable',
         ];
     }
 }

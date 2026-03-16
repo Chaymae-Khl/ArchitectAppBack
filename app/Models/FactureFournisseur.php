@@ -24,7 +24,9 @@ class FactureFournisseur extends Model
         'Mode_Paiement',
         'Montant_HT',
         'BanqueName',
-        'CaisseAccount'
+        'CaisseAccount',
+        'NumCheque',
+        'TVA_taux'
     ];
      public function Fournisseur()
     {

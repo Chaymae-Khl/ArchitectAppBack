@@ -17,6 +17,8 @@ class JournalsSeeder extends Seeder
         journals::firstOrCreate(['name' => 'Vente']);
         journals::firstOrCreate(['name' => 'Banque']);
         journals::firstOrCreate(['name' => 'Caisse']);
+        journals::firstOrCreate(['name' => 'Salaire']);
+
         journals::firstOrCreate(['name' => 'Operations Diverses']);
      }
 }

@@ -276,6 +276,9 @@ public function savePDF(Request $request, string $factureId): JsonResponse
     $BanqueName = $request->input('BanqueName');
     $CaisseAccount = $request->input('CaisseAccount');
     $date_echeance = $request->input('date_echeance');
+    $NumCheque = $request->input('NumCheque');
+    $TVA_taux = $request->input('TVA_taux');
+ 
 
     \Log::info('Form data values:', [
         'statut' => $statut,
@@ -293,7 +296,7 @@ public function savePDF(Request $request, string $factureId): JsonResponse
         'UploadedFile' => 'nullable',
         'Remarque' => 'nullable',
         'date_echeance'=> 'nullable',
-
+     
     ]); 
     $Facture = Facture::with('maitreOuvrage')->find($id ?? null);
     $oldStatus = $Facture->statut;
@@ -360,7 +363,8 @@ $this->journalEntriesService->createEntriesForFactClient($dataForJournalEntries)
              'CaisseAccount' => $CaisseAccount,
             'UploadedFile' => $request->file('UploadedFile'),
             'date_echeance' => $date_echeance,
-        ]
+           
+        ] 
     );
     
     if (!$facture) {
@@ -405,8 +409,7 @@ public function SaveRecusData(Request $request, $id)
 
 //Fournisseur Factures
 
-   // Example usage in a controller
-public function storefactureFournisseur(Request $request)
+ public function storefactureFournisseur(Request $request)
 {
     $validated = $request->validate([
         'Fournisseur_id' => 'nullable',
@@ -423,7 +426,10 @@ public function storefactureFournisseur(Request $request)
         'Mode_Paiement' => 'nullable',
         'Montant_HT' => 'nullable',
         'BanqueName' => 'nullable',
-        'CaisseAccount' => 'nullable'
+        'CaisseAccount' => 'nullable',
+          'TVA_taux'=> 'nullable',
+        'NumCheque'=> 'nullable',
+        'montant_HT'=> 'nullable',
     ]);
 $MontantHt = ($validated['Montants'] ?? 0) - ($validated['montant_Tva'] ?? 0);
 $validated['Montant_HT'] = $MontantHt;
@@ -598,7 +604,10 @@ public function updatefactureFournisseur(Request $request, int $id)
            'Mode_Paiement' => 'nullable',
         'Montant_HT' => 'nullable',
         'BanqueName' => 'nullable',
-        'CaisseAccount' => 'nullable'
+        'CaisseAccount' => 'nullable',
+          'TVA_taux'=> 'nullable',
+        'NumCheque'=> 'nullable',
+        'montant_HT'=> 'nullable',
     ]);
   
 $facture = FactureFournisseur::findOrFail($id);
