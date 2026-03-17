@@ -17,4 +17,8 @@ public function tiers()
 {
      return $this->hasMany(Tiers::class, 'plan_comptable_id');
 }
+public function JournalEntries()
+    {
+        return $this->hasMany(JournalEntries::class, 'Account_Num');
+    }
 }

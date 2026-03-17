@@ -12,6 +12,7 @@ class JournalEntries extends Model
         'num_facture',
         'reference',
         'tier_id',
+        'planCompt_id',
         'journal_id',
         'libelle',
         'date_echeance',

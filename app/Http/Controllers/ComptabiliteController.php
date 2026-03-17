@@ -16,6 +16,8 @@ use App\Interfaces\JournalEntriesInterface;
 use App\Models\FactureFournisseur;
 use App\Models\BankAccount;
 use App\Models\MaitreOuvrageSection;
+use App\Models\Taxe;
+use App\Models\Tiers;
 
 class ComptabiliteController extends Controller
 {
@@ -277,14 +279,7 @@ public function savePDF(Request $request, string $factureId): JsonResponse
     $CaisseAccount = $request->input('CaisseAccount');
     $date_echeance = $request->input('date_echeance');
     $NumCheque = $request->input('NumCheque');
-    $TVA_taux = $request->input('TVA_taux');
- 
-
-    \Log::info('Form data values:', [
-        'statut' => $statut,
-        'Mode_Paiement' => $modePaiement,
-        'Remarque' => $remarque,
-    ]);
+   
     
     $request->validate([
         'statut' => 'nullable',
@@ -296,7 +291,7 @@ public function savePDF(Request $request, string $factureId): JsonResponse
         'UploadedFile' => 'nullable',
         'Remarque' => 'nullable',
         'date_echeance'=> 'nullable',
-     
+        'NumCheque'=> 'nullable',
     ]); 
     $Facture = Facture::with('maitreOuvrage')->find($id ?? null);
     $oldStatus = $Facture->statut;
@@ -316,11 +311,21 @@ $newStatus =$statut ?? null;
         $moPlanComptableId = $mo && $mo->tierable
         ? $mo->tierable->planComptable->id
         : null;
+
+        $tvaTaxe20 = Taxe::where('taux', 20)->first();
+
+$tvaTiers = Tiers::where([
+    'tierable_id' => $tvaTaxe20->id,
+    'tierable_type' => Taxe::class
+])->first();
+
+$tvaTierId = $tvaTiers ? $tvaTiers->id : null;
   $dataForJournalEntries = [
      //vente
     [
     'num_facture'   => $Facture->numero_facture ?? null,
     'tier_id'       => $MoTierId,
+    'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
     'Account_Num'   => $VenteAccount ?? null,
     'libelle'       => 'Ventes: facture n°' . ($Facture->numero_facture  ?? ''),
     'debit'         =>  null,
@@ -329,7 +334,8 @@ $newStatus =$statut ?? null;
     //TVA
     [
         'num_facture'   => $Facture->numero_facture ?? null,
-        'tier_id'       => $MoTierId,
+        'tier_id'       => $tvaTierId,
+        'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
         'Account_Num'   =>$TVAAccount ?? null,
         'libelle'       => 'Etat - TVA Facturée 20%',
         'debit'         =>  null,
@@ -339,6 +345,7 @@ $newStatus =$statut ?? null;
     [
         'num_facture'   => $Facture->numero_facture  ?? null,
         'tier_id'       => $MoTierId,
+        'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
         'Account_Num'   => $moPlanComptableId,
         'libelle'       => 'Client ' . ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
         'date_echeance' => $date_echeance,
@@ -348,9 +355,74 @@ $newStatus =$statut ?? null;
 ];
 
 $this->journalEntriesService->createEntriesForFactClient($dataForJournalEntries);
- }
+   if($modePaiement==='Espèce'){
+ $dataForJournalEntriesCaisse = [
+     //client
+    [
+        'num_facture'   => $Facture->numero_facture ?? null,
+        'tier_id'       => $MoTierId,
+        'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
+        'Account_Num'   =>$moPlanComptableId,
+        'libelle'       =>  'Client ' . ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
+        'debit'         => $Facture->montant_ttc ?? null,
+        'credit'        =>  null,
+    ]  ,
+    //Caisse
+   [
+    'num_facture'   =>$Facture->numero_facture ?? null,
+    'tier_id'       => $MoTierId,
+    'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
+    'Account_Num'   => $CaisseAccount ?? null,
+    'libelle'       => 'Paiement facture n°' . ($Facture->numero_facture  ?? ''),
+    'debit'         => null,
+    'credit'        => $Facture->montant_ttc ?? null,
+]
+    
+];
+$this->journalEntriesService->createEntriesForFactFournisseurCaisse($dataForJournalEntriesCaisse);
+    }
+    // Banque/Cheque
+  elseif($modePaiement==='Chèque' || $modePaiement==='Virement'){
+   $bank = BankAccount::with('tierable')->find($BanqueName ?? null);
 
-      
+$BankAccountPlanComptableId = $bank ? $bank->plan_comptable_id : null;
+
+$bankTierId = $bank && $bank->tierable
+    ? $bank->tierable->id
+    : null;
+$bankTierName = $bank && $bank->tierable
+    ? $bank->tierable->name
+    : null;
+
+ $dataForJournalEntriesBanque = [
+     //client
+    [
+        'num_facture'   =>  $Facture->numero_facture ?? null,
+        'tier_id'       => $MoTierId,
+        'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
+        'Account_Num'   =>$moPlanComptableId,
+        'libelle'       => 'Client: '.($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
+        'debit'         => $Facture->montant_ttc ??null,
+        'credit'        =>  null,
+    ]  ,
+    //Banque
+   [
+    'num_facture'   =>$Facture->numero_facture ?? null,
+    'tier_id'       => $bankTierId,
+    'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
+    'Account_Num'   => $BankAccountPlanComptableId ?? null,
+    'libelle' => (
+        ($modePaiement ?? '') === 'Virement' ? 'Virement facture n°' :
+        ((($modePaiement ?? '') === 'Chèque' || ($modePaiement ?? '') === 'Cheque') ? 'Chèque facture n°' :
+        'Paiement facture n°')
+    ) . ($Facture->numero_facture ?? ''),
+    'debit'         => null,
+    'credit'        => $Facture->montant_ttc ??null,
+] 
+];
+$this->journalEntriesService->createEntriesForFactFournisseurBanque($dataForJournalEntriesBanque);
+    }
+ }
     $facture = $this->comptabiliteService->updateFactureDetails(
         $id, 
         [
@@ -363,7 +435,7 @@ $this->journalEntriesService->createEntriesForFactClient($dataForJournalEntries)
              'CaisseAccount' => $CaisseAccount,
             'UploadedFile' => $request->file('UploadedFile'),
             'date_echeance' => $date_echeance,
-           
+           'NumCheque'=> $NumCheque,
         ] 
     );
     
@@ -429,29 +501,38 @@ public function SaveRecusData(Request $request, $id)
         'CaisseAccount' => 'nullable',
           'TVA_taux'=> 'nullable',
         'NumCheque'=> 'nullable',
-        'montant_HT'=> 'nullable',
+        
     ]);
-$MontantHt = ($validated['Montants'] ?? 0) - ($validated['montant_Tva'] ?? 0);
-$validated['Montant_HT'] = $MontantHt;
+ 
    if($validated['Status_paiement']==='Payée'){
     $fournisseur = Fournisseur::with('tierable.planComptable')
         ->find($validated['Fournisseur_id'] ?? null);
+       $taxe = Taxe::with('tierable')
+    ->where('taux', $validated['TVA_taux'] ?? null)
+    ->first();
 
+$taxeTierId = $taxe && $taxe->tierable
+    ? $taxe->tierable->id
+    : null;
+    $fournisseurTierName = $fournisseur
+    ? $fournisseur->Nomcomplet
+    : null;
     $fournisseurTierId = $fournisseur && $fournisseur->tierable
         ? $fournisseur->tierable->id
         : null; 
-    $fournisseurTierName= $fournisseur && $fournisseur->tierable
-        ? $fournisseur->tierable->Nomcomplet
-        : null;
+    
     $fournisseurPlanComptableId = $fournisseur && $fournisseur->tierable->planComptable
         ? $fournisseur->tierable->planComptable->id
         : null;
-    
+
+
+
    $dataForJournalEntries = [
      //Achat
     [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $fournisseurTierId,
+    'reference'  => $fournisseurTierName,
     'Account_Num'   => $validated['AchatAccount'] ?? null,
     'libelle'       => 'Achats: facture n°' . ($validated['Ref_Facture'] ?? ''),
     'debit'         => $validated['Montant_HT'] ?? null,
@@ -460,9 +541,10 @@ $validated['Montant_HT'] = $MontantHt;
     //TVA
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
-        'tier_id'       => $fournisseurTierId,
+        'tier_id'       => $taxeTierId,
+        'reference'  => $fournisseurTierName,
         'Account_Num'   =>$validated['TVAAccount'] ?? null,
-        'libelle'       => 'Etat - TVA recuperable 20%',
+        'libelle'       => 'Etat - TVA recuperable '.$validated['TVA_taux'].'%',
         'debit'         => $validated['montant_Tva'] ??null,
         'credit'        =>  null,
     ],
@@ -470,6 +552,7 @@ $validated['Montant_HT'] = $MontantHt;
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'reference'  => $fournisseurTierName,
         'Account_Num'   => $fournisseurPlanComptableId,
         'libelle'       => 'Fornisseur ' . ($fournisseurTierName ?? ''),
         'date_echeance' => $validated['Date_paiement'] ?? null,
@@ -486,6 +569,7 @@ $this->journalEntriesService->createEntriesForFactFournisseur($dataForJournalEnt
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'reference'  => $fournisseurTierName,
         'Account_Num'   =>$fournisseurPlanComptableId,
         'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
         'debit'         => $validated['Montants'] ??null,
@@ -495,6 +579,7 @@ $this->journalEntriesService->createEntriesForFactFournisseur($dataForJournalEnt
    [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $fournisseurTierId,
+    'reference'  => $fournisseurTierName,
     'Account_Num'   => $validated['CaisseAccount'] ?? null,
     'libelle'       => 'Paiement facture n°' . ($validated['Ref_Facture'] ?? ''),
     'debit'         => null,
@@ -503,18 +588,28 @@ $this->journalEntriesService->createEntriesForFactFournisseur($dataForJournalEnt
     
 ];
 $this->journalEntriesService->createEntriesForFactFournisseurCaisse($dataForJournalEntriesCaisse);
-
     }
-
     // Banque/Cheque
   elseif($validated['Mode_Paiement']==='Chèque' || $validated['Mode_Paiement']==='Virement'){
-      $bank = BankAccount::find($validated['BanqueName'] ?? null);
+   $bank = BankAccount::with('tierable')->find($validated['BanqueName'] ?? null);
+
 $BankAccountPlanComptableId = $bank ? $bank->plan_comptable_id : null;
+
+$bankTierId = $bank && $bank->tierable
+    ? $bank->tierable->id
+    : null;
+
+$bankTierName = $bank && $bank->tierable
+    ? $bank->tierable->name
+    : null;
+
+
  $dataForJournalEntriesBanque = [
      //Fournisseur
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'reference'  => $fournisseurTierName,
         'Account_Num'   =>$fournisseurPlanComptableId,
         'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
         'debit'         => $validated['Montants'] ??null,
@@ -523,7 +618,8 @@ $BankAccountPlanComptableId = $bank ? $bank->plan_comptable_id : null;
     //Banque
    [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
-    'tier_id'       => $fournisseurTierId,
+    'tier_id'       => $bankTierId,
+    'reference'  => $fournisseurTierName,
     'Account_Num'   => $BankAccountPlanComptableId ?? null,
     'libelle' => (
         ($validated['Mode_Paiement'] ?? '') === 'Virement' ? 'Virement facture n°' :
@@ -532,22 +628,17 @@ $BankAccountPlanComptableId = $bank ? $bank->plan_comptable_id : null;
     ) . ($validated['Ref_Facture'] ?? ''),
     'debit'         => null,
     'credit'        => $validated['Montants'] ??null,
-]
-    
+] 
 ];
 $this->journalEntriesService->createEntriesForFactFournisseurBanque($dataForJournalEntriesBanque);
 
     }
-
-
 }
-
     $facture = $this->comptabiliteService->createFournisseurFacture(
         $validated,
         $request->file('facture_file'),
         $request->file('justif_file')
-    );
-    
+    ); 
     return response()->json(['facture' => $facture], 201);
 }
     
@@ -607,7 +698,6 @@ public function updatefactureFournisseur(Request $request, int $id)
         'CaisseAccount' => 'nullable',
           'TVA_taux'=> 'nullable',
         'NumCheque'=> 'nullable',
-        'montant_HT'=> 'nullable',
     ]);
   
 $facture = FactureFournisseur::findOrFail($id);
@@ -622,33 +712,43 @@ $validated['Montant_HT'] = $MontantHt;
     $fournisseur = Fournisseur::with('tierable.planComptable')
         ->find($validated['Fournisseur_id'] ?? null);
 
-      $fournisseurTierId = $fournisseur && $fournisseur->tierable
+  $taxe = Taxe::with('tierable')
+    ->where('taux', $validated['TVA_taux'] ?? null)
+    ->first();
+
+$taxeTierId = $taxe && $taxe->tierable
+    ? $taxe->tierable->id
+    : null;
+    $fournisseurTierName = $fournisseur
+    ? $fournisseur->Nomcomplet
+    : null;
+    $fournisseurTierId = $fournisseur && $fournisseur->tierable
         ? $fournisseur->tierable->id
         : null; 
-    $fournisseurTierName= $fournisseur && $fournisseur->tierable
-        ? $fournisseur->tierable->Nomcomplet
-        : null;
+    
     $fournisseurPlanComptableId = $fournisseur && $fournisseur->tierable->planComptable
         ? $fournisseur->tierable->planComptable->id
         : null;
-            $MontantHt=$validated['Montants']-$validated['montant_Tva'];
+
 
   $dataForJournalEntries = [
-     //Achat
+    //Achat
     [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $fournisseurTierId,
+    'reference'  => $fournisseurTierName,
     'Account_Num'   => $validated['AchatAccount'] ?? null,
-    'libelle'       => 'Achats: fact n°' . ($validated['Ref_Facture'] ?? ''),
-    'debit'         => $MontantHt ?? null,
+    'libelle'       => 'Achats: facture n°' . ($validated['Ref_Facture'] ?? ''),
+    'debit'         => $validated['Montant_HT'] ?? null,
     'credit'        => null,
 ],
     //TVA
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
-        'tier_id'       => $fournisseurTierId,
+        'tier_id'       => $taxeTierId,
+        'reference'  => $fournisseurTierName,
         'Account_Num'   =>$validated['TVAAccount'] ?? null,
-        'libelle'       => 'Etat - TVA recuperable 20%',
+        'libelle'       => 'Etat - TVA recuperable '.$validated['TVA_taux'].'%',
         'debit'         => $validated['montant_Tva'] ??null,
         'credit'        =>  null,
     ],
@@ -656,6 +756,7 @@ $validated['Montant_HT'] = $MontantHt;
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'reference'  => $fournisseurTierName,
         'Account_Num'   => $fournisseurPlanComptableId,
         'libelle'       => 'Fornisseur ' . ($fournisseurTierName ?? ''),
         'date_echeance' => $validated['Date_paiement'] ?? null,
@@ -672,6 +773,7 @@ $validated['Montant_HT'] = $MontantHt;
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'reference'  => $fournisseurTierName,
         'Account_Num'   =>$fournisseurPlanComptableId,
         'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
         'debit'         => $validated['Montants'] ??null,
@@ -681,6 +783,7 @@ $validated['Montant_HT'] = $MontantHt;
    [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $fournisseurTierId,
+    'reference'  => $fournisseurTierName,
     'Account_Num'   => $validated['CaisseAccount'] ?? null,
     'libelle'       => 'Paiement facture n°' . ($validated['Ref_Facture'] ?? ''),
     'debit'         => null,
@@ -694,13 +797,25 @@ $this->journalEntriesService->createEntriesForFactFournisseurCaisse($dataForJour
 
     // Banque/Cheque
   elseif($validated['Mode_Paiement']==='Chèque' || $validated['Mode_Paiement']==='Virement'){
-      $bank = BankAccount::find($validated['BanqueName'] ?? null);
+   $bank = BankAccount::with('tierable')->find($validated['BanqueName'] ?? null);
+
 $BankAccountPlanComptableId = $bank ? $bank->plan_comptable_id : null;
+
+$bankTierId = $bank && $bank->tierable
+    ? $bank->tierable->id
+    : null;
+
+$bankTierName = $bank && $bank->tierable
+    ? $bank->tierable->name
+    : null;
+
+
  $dataForJournalEntriesBanque = [
      //Fournisseur
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'reference'  => $fournisseurTierName,
         'Account_Num'   =>$fournisseurPlanComptableId,
         'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
         'debit'         => $validated['Montants'] ??null,
@@ -709,7 +824,8 @@ $BankAccountPlanComptableId = $bank ? $bank->plan_comptable_id : null;
     //Banque
    [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
-    'tier_id'       => $fournisseurTierId,
+    'tier_id'       => $bankTierId,
+    'reference'  => $fournisseurTierName,
     'Account_Num'   => $BankAccountPlanComptableId ?? null,
     'libelle' => (
         ($validated['Mode_Paiement'] ?? '') === 'Virement' ? 'Virement facture n°' :
@@ -718,8 +834,7 @@ $BankAccountPlanComptableId = $bank ? $bank->plan_comptable_id : null;
     ) . ($validated['Ref_Facture'] ?? ''),
     'debit'         => null,
     'credit'        => $validated['Montants'] ??null,
-]
-    
+] 
 ];
 $this->journalEntriesService->createEntriesForFactFournisseurBanque($dataForJournalEntriesBanque);
 
@@ -945,5 +1060,5 @@ public function getAllJournals(): JsonResponse
         ], 500);
     }
 }
- 
+
 }
