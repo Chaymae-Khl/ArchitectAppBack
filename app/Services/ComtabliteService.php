@@ -795,4 +795,9 @@ public function getAllJournals()
         },
     ])->get();
 }
+
+public function GetAllJournalsWithoutRelatedData()
+{
+    return journals::all();
+}
 }

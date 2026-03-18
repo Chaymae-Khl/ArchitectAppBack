@@ -40,4 +40,6 @@ interface ComptabiliteInterface
        
        //Journals
        public function GetAllJournals();
+       public function GetAllJournalsWithoutRelatedData();
+
 }

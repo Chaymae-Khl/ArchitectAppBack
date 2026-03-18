@@ -18,6 +18,7 @@ use App\Models\BankAccount;
 use App\Models\MaitreOuvrageSection;
 use App\Models\Taxe;
 use App\Models\Tiers;
+use App\Models\JournalEntries;
 
 class ComptabiliteController extends Controller
 {
@@ -1002,7 +1003,24 @@ public function getAllJournals(): JsonResponse
         ], 500);
     }
 }
+public function GetAllJournalsWithoutRelatedData(): JsonResponse
+{
+    try {
+        $Journals = $this->comptabiliteService->GetAllJournalsWithoutRelatedData();
 
+        return response()->json([
+            'success' => true,
+            'data' => $Journals
+        ]);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la récupération des journaux',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 
 //Journals Entries
 
@@ -1061,4 +1079,70 @@ public function getAllJournals(): JsonResponse
     }
 }
 
+
+
+
+public function filterEntries(Request $request)
+{
+    $journalId = $request->journal_id;
+    $dateFrom = $request->date_from;
+    $dateTo   = $request->date_to;
+
+    // Get all entries with related Journal and Account info
+    $entries = JournalEntries::with(['Account', 'Journal'])
+        ->where('journal_id', $journalId)
+        ->whereBetween('date', [$dateFrom, $dateTo])
+        ->orderBy('date', 'asc')
+        ->get()
+        ->map(function ($item) {
+            return [
+                'date'     => $item->date,
+                'piece'    => $item->num_facture,
+                'libelle'  => $item->libelle,
+                'compte'   => optional($item->Account)->numero,
+                'intitule' => optional($item->Account)->intitule,
+                'debit'    => $item->debit,
+                'credit'   => $item->credit,
+            ];
+        });
+
+    return response()->json([
+        'data' => $entries
+    ]);
+}
+public function filterEntriesForGrandLivreTier(Request $request)
+{
+    $tiersIds = $request->tiersIds ?? []; // Make sure it's an array
+    $dateFrom = $request->date_from;
+    $dateTo   = $request->date_to;
+
+    if (empty($tiersIds)) {
+        return response()->json(['data' => []]); // Nothing selected
+    }
+
+    $tiers = Tiers::with(['JournalEntries', 'planComptable'])
+        ->whereIn('id', $tiersIds)
+        ->get();
+
+    $entries = $tiers->flatMap(function ($tier) use ($dateFrom, $dateTo) {
+        return $tier->JournalEntries
+            ->whereBetween('date', [$dateFrom, $dateTo])
+            ->map(function ($entry) use ($tier) {
+                return [
+                    'date'     => $entry->date,
+                    'piece'    => $entry->num_facture,
+                    'libelle'  => $entry->libelle,
+                    'compte'   => optional($tier->planComptable)->numero ?? optional($entry->Account)->numero,
+                    'intitule' => optional($tier->planComptable)->intitule ?? optional($entry->Account)->intitule,
+                    'debit'    => $entry->debit,
+                    'credit'   => $entry->credit,
+                    'tier_name'=> $tier->name,
+                ];
+            });
+    });
+
+    return response()->json([
+        'data' => $entries
+    ]);
+}
 }
