@@ -80,7 +80,7 @@ class StatutJuridiqueService implements StatutJuridiqueServiceInterface
     }
    public function getAllMaitresOuvrages()
 {
-    return MaitreOuvrageSection::select([
+    return MaitreOuvrageSection::with('tierable')->select([
         'id',
        'statut_juridique',
         'maitre_ouvrage',

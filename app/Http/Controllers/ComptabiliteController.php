@@ -19,7 +19,7 @@ use App\Models\MaitreOuvrageSection;
 use App\Models\Taxe;
 use App\Models\Tiers;
 use App\Models\JournalEntries;
-
+use Illuminate\Support\Facades\DB;
 class ComptabiliteController extends Controller
 {
  
@@ -325,7 +325,8 @@ $tvaTierId = $tvaTiers ? $tvaTiers->id : null;
      //vente
     [
     'num_facture'   => $Facture->numero_facture ?? null,
-    'tier_id'       => $MoTierId,
+    'tier_id'       => null,
+    'client_tier_id'=> $MoTierId,
     'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
     'Account_Num'   => $VenteAccount ?? null,
     'libelle'       => 'Ventes: facture n°' . ($Facture->numero_facture  ?? ''),
@@ -336,6 +337,7 @@ $tvaTierId = $tvaTiers ? $tvaTiers->id : null;
     [
         'num_facture'   => $Facture->numero_facture ?? null,
         'tier_id'       => $tvaTierId,
+        'client_tier_id'=> $MoTierId,
         'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
         'Account_Num'   =>$TVAAccount ?? null,
         'libelle'       => 'Etat - TVA Facturée 20%',
@@ -346,6 +348,7 @@ $tvaTierId = $tvaTiers ? $tvaTiers->id : null;
     [
         'num_facture'   => $Facture->numero_facture  ?? null,
         'tier_id'       => $MoTierId,
+        'client_tier_id'=> $MoTierId,
         'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
         'Account_Num'   => $moPlanComptableId,
         'libelle'       => 'Client ' . ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
@@ -362,6 +365,7 @@ $this->journalEntriesService->createEntriesForFactClient($dataForJournalEntries)
     [
         'num_facture'   => $Facture->numero_facture ?? null,
         'tier_id'       => $MoTierId,
+        'client_tier_id'=> $MoTierId,
         'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
         'Account_Num'   =>$moPlanComptableId,
         'libelle'       =>  'Client ' . ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
@@ -371,7 +375,8 @@ $this->journalEntriesService->createEntriesForFactClient($dataForJournalEntries)
     //Caisse
    [
     'num_facture'   =>$Facture->numero_facture ?? null,
-    'tier_id'       => $MoTierId,
+    'tier_id'       => null,
+    'client_tier_id'=> $MoTierId,
     'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
     'Account_Num'   => $CaisseAccount ?? null,
     'libelle'       => 'Paiement facture n°' . ($Facture->numero_facture  ?? ''),
@@ -400,6 +405,7 @@ $bankTierName = $bank && $bank->tierable
     [
         'num_facture'   =>  $Facture->numero_facture ?? null,
         'tier_id'       => $MoTierId,
+    'client_tier_id'=> $MoTierId,
         'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
         'Account_Num'   =>$moPlanComptableId,
         'libelle'       => 'Client: '.($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
@@ -410,6 +416,7 @@ $bankTierName = $bank && $bank->tierable
    [
     'num_facture'   =>$Facture->numero_facture ?? null,
     'tier_id'       => $bankTierId,
+    'client_tier_id'=> $MoTierId,
     'reference'  => ($moTierNom ?? '').' '. ($moTierpreNom ?? ''),
     'Account_Num'   => $BankAccountPlanComptableId ?? null,
     'libelle' => (
@@ -533,6 +540,8 @@ $taxeTierId = $taxe && $taxe->tierable
     [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $fournisseurTierId,
+        'client_tier_id'=> $fournisseurTierId,
+
     'reference'  => $fournisseurTierName,
     'Account_Num'   => $validated['AchatAccount'] ?? null,
     'libelle'       => 'Achats: facture n°' . ($validated['Ref_Facture'] ?? ''),
@@ -543,6 +552,7 @@ $taxeTierId = $taxe && $taxe->tierable
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $taxeTierId,
+        'client_tier_id'=> $fournisseurTierId,
         'reference'  => $fournisseurTierName,
         'Account_Num'   =>$validated['TVAAccount'] ?? null,
         'libelle'       => 'Etat - TVA recuperable '.$validated['TVA_taux'].'%',
@@ -553,6 +563,8 @@ $taxeTierId = $taxe && $taxe->tierable
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'client_tier_id'=> $fournisseurTierId,
+
         'reference'  => $fournisseurTierName,
         'Account_Num'   => $fournisseurPlanComptableId,
         'libelle'       => 'Fornisseur ' . ($fournisseurTierName ?? ''),
@@ -570,6 +582,7 @@ $this->journalEntriesService->createEntriesForFactFournisseur($dataForJournalEnt
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'client_tier_id'=> $fournisseurTierId,
         'reference'  => $fournisseurTierName,
         'Account_Num'   =>$fournisseurPlanComptableId,
         'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
@@ -580,6 +593,7 @@ $this->journalEntriesService->createEntriesForFactFournisseur($dataForJournalEnt
    [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $fournisseurTierId,
+    'client_tier_id'=> $fournisseurTierId,
     'reference'  => $fournisseurTierName,
     'Account_Num'   => $validated['CaisseAccount'] ?? null,
     'libelle'       => 'Paiement facture n°' . ($validated['Ref_Facture'] ?? ''),
@@ -610,6 +624,8 @@ $bankTierName = $bank && $bank->tierable
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'client_tier_id'=> $fournisseurTierId,
+
         'reference'  => $fournisseurTierName,
         'Account_Num'   =>$fournisseurPlanComptableId,
         'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
@@ -620,6 +636,7 @@ $bankTierName = $bank && $bank->tierable
    [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $bankTierId,
+    'client_tier_id'=> $fournisseurTierId,
     'reference'  => $fournisseurTierName,
     'Account_Num'   => $BankAccountPlanComptableId ?? null,
     'libelle' => (
@@ -737,6 +754,8 @@ $taxeTierId = $taxe && $taxe->tierable
     [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $fournisseurTierId,
+        'client_tier_id'=> $fournisseurTierId,
+
     'reference'  => $fournisseurTierName,
     'Account_Num'   => $validated['AchatAccount'] ?? null,
     'libelle'       => 'Achats: facture n°' . ($validated['Ref_Facture'] ?? ''),
@@ -747,6 +766,8 @@ $taxeTierId = $taxe && $taxe->tierable
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $taxeTierId,
+        'client_tier_id'=> $fournisseurTierId,
+
         'reference'  => $fournisseurTierName,
         'Account_Num'   =>$validated['TVAAccount'] ?? null,
         'libelle'       => 'Etat - TVA recuperable '.$validated['TVA_taux'].'%',
@@ -757,6 +778,8 @@ $taxeTierId = $taxe && $taxe->tierable
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'client_tier_id'=> $fournisseurTierId,
+
         'reference'  => $fournisseurTierName,
         'Account_Num'   => $fournisseurPlanComptableId,
         'libelle'       => 'Fornisseur ' . ($fournisseurTierName ?? ''),
@@ -774,6 +797,8 @@ $taxeTierId = $taxe && $taxe->tierable
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'client_tier_id'=> $fournisseurTierId,
+
         'reference'  => $fournisseurTierName,
         'Account_Num'   =>$fournisseurPlanComptableId,
         'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
@@ -784,6 +809,8 @@ $taxeTierId = $taxe && $taxe->tierable
    [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $fournisseurTierId,
+        'client_tier_id'=> $fournisseurTierId,
+
     'reference'  => $fournisseurTierName,
     'Account_Num'   => $validated['CaisseAccount'] ?? null,
     'libelle'       => 'Paiement facture n°' . ($validated['Ref_Facture'] ?? ''),
@@ -816,6 +843,8 @@ $bankTierName = $bank && $bank->tierable
     [
         'num_facture'   => $validated['Ref_Facture'] ?? null,
         'tier_id'       => $fournisseurTierId,
+        'client_tier_id'=> $fournisseurTierId,
+
         'reference'  => $fournisseurTierName,
         'Account_Num'   =>$fournisseurPlanComptableId,
         'libelle'       => 'Fournisseur: '.$validated['Ref_Facture'] ,
@@ -826,6 +855,7 @@ $bankTierName = $bank && $bank->tierable
    [
     'num_facture'   => $validated['Ref_Facture'] ?? null,
     'tier_id'       => $bankTierId,
+    'client_tier_id'=> $fournisseurTierId,
     'reference'  => $fournisseurTierName,
     'Account_Num'   => $BankAccountPlanComptableId ?? null,
     'libelle' => (
@@ -1112,37 +1142,48 @@ public function filterEntries(Request $request)
 }
 public function filterEntriesForGrandLivreTier(Request $request)
 {
-    $tiersIds = $request->tiersIds ?? []; // Make sure it's an array
+   $clientIds = $request->tiersIds ?? [];
     $dateFrom = $request->date_from;
     $dateTo   = $request->date_to;
 
-    if (empty($tiersIds)) {
-        return response()->json(['data' => []]); // Nothing selected
-    }
-
-    $tiers = Tiers::with(['JournalEntries', 'planComptable'])
-        ->whereIn('id', $tiersIds)
+    // 1️⃣ All journal entries for client accounts
+    $entries = JournalEntries::with(['Account', 'Tier'])
+        ->whereIn('client_tier_id', $clientIds)
+        ->whereBetween('date', [$dateFrom, $dateTo])
+        ->orderBy('date')
         ->get();
 
-    $entries = $tiers->flatMap(function ($tier) use ($dateFrom, $dateTo) {
-        return $tier->JournalEntries
-            ->whereBetween('date', [$dateFrom, $dateTo])
-            ->map(function ($entry) use ($tier) {
-                return [
-                    'date'     => $entry->date,
-                    'piece'    => $entry->num_facture,
-                    'libelle'  => $entry->libelle,
-                    'compte'   => optional($tier->planComptable)->numero ?? optional($entry->Account)->numero,
-                    'intitule' => optional($tier->planComptable)->intitule ?? optional($entry->Account)->intitule,
-                    'debit'    => $entry->debit,
-                    'credit'   => $entry->credit,
-                    'tier_name'=> $tier->name,
-                ];
-            });
+    // 2️⃣ Opening balances per client tier
+    $openingBalances = [];
+    foreach ($clientIds as $tierId) {
+        $openingBalances[$tierId] = JournalEntries::where('client_tier_id', $tierId)
+            ->where('date', '<', $dateFrom)
+            ->sum(DB::raw('debit - credit'));
+    }
+
+    // 3️⃣ Running balance
+    $balanceByTier = $openingBalances;
+
+    $formatted = $entries->map(function ($entry) use (&$balanceByTier) {
+        $tierId = $entry->client_tier_id;
+        $balanceByTier[$tierId] += ($entry->debit - $entry->credit);
+
+        return [
+            'date'      => $entry->date,
+            'piece'     => $entry->num_facture,
+            'libelle'   => $entry->libelle,
+            'compte'    => optional($entry->Account)->numero,
+            'intitule'  => optional($entry->Account)->intitule,
+            'debit'     => $entry->debit,
+            'credit'    => $entry->credit,
+            'solde'     => $balanceByTier[$tierId],
+            'owner'     => optional($entry->Tier)->name,
+        ];
     });
 
     return response()->json([
-        'data' => $entries
+        'solde_initial' => $openingBalances,
+        'data' => $formatted
     ]);
 }
 }

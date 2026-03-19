@@ -31,7 +31,7 @@ class FournisseurService implements FournisseurServiceInterface
     }
      public function getAllFournisseurs()
     {
-        return Fournisseur::with('typeFournisseur')->get();
+        return Fournisseur::with('typeFournisseur','tierable')->get();
     }
     public function createFournisseur(array $data)
     {

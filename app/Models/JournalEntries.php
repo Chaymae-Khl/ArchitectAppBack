@@ -18,7 +18,8 @@ class JournalEntries extends Model
         'date_echeance',
         'Account_Num',
         'debit',
-        'credit'
+        'credit',
+        'client_tier_id'
     ];
 
        public function Tier()
