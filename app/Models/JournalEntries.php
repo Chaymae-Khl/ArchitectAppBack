@@ -22,10 +22,10 @@ class JournalEntries extends Model
         'client_tier_id'
     ];
 
-       public function Tier()
-    {
-        return $this->belongsTo(Tiers::class);
-    } 
+  public function Tier()
+{
+    return $this->belongsTo(Tiers::class, 'tier_id');
+}
     public function Account()
     {
         return $this->belongsTo(PlanComptable::class, 'Account_Num');

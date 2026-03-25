@@ -279,7 +279,9 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
     Route::delete('/JournalEntry/delete/{id}', [ComptabiliteController::class, 'deleteEntryById']);
 Route::get('/journal-entries/filter', [ComptabiliteController::class, 'filterEntries']);
 Route::post('/journal-entries/filterEntriesForGrandLivreTier', [ComptabiliteController::class, 'filterEntriesForGrandLivreTier']);
-
+Route::get('/GetGrandLivreDAta', [ComptabiliteController::class, 'GetGrandlivreDAta']);
+Route::get('/GetAccountsBalanceData', [ComptabiliteController::class, 'GetAccountBalanceDAta']);
+Route::post('/grand-livre/tiers', [ComptabiliteController::class, 'GetGrandLivreTiersData']);
     //Prestation Specile routes
     Route::post('/Create-prestationspeciale', [PrestationSpecialeController::class, 'storePrestationSpesiale']);
     Route::get('/GetAllPrestationSpeciale', [PrestationSpecialeController::class, 'GetAllPrectationspeciale']);

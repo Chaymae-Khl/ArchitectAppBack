@@ -8,6 +8,8 @@ use App\Models\Project;
  use App\Models\FactureFournisseur;
  use App\Models\PlanComptable;
  use App\Models\journals;
+ use App\Models\JournalEntries;
+ use App\Models\Tiers;
 
 use Illuminate\Http\UploadedFile;
  use Illuminate\Support\Facades\DB;
@@ -799,5 +801,210 @@ public function getAllJournals()
 public function GetAllJournalsWithoutRelatedData()
 {
     return journals::all();
+}
+
+   public function getGrandLivre($dateStart = null, $dateEnd = null)
+    {
+        $query = JournalEntries::with(['Account', 'Journal', 'Tier'])
+            ->orderBy('Account_Num')
+            ->orderBy('date');
+
+        if ($dateStart && $dateEnd) {
+            $query->whereBetween('date', [$dateStart, $dateEnd]);
+        }
+
+        $entries = $query->get()->groupBy('Account_Num');
+
+        $grandLivre = [];
+
+        foreach ($entries as $accountNum => $lines) {
+
+            $account = PlanComptable::find($accountNum);
+
+            // ✅ Opening balance before period
+            $solde = 0;
+
+            if ($dateStart) {
+                $solde = JournalEntries::where('Account_Num', $accountNum)
+                    ->where('date', '<', $dateStart)
+                    ->sum(DB::raw('debit - credit'));
+            }
+
+            $rows = [];
+
+            // 🟡 Add opening line (AN)
+            if ($solde != 0) {
+                $rows[] = [
+                    'date' => $dateStart,
+                    'journal' => 'AN',
+                    'piece' => null,
+                    'libelle' => 'A NOUVEAUX',
+                    'debit' => $solde > 0 ? $solde : 0,
+                    'credit' => $solde < 0 ? abs($solde) : 0,
+                    'solde' => $solde
+                ];
+            }
+
+            foreach ($lines as $entry) {
+
+                $solde += ($entry->debit - $entry->credit);
+
+                $rows[] = [
+                    'date' => $entry->date,
+                    'journal' => optional($entry->Journal)->name,
+                    'piece' => $entry->num_facture,
+                    'libelle' => $entry->libelle,
+                    'debit' => $entry->debit,
+                    'credit' => $entry->credit,
+                    'solde' => $solde,
+                    'tier' => optional($entry->Tier)->name,
+                ];
+            }
+
+            $grandLivre[] = [
+                'account_num' => optional($account)->numero,
+                'account_name' => optional($account)->intitule,
+                'solde_final' => $solde,
+                'type_solde' => $solde >= 0 ? 'Débiteur' : 'Créditeur',
+                'lignes' => $rows
+            ];
+        }
+
+        return $grandLivre;
+    }
+    public function getAccountsBalance($dateStart = null, $dateEnd = null)
+{
+    $query = JournalEntries::query();
+
+    if ($dateStart && $dateEnd) {
+        $query->whereBetween('date', [$dateStart, $dateEnd]);
+    }
+
+    // Group by account
+    $entries = $query->get()->groupBy('Account_Num');
+
+    $balances = [];
+
+    foreach ($entries as $accountNum => $lines) {
+
+        $account = PlanComptable::find($accountNum);
+
+        $totalDebit = $lines->sum('debit');
+        $totalCredit = $lines->sum('credit');
+
+        $solde = $totalDebit - $totalCredit;
+
+        $balances[] = [
+            'account_num' => optional($account)->numero,
+            'account_name' => optional($account)->intitule,
+            'total_debit' => $totalDebit,
+            'total_credit' => $totalCredit,
+            'solde_debit' => $solde > 0 ? $solde : 0,
+            'solde_credit' => $solde < 0 ? abs($solde) : 0,
+        ];
+    }
+
+    // Calculate total for all accounts
+    $totalDebitAll = collect($balances)->sum('total_debit');
+    $totalCreditAll = collect($balances)->sum('total_credit');
+    $totalSoldeDebit = collect($balances)->sum('solde_debit');
+    $totalSoldeCredit = collect($balances)->sum('solde_credit');
+
+    return [
+        'balances' => $balances,
+        'totals' => [
+            'total_debit' => $totalDebitAll,
+            'total_credit' => $totalCreditAll,
+            'total_solde_debit' => $totalSoldeDebit,
+            'total_solde_credit' => $totalSoldeCredit,
+        ],
+    ];
+}
+
+
+public function getGrandLivreByTiers($dateStart = null, $dateEnd = null, $tierIds = [], $tierType = null)
+{
+    $query = JournalEntries::with(['Account', 'Journal', 'Tier'])
+        ->orderBy('client_tier_id')
+        ->orderBy('date');
+
+    // Date filter
+    if ($dateStart && $dateEnd) {
+        $query->whereBetween('date', [$dateStart, $dateEnd]);
+    }
+
+    // Filter by multiple tier IDs
+    if (!empty($tierIds)) {
+        $query->whereIn('client_tier_id', $tierIds);
+    }
+
+    // Filter by tier type (Client / Fournisseur)
+    if ($tierType) {
+        $query->whereHas('Tier', function ($q) use ($tierType) {
+            $q->where('tierable_type', $tierType);
+        });
+    }
+
+    $entries = $query->get()->groupBy('client_tier_id');
+
+    $grandLivreTiers = [];
+
+    foreach ($entries as $id => $lines) {
+        $tier = Tiers::find($id);
+
+        // Opening balance before period
+        $solde = 0;
+        if ($dateStart) {
+            $soldeQuery = JournalEntries::where('client_tier_id', $id)
+                ->where('date', '<', $dateStart);
+
+            if ($tierType) {
+                $soldeQuery->whereHas('Tier', fn($q) => $q->where('tierable_type', $tierType));
+            }
+
+            $solde = $soldeQuery->sum(DB::raw('debit - credit'));
+        }
+
+        $rows = [];
+
+        if ($solde != 0) {
+            $rows[] = [
+                'date' => $dateStart,
+                'journal' => 'AN',
+                'piece' => null,
+                'libelle' => 'A NOUVEAUX',
+                'debit' => $solde > 0 ? $solde : 0,
+                'credit' => $solde < 0 ? abs($solde) : 0,
+                'solde' => $solde,
+            ];
+        }
+
+        foreach ($lines as $entry) {
+            $solde += ($entry->debit - $entry->credit);
+
+            $rows[] = [
+                'date' => $entry->date,
+                'journal' => optional($entry->Journal)->name,
+                'piece' => $entry->num_facture,
+                'libelle' => $entry->libelle,
+                'debit' => $entry->debit,
+                'credit' => $entry->credit,
+                'solde' => $solde,
+                'account_num' => optional($entry->Account)->numero,
+                'account_name' => optional($entry->Account)->intitule,
+            ];
+        }
+
+        $grandLivreTiers[] = [
+            'tier_id' => $id,
+            'tier_name' => optional($tier)->name,
+            'tier_type' => optional($tier)->tierable_type,
+            'solde_final' => $solde,
+            'type_solde' => $solde >= 0 ? 'Débiteur' : 'Créditeur',
+            'lignes' => $rows,
+        ];
+    }
+
+    return $grandLivreTiers;
 }
 }

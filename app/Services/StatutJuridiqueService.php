@@ -107,7 +107,7 @@ class StatutJuridiqueService implements StatutJuridiqueServiceInterface
     {
         $mo_data = MaitreOuvrageSection::create($data);
           if (!empty($data['plan_comptable_id'])) {
-        $this->attachTierToAccount($data['plan_comptable_id'], $mo_data);
+        $this->attachTierToAccount($data['plan_comptable_id'], $mo_data,$data['nom']);
     }
         return $mo_data;
     }
@@ -131,17 +131,18 @@ public function updateMaitreOuvrage($id, array $data)
 
     $maitreOuvrage->update($data);
         if (!empty($data['plan_comptable_id'])) {
-            $this->attachTierToAccount($data['plan_comptable_id'], $maitreOuvrage);
+            $this->attachTierToAccount($data['plan_comptable_id'], $maitreOuvrage,$data['nom']);
         }
 
     return $maitreOuvrage;
 }
-private function attachTierToAccount($planComptableId, $entity)
+private function attachTierToAccount($planComptableId, $entity,$nom)
 {
     Tiers::create([
         'plan_comptable_id' => $planComptableId,
         'tierable_id' => $entity->id,
         'tierable_type' => get_class($entity), // MaitreOuvrageSection or Fournisseur
+        'name'=>$nom
     ]);
 }
 }

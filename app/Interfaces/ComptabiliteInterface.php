@@ -42,4 +42,8 @@ interface ComptabiliteInterface
        public function GetAllJournals();
        public function GetAllJournalsWithoutRelatedData();
 
-}
+       public function getGrandLivre($dateStart = null, $dateEnd = null);
+      public function getAccountsBalance($dateStart = null, $dateEnd = null);
+      public function getGrandLivreByTiers($dateStart = null, $dateEnd = null, $tierIds = [], $tierType = null);
+      } 
+

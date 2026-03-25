@@ -59,5 +59,6 @@ class PlanComptableSeeder extends Seeder
         PlanComptable::firstOrCreate(['numero' => '51611000','intitule'=> 'Caisse Centrale']);
         PlanComptable::firstOrCreate(['numero' => '71240000','intitule'=> 'Ventes de services produits au Maroc']);
         PlanComptable::firstOrCreate(['numero' => '23110000','intitule'=> 'Terrains nus']);
-    }
+            PlanComptable::firstOrCreate(['numero' => '11110000 ','intitule'=> 'Capital Social']);
+}
 }

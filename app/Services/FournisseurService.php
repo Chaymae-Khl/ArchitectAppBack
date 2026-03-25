@@ -37,16 +37,17 @@ class FournisseurService implements FournisseurServiceInterface
     {
         $fournisseur = Fournisseur::create($data);
           if (!empty($fournisseur['plan_comptable_id'])) {
-            $this->attachTierToAccount($fournisseur['plan_comptable_id'], $fournisseur);
+            $this->attachTierToAccount($fournisseur['plan_comptable_id'], $fournisseur,$fournisseur['Nomcomplet']);
         }
         return $fournisseur;
     }
-  private function attachTierToAccount($planComptableId, $entity)
+  private function attachTierToAccount($planComptableId, $entity,$nom)
 {
     Tiers::create([
         'plan_comptable_id' => $planComptableId,
         'tierable_id' => $entity->id,
         'tierable_type' => get_class($entity), // MaitreOuvrageSection or Fournisseur
+        'name'=>$nom
     ]);
 }
 

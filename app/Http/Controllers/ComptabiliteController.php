@@ -309,9 +309,8 @@ $newStatus =$statut ?? null;
         $moTierpreNom= $mo
         ? $mo->prenom
         : null;
-        $moPlanComptableId = $mo && $mo->tierable
-        ? $mo->tierable->planComptable->id
-        : null;
+        $moPlanComptableId = $mo->plan_comptable_id;
+         
 
         $tvaTaxe20 = Taxe::where('taux', 20)->first();
 
@@ -1184,6 +1183,61 @@ public function filterEntriesForGrandLivreTier(Request $request)
     return response()->json([
         'solde_initial' => $openingBalances,
         'data' => $formatted
+    ]);
+}
+
+ 
+ public function GetGrandlivreDAta(Request $request)
+{
+    $data = $this->comptabiliteService->getGrandLivre(
+        $request->date_from,
+        $request->date_to,
+    );
+
+    return response()->json([
+        'status' => 'success',
+        'periode' => [
+            'du' => $request->date_from,
+            'au' => $request->date_to,
+        ],
+        'data' => $data
+    ]);
+}
+public function GetGrandLivreTiersData(Request $request)
+{
+    $tierIds = $request->input('tier_ids', []); // expects an array of IDs
+    $tierType = $request->input('tier_type');   // optional
+
+    $data = $this->comptabiliteService->getGrandLivreByTiers(
+        $request->date_from,
+        $request->date_to,
+        $tierIds,
+        $tierType
+    );
+
+    return response()->json([
+        'status' => 'success',
+        'periode' => [
+            'du' => $request->date_from,
+            'au' => $request->date_to,
+        ],
+        'data' => $data
+    ]);
+}
+public function GetAccountBalanceDAta(Request $request)
+{
+    $data = $this->comptabiliteService->getAccountsBalance(
+        $request->date_from,
+        $request->date_to,
+    );
+
+    return response()->json([
+        'status' => 'success',
+        'periode' => [
+            'du' => $request->date_from,
+            'au' => $request->date_to,
+        ],
+        'data' => $data
     ]);
 }
 }
