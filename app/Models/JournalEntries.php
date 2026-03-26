@@ -25,6 +25,9 @@ class JournalEntries extends Model
   public function Tier()
 {
     return $this->belongsTo(Tiers::class, 'tier_id');
+} public function ClientTier()
+{
+    return $this->belongsTo(Tiers::class, 'client_tier_id');
 }
     public function Account()
     {

@@ -31,6 +31,7 @@ Route::get('/AuthUser', [AuthController::class, 'user']);
 Route::get('/AuthUserInfos', [AuthController::class, 'GetAuthuserAllInfos']);
 Route::get('/auth/user/role', [AuthController::class, 'getAuthUserRole']);
 Route::get('/allUsers', [AuthController::class, 'allUsers']);
+Route::get('/AllRolesWithPermissions', [AuthController::class, 'getRolesPermissions']);
 
 
 //Attendence

@@ -98,10 +98,10 @@ public function getOfferIdAttribute()
         return $this->hasMany(OfferConditions::class);
     }
  
-    public function maitreOuvrageSections()
-    {
-        return $this->hasMany(MaitreOuvrageSection::class);
-    }
+   public function maitreOuvrageSections()
+{
+    return $this->belongsToMany(MaitreOuvrageSection::class, 'offer_maitre_ouvrage_section');
+}
 
     public function foncierSections()
     {

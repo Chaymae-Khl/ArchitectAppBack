@@ -924,7 +924,7 @@ public function GetAllJournalsWithoutRelatedData()
 
 public function getGrandLivreByTiers($dateStart = null, $dateEnd = null, $tierIds = [], $tierType = null)
 {
-    $query = JournalEntries::with(['Account', 'Journal', 'Tier'])
+    $query = JournalEntries::with(['Account', 'Journal', 'ClientTier'])
         ->orderBy('client_tier_id')
         ->orderBy('date');
 
@@ -940,7 +940,7 @@ public function getGrandLivreByTiers($dateStart = null, $dateEnd = null, $tierId
 
     // Filter by tier type (Client / Fournisseur)
     if ($tierType) {
-        $query->whereHas('Tier', function ($q) use ($tierType) {
+       $query->whereHas('ClientTier', function ($q) use ($tierType) {
             $q->where('tierable_type', $tierType);
         });
     }
@@ -950,8 +950,7 @@ public function getGrandLivreByTiers($dateStart = null, $dateEnd = null, $tierId
     $grandLivreTiers = [];
 
     foreach ($entries as $id => $lines) {
-        $tier = Tiers::find($id);
-
+$tier = $lines->first()->ClientTier;
         // Opening balance before period
         $solde = 0;
         if ($dateStart) {
@@ -959,7 +958,7 @@ public function getGrandLivreByTiers($dateStart = null, $dateEnd = null, $tierId
                 ->where('date', '<', $dateStart);
 
             if ($tierType) {
-                $soldeQuery->whereHas('Tier', fn($q) => $q->where('tierable_type', $tierType));
+               $soldeQuery->whereHas('ClientTier', fn($q) => $q->where('tierable_type', $tierType));
             }
 
             $solde = $soldeQuery->sum(DB::raw('debit - credit'));
@@ -1000,7 +999,9 @@ public function getGrandLivreByTiers($dateStart = null, $dateEnd = null, $tierId
             'tier_name' => optional($tier)->name,
             'tier_type' => optional($tier)->tierable_type,
             'solde_final' => $solde,
-            'type_solde' => $solde >= 0 ? 'Débiteur' : 'Créditeur',
+            'type_solde' => $solde > 0 
+    ? 'Débiteur' 
+    : ($solde < 0 ? 'Créditeur' : 'Soldé'),
             'lignes' => $rows,
         ];
     }

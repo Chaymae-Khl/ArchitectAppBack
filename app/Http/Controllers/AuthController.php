@@ -10,6 +10,7 @@ use App\Interfaces\AuthServiceInterface;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use App\Models\User;
+use Spatie\Permission\Models\Role;
 
 class AuthController extends Controller
 {
@@ -103,5 +104,13 @@ class AuthController extends Controller
         'role' => $this->authService->getAuthUserRole()
     ]);
 }
-
+public function getRolesPermissions()
+{
+    return Role::with('permissions')->get()->map(function ($role) {
+        return [
+            'role' => $role->name,
+            'permissions' => $role->permissions->pluck('name'),
+        ];
+    });
+}
 }

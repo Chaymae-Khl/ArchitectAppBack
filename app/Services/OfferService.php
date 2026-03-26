@@ -359,12 +359,27 @@ class OfferService implements OfferServiceInterface
         return $totaleDevis;
     }
 
-    private function createRelatedData($offer, $data)
-    {
-        // Create maitre d'ouvrage sections
-        foreach ($data['maitreOuvrageSections'] ?? [] as $section) {
-            $client = MaitreOuvrageSection::create([
-                'offer_id' => $offer->id,
+  private function createRelatedData($offer, $data)
+{
+    // Maitre d'ouvrage sections - handle existing vs new
+    $mosIds = [];
+    
+    // First, handle selected existing MOs (from dropdown)
+    if (!empty($data['selectedMaitreOuvrageIds'])) {
+        foreach ($data['selectedMaitreOuvrageIds'] as $moId) {
+            // Check if this MO exists
+            $existingMO = MaitreOuvrageSection::find($moId);
+            if ($existingMO) {
+                $mosIds[] = $existingMO->id;
+            }
+        }
+    }
+    
+    // Then handle new MO sections (without ID)
+    foreach ($data['maitreOuvrageSections'] ?? [] as $section) {
+        // Only create new section if it doesn't have an ID
+        if (empty($section['id'])) {
+            $newSection = MaitreOuvrageSection::create([
                 'statut_juridique' => $section['StatutJuridique'] ?? null,
                 'maitre_ouvrage' => $section['MaitreOuvrage'] ?? null,
                 'denomination' => $section['Denomination'] ?? null,
@@ -380,11 +395,26 @@ class OfferService implements OfferServiceInterface
                 'ice' => $section['ICE'] ?? null,
                 'plan_comptable_id' => $section['plan_comptable_id'] ?? null,
             ]);
-             // Attach client as tier
-    if (!empty($section['plan_comptable_id'])) {
-        $this->attachTierToAccount($section['plan_comptable_id'], $client);
-    }
+
+            // Attach Tier if needed
+            if (!empty($section['plan_comptable_id'])) {
+                $this->attachTierToAccount($section['plan_comptable_id'], $newSection);
+            }
+
+            $mosIds[] = $newSection->id;
+        } else {
+            // This is an existing MO section from the form (should already be in selectedMaitreOuvrageIds)
+            // But add it if it's not already there
+            if (!in_array($section['id'], $mosIds)) {
+                $mosIds[] = $section['id'];
+            }
         }
+    }
+
+    // Attach all MOS to the offer (sync replaces previous relations)
+    $offer->maitreOuvrageSections()->sync($mosIds);
+
+ 
 
         // Create foncier sections
         foreach ($data['foncierSections'] ?? [] as $section) {
@@ -451,15 +481,18 @@ class OfferService implements OfferServiceInterface
         }
     }
 
-    private function deleteRelatedData($offer)
-    {
-        $offer->maitreOuvrageSections()->delete();
-        $offer->foncierSections()->delete();
-        $offer->designations()->delete();
-        $offer->phaseSuivis()->delete();
-        $offer->divers()->delete();
-        $offer->conditions()->delete();
-    }
+  private function deleteRelatedData($offer)
+{
+    // Only detach pivot for MOS, don't delete the sections themselves
+    $offer->maitreOuvrageSections()->detach();
+
+    // Other related models can still be deleted
+    $offer->foncierSections()->delete();
+    $offer->designations()->delete();
+    $offer->phaseSuivis()->delete();
+    $offer->divers()->delete();
+    $offer->conditions()->delete();
+}
     public function updateStatutOffer($id, $statut)
     {
         $offer = Offer::findOrFail($id);

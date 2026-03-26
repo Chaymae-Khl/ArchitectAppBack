@@ -27,10 +27,10 @@ class MaitreOuvrageSection extends Model
         'plan_comptable_id'
     ];
 
-    public function offer()
-    {
-        return $this->belongsTo(Offer::class);
-    }
+   public function offers()
+{
+    return $this->belongsToMany(Offer::class, 'offer_maitre_ouvrage_section');
+}
  public function tierable()
 {
     return $this->morphOne(Tiers::class, 'tierable'); // Use Tiers (capital T)

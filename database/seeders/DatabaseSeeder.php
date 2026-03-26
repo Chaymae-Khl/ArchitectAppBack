@@ -2,28 +2,77 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
+
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // 🔹 Reset cache
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
-        Role::firstOrCreate(['name' => 'Admin']);
-        Role::firstOrCreate(['name' => 'User']);
-        Role::firstOrCreate(['name' => 'Architrecte']);
-        Role::firstOrCreate(['name' => 'Ing civil']);
-        Role::firstOrCreate(['name' => 'Assistante']);
-        Role::firstOrCreate(['name' => 'Technicien']);
+        // 🔹 Permissions (same as Angular)
+        $permissions = [
+            'canViewOffres',
+            'canViewProjets',
+            'canViewDocuments',
+            'canViewPlanning',
+            'canViewComptabilite',
+            'canViewHR',
+            'canViewParametre',
+            'canViewDashboard',
+            'canViewPlanningAgenda',
+        ];
+
+        foreach ($permissions as $permission) {
+            Permission::firstOrCreate(['name' => $permission]);
+        }
+
+        // 🔹 Roles
+        $admin = Role::firstOrCreate(['name' => 'Admin']);
+        $user = Role::firstOrCreate(['name' => 'User']);
+        $architect = Role::firstOrCreate(['name' => 'Architecte']); // fixed typo
+        $ingCivil = Role::firstOrCreate(['name' => 'Ing civil']);
+        $assistante = Role::firstOrCreate(['name' => 'Assistante']);
+        $technicien = Role::firstOrCreate(['name' => 'Technicien']);
+
+        // 🔥 Assign permissions EXACTLY like Angular
+
+        // ✅ Admin (all)
+        $admin->syncPermissions($permissions);
+
+        // ✅ Assistante
+        $assistante->syncPermissions([
+            'canViewOffres',
+            'canViewDocuments',
+            'canViewPlanning',
+            'canViewComptabilite',
+        ]);
+
+        // ✅ Technicien
+        $technicien->syncPermissions([
+            'canViewProjets',
+            'canViewPlanning',
+        ]);
+
+        // ✅ Architecte
+        $architect->syncPermissions([
+            'canViewProjets',
+            'canViewPlanning',
+        ]);
+
+        // ✅ Ing civil
+        $ingCivil->syncPermissions([
+            'canViewProjets',
+            'canViewPlanning',
+        ]);
+
+        // ✅ User
+        $user->syncPermissions([
+            'canViewPlanning',
+        ]);
     }
 }
