@@ -32,6 +32,9 @@ Route::get('/AuthUserInfos', [AuthController::class, 'GetAuthuserAllInfos']);
 Route::get('/auth/user/role', [AuthController::class, 'getAuthUserRole']);
 Route::get('/allUsers', [AuthController::class, 'allUsers']);
 Route::get('/AllRolesWithPermissions', [AuthController::class, 'getRolesPermissions']);
+Route::get('/AllPermissions', [AuthController::class, 'getAllPermissions']);
+Route::put('/update-role-permissions', [AuthController::class, 'updateRolePermissions']);
+Route::post('/add-role-permissions', [AuthController::class, 'addRoleWithPermissions']);
 
 
 //Attendence

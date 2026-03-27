@@ -14,10 +14,12 @@ class ProjectphaseEtudeSubphase extends Model
         'date_debut',
         'date_fin',
         'agents',
-        'documents'
+        'documents',
+        'checkList'
     ];
 
     protected $casts = [
+        'checkList' => 'array',
         'agents' => 'array',
         'documents' => 'array',
         'date_debut' => 'date',

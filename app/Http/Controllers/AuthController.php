@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
 
 class AuthController extends Controller
 {
@@ -112,5 +113,64 @@ public function getRolesPermissions()
             'permissions' => $role->permissions->pluck('name'),
         ];
     });
+}
+public function getAllPermissions()
+{
+    return Permission::get()->map(function ($permission) {
+        return [
+            'id' => $permission->id,
+            'permission' => $permission->name,
+         ];
+    });
+}
+public function updateRolePermissions(Request $request)
+{
+    $request->validate([
+        'role' => 'required|string|exists:roles,name',
+        'permissions' => 'required|array',
+        'permissions.*' => 'string',
+    ]);
+
+    // Find role with guard 'web'
+    $role = Role::where('name', $request->role)
+                ->where('guard_name', 'web')
+                ->first();
+
+    if (!$role) {
+        return response()->json(['message' => 'Role not found'], 404);
+    }
+
+    // Sync permissions with guard 'web'
+    $role->syncPermissions($request->permissions);
+
+    return response()->json([
+        'message' => 'Role permissions updated successfully',
+        'role' => $role->name,
+        'permissions' => $role->permissions->pluck('name')
+    ]);
+}
+
+public function addRoleWithPermissions(Request $request)
+{
+    $request->validate([
+        'role' => 'required|string|unique:roles,name',
+        'permissions' => 'required|array',
+        'permissions.*' => 'string',
+    ]);
+
+    // Create the new role with guard 'web'
+    $role = Role::create([
+        'name' => $request->role,
+        'guard_name' => 'web' // Spécifier explicitement le guard
+    ]);
+
+    // Assign permissions to the role
+    $role->syncPermissions($request->permissions);
+
+    return response()->json([
+        'message' => 'Role created and permissions assigned successfully',
+        'role' => $role->name,
+        'permissions' => $role->permissions->pluck('name')
+    ]);
 }
 }
