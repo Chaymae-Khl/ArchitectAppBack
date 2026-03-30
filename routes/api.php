@@ -22,6 +22,7 @@ use App\Http\Controllers\AttendancerController;
 use App\Http\Controllers\TiersController;
 use App\Models\User;
 use App\Http\Controllers\CongeController;
+use App\Http\Controllers\phaseEtudeChecklistController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -173,6 +174,11 @@ Route::get('/intervenants', [IntervenantController::class, 'index']);
 Route::delete('/intervenant/{id}', [IntervenantController::class, 'destroy']);
 Route::put('/intervenants', [IntervenantController::class, 'update']);
 
+//phaseEtudeChecklist routes
+Route::post('/element-create', [phaseEtudeChecklistController::class, 'create']);
+Route::get('/elements', [phaseEtudeChecklistController::class, 'index']);
+Route::delete('/element/{id}', [phaseEtudeChecklistController::class, 'destroy']);
+Route::put('/elements', [phaseEtudeChecklistController::class, 'update']);
 
 //DocTypes routes
 Route::post('/docType-create', [Doc_typesController::class, 'create']);

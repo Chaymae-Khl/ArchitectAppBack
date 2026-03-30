@@ -781,6 +781,8 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
             'Date_Debut_phase' => 'nullable|date',
             'Date_Fin_phase' => 'nullable|date',
             'Agents_externes' => 'nullable',
+            'evaluation' => 'nullable',
+            'commentaire' => 'nullable',
             'Numero_Marche' => 'nullable',
             'Montant_Marche' => 'nullable',
             'meetings' => 'nullable|array',
@@ -794,7 +796,7 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
             'subphases.*.name' => 'required|in:APS,APD,DCE,PE',
             'subphases.*.date_debut' => 'nullable|date',
             'subphases.*.date_fin' => 'nullable|date',
-            
+            'subphases.*.checkList' => 'nullable',
             'subphases.*.agents' => 'nullable',
             'subphases.*.documents' => 'nullable',
         ]);
@@ -815,6 +817,8 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
                 'Date_Fin_phase' => $validated['Date_Fin_phase'] ?? null,
                 'Numero_Marche' => $validated['Numero_Marche'] ?? null,
                 'Montant_Marche' => $validated['Montant_Marche'] ?? null,
+                'evaluation'=> $validated['evaluation'] ?? null,
+                'commentaire'=> $validated['commentaire'] ?? null,
                 'Agents_externes' => isset($validated['Agents_externes']) ?
                     (is_array($validated['Agents_externes']) ? $validated['Agents_externes'] : json_decode($validated['Agents_externes'], true)) : null,
             ]
@@ -919,9 +923,9 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
                 'name' => $subphaseData['name'],
                 'date_debut' => $subphaseData['date_debut'] ?? null,
                 'date_fin' => $subphaseData['date_fin'] ?? null,
-                
+                'checkList' => isset($subphaseData['checkList']) ? json_decode($subphaseData['checkList'], true) : [],
                 'agents' => isset($subphaseData['agents']) ? json_decode($subphaseData['agents'], true) : [],
-                'documents' => $documents,
+                 'documents' => $documents,
             ];
 
             if (isset($subphaseData['id'])) {
