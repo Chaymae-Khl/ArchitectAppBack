@@ -110,7 +110,7 @@ Route::get('/documents/{directory}/{file}', function ($directory, $file) {
     abort(404);
 
 })->middleware('cors');
-
+Route::put('/chantiers/{id}/evaluation', [ProjectController::class, 'updateEvaluation']);
 //Responsable Chantier routes
 Route::put('/projects/{uuid}/CreateResponsablesChantier', [ProjectController::class, 'createOrUpdateChantierWithResponsables']);
 Route::get('/projects/{uuid}/ResponsableChantier', [ProjectController::class, 'getChantierDetails']);

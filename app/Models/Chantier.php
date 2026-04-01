@@ -8,7 +8,8 @@ class Chantier extends Model
 {
     protected $fillable = [
     'Photo_Page_Garde',
-        
+    'evaluation',
+    'commentaire'   
 
     ];
      public function project()

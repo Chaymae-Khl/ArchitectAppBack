@@ -45,7 +45,7 @@ public function ProjectInfoForMapInfo()
     ->with([
         'offer.maitreOuvrageSections',
         'intervenants',
-        'phaseEtude.subphases',
+        'phaseEtude.subphases.seances',
         'phaseEtude.moMeetings',
         'chantier.ResponsableChantier',
         'chantier.AssuranceChantier',

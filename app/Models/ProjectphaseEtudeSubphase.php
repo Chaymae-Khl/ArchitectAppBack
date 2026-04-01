@@ -13,15 +13,15 @@ class ProjectphaseEtudeSubphase extends Model
         'name',
         'date_debut',
         'date_fin',
-        'agents',
-        'documents',
+        // 'agents',
+        // 'documents',
         'checkList'
     ];
 
     protected $casts = [
         'checkList' => 'array',
-        'agents' => 'array',
-        'documents' => 'array',
+        // 'agents' => 'array',
+        // 'documents' => 'array',
         'date_debut' => 'date',
         'date_fin' => 'date',
     ];
@@ -29,5 +29,9 @@ class ProjectphaseEtudeSubphase extends Model
     public function phaseEtude()
     {
         return $this->belongsTo(ProjectphaseEtude::class, 'projectphase_etude_id');
+    }
+      public function seances()
+    {
+        return $this->hasMany(phaseEtudesubphaseSeance::class, 'subphaseid');
     }
 }
