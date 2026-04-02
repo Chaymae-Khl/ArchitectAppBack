@@ -89,6 +89,8 @@ class HRController extends Controller
     // Employee Management
    public function updateEmployee(Request $request, $userId)
     {
+                 \Log::info('Request data:', $request->all());
+
         $validated = $request->validate([
             // User fields
             'name' => 'nullable|string|max:255',
@@ -119,6 +121,8 @@ class HRController extends Controller
             'etablissement' => 'nullable|string|max:255',
             'ville' => 'nullable|string|max:100',
             'Situation' => 'nullable|string|max:100',
+            'TypeSalarie' => 'nullable|string|max:100',
+            'NbrEnfant' => 'nullable|string|max:100',
         ]);
 
         $employee = $this->hrService->updateEmployee($userId, $validated);
@@ -249,7 +253,7 @@ try {
             'Situation_Familiale', 'Date_Embauche', 'Fonction', 'N_cnss',
             'Type_contract', 'Salaire', 'Photo', 'Date_Obtention',
             'etablissement', 'ville', 'Document_Diplome', 'Document_CIN',
-            'Document_CNSS', 'Document_Contract', 'Situation'
+            'Document_CNSS', 'Document_Contract', 'Situation','TypeSalarie','NbrEnfant'
         ];
 
        foreach ($employeeAllowed as $field) {

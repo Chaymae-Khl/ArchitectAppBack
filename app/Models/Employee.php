@@ -33,6 +33,8 @@ class Employee extends Model
         'Document_CNSS',
         'Document_Contract',
         'Situation',
+        'TypeSalarie',
+        'NbrEnfant',
 
     ];
 

@@ -67,6 +67,7 @@ class HRService implements HRServiceInterface
     // Employee Management
    public function updateEmployee(int $userId, array $data): Employee
     {
+
         return DB::transaction(function () use ($userId, $data) {
             // Get related records
             $employee = Employee::where('user_id', $userId)->firstOrFail();
@@ -110,7 +111,9 @@ class HRService implements HRServiceInterface
                 'Document_CIN',
                 'Document_CNSS',
                 'Document_Contract',
-                'Situation'
+                'Situation',
+                'TypeSalarie',
+                'NbrEnfant'
             ];
 
             foreach ($employeeAllowed as $field) {
