@@ -23,6 +23,7 @@ use App\Http\Controllers\TiersController;
 use App\Models\User;
 use App\Http\Controllers\CongeController;
 use App\Http\Controllers\phaseEtudeChecklistController;
+use App\Http\Controllers\SalarieePaieController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -216,6 +217,13 @@ Route::get('/hr/employees', [HRController::class, 'getAllEmployees']);
     });
 Route::get('/hr/Attendances', [HRController::class, 'GetUsersAttendances']);
 Route::get('/hr/BirthDaysEmployee', [HRController::class, 'GetBirthDaysEmployee']);
+
+
+//Paie salariee routes 
+Route::post('/createMasseSalariale', [SalarieePaieController::class, 'createMasseSalarialeFunction']);
+Route::get('/GetAllMasseSalariale', [SalarieePaieController::class, 'GetAllMasseSalariale']);
+Route::delete('/Masse/{id}', [SalarieePaieController::class, 'destroyMasse']);
+
 
 
 //Tasks management routes

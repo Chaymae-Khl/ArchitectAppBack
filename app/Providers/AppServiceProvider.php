@@ -44,6 +44,8 @@ use App\Interfaces\JournalEntriesInterface;
 use App\Services\JournalEntriesService;
 use App\Interfaces\phaseEtudeChecklistInterface;
 use App\Services\phaseEtudeChecklistService;
+use App\Services\SalarieePaieService;
+use App\Interfaces\SalarieePaieInterface;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -70,6 +72,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(TiersInterface::class, TiersService::class);
         $this->app->bind(JournalEntriesInterface::class, JournalEntriesService::class);
         $this->app->bind(phaseEtudeChecklistInterface::class, phaseEtudeChecklistService::class);
+        $this->app->bind(SalarieePaieInterface::class, SalarieePaieService::class);
 
         }
 
