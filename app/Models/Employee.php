@@ -35,7 +35,8 @@ class Employee extends Model
         'Situation',
         'TypeSalarie',
         'NbrEnfant',
-
+        'masseSalarialeId',
+        'RIB'
     ];
 
     /** 🔹 Relationships */
@@ -43,7 +44,10 @@ class Employee extends Model
     {
         return $this->belongsTo(User::class);
     }
-
+    public function MasseSalariale()
+    {
+        return $this->belongsTo(MasseSalariale::class, 'masseSalarialeId');
+    } 
     public function manager()
     {
         return $this->belongsTo(Employee::class, 'manager_id');

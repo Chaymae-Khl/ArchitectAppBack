@@ -18,6 +18,8 @@ return new class extends Migration
             $table->string('Avantage')->nullable();
             $table->string('ChargeSociale')->nullable();
             $table->string('Total')->nullable();
+            $table->integer('month')->nullable(); 
+            $table->integer('year')->nullable();
             $table->timestamps();
         });
     }

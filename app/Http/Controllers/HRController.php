@@ -108,7 +108,9 @@ class HRController extends Controller
             'N_cnss' => 'nullable|string|max:50',
             'Type_contract' => 'nullable|string|max:50',
             'Salaire' => 'nullable|numeric|min:0',
-            
+            'masseSalarialeId' => 'nullable',
+            'RIB' => 'nullable',
+
             // File uploads
             'Photo' => 'nullable|file|mimes:jpeg,png,jpg,gif|max:2048',
             'Document_Diplome' => 'nullable|file|mimes:pdf,jpeg,png,jpg|max:5120',
@@ -249,11 +251,11 @@ try {
 
         $employeeData = [];
         $employeeAllowed = [
-            'manager_id', 'CIN', 'Date_Naissance', 'Adresse', 'Telephone',
+            'manager_id', 'CIN', 'Date_Naissance', 'Adresse', 'Telephone','masseSalarialeId',
             'Situation_Familiale', 'Date_Embauche', 'Fonction', 'N_cnss',
             'Type_contract', 'Salaire', 'Photo', 'Date_Obtention',
             'etablissement', 'ville', 'Document_Diplome', 'Document_CIN',
-            'Document_CNSS', 'Document_Contract', 'Situation','TypeSalarie','NbrEnfant'
+            'Document_CNSS', 'Document_Contract', 'Situation','TypeSalarie','NbrEnfant','RIB'
         ];
 
        foreach ($employeeAllowed as $field) {

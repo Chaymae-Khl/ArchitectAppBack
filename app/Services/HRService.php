@@ -15,7 +15,7 @@ class HRService implements HRServiceInterface
     // Users Management
     public function getAllUsers()
     {
-        return User::with('roles','employee')->orderBy('created_at', 'desc')->get();
+        return User::with('roles','employee.MasseSalariale')->orderBy('created_at', 'desc')->get();
     }
 
     public function assignRoleToUser(int $userId, string $role)
@@ -113,7 +113,9 @@ class HRService implements HRServiceInterface
                 'Document_Contract',
                 'Situation',
                 'TypeSalarie',
-                'NbrEnfant'
+                'NbrEnfant',
+                'masseSalarialeId',
+                'RIB'
             ];
 
             foreach ($employeeAllowed as $field) {

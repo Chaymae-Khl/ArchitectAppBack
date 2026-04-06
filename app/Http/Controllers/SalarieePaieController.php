@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Interfaces\SalarieePaieInterface;
+use Carbon\Carbon;
 
 class SalarieePaieController extends Controller
 {
@@ -25,12 +26,13 @@ class SalarieePaieController extends Controller
                 'Total' => 'nullable|string|max:255',
 
             ]);
-    
+    $validated['month'] = Carbon::now()->month;
+    $validated['year'] = Carbon::now()->year;
             try {
-                $tiers = $this->service->createMasseSalariale($validated);
+                $masse = $this->service->createMasseSalariale($validated);
                 return response()->json([
                     'message' => 'MasseSalariale created successfully',
-                    'tiers' => $tiers
+                    'masse' => $masse
                 ], 201);
             } catch (\Exception $e) {
                 return response()->json([
@@ -42,6 +44,11 @@ class SalarieePaieController extends Controller
           public function GetAllMasseSalariale()
     {
         $MassesalarialeList = $this->service->getAll();
+        return response()->json($MassesalarialeList);
+    }
+       public function GetMasseSalarialeForSelect()
+    {
+        $MassesalarialeList = $this->service->getMasseSalarialeForSelect();
         return response()->json($MassesalarialeList);
     }
    public function destroyMasse($id)
@@ -59,4 +66,34 @@ class SalarieePaieController extends Controller
             ], 500);
         }
     }
+       public function GetMasseByMonth(Request $request)
+    {
+        $Massesalariale = $this->service->GetMasseByMonth($request);
+        return response()->json($Massesalariale);
+    }
+    public function updateMasseSalariale(Request $request, $id)
+{
+    $validated = $request->validate([
+        'Rubrique' =>'nullable|string|max:255',
+        'Salaire' => 'nullable|string|max:255',
+        'Avantage' => 'nullable|string|max:255',
+        'ChargeSociale' => 'nullable|string|max:255',
+        'Total' => 'nullable|string|max:255',
+    ]);
+
+    try {
+        $updatedMasse = $this->service->updateMasseSalarialeById($id, $validated);
+
+        return response()->json([
+            'message' => 'MasseSalariale updated successfully',
+            'masse' => $updatedMasse
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to update MasseSalariale',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 }

@@ -223,7 +223,9 @@ Route::get('/hr/BirthDaysEmployee', [HRController::class, 'GetBirthDaysEmployee'
 Route::post('/createMasseSalariale', [SalarieePaieController::class, 'createMasseSalarialeFunction']);
 Route::get('/GetAllMasseSalariale', [SalarieePaieController::class, 'GetAllMasseSalariale']);
 Route::delete('/Masse/{id}', [SalarieePaieController::class, 'destroyMasse']);
-
+Route::post('/FilterMasse', [SalarieePaieController::class, 'GetMasseByMonth']);
+Route::put('/masse-salariale/{id}', [SalarieePaieController::class, 'updateMasseSalariale']);
+Route::get('/GetAllMasseSalarialeForSelect', [SalarieePaieController::class, 'GetMasseSalarialeForSelect']);
 
 
 //Tasks management routes

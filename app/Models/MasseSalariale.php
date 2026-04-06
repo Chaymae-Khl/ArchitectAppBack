@@ -12,8 +12,13 @@ class MasseSalariale extends Model
         'Avantage',
         'ChargeSociale',
         'Total',
-
-
-
+        'month',
+        'year'
     ];
+
+
+     public function Employees()
+    {
+        return $this->hasMany(Employee::class, 'masseSalarialeId');
+    }
 }
