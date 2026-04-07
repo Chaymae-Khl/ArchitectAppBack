@@ -175,6 +175,23 @@ public function getOrganigramHierarchy()
             ];
         });
 }
+public function getAllEmployeesWithPoste()
+{
+   return Employee::with([
+    'user:id,name',
+    'MasseSalariale:id,Salaire,Avantage,ChargeSociale'
+])
+->get(['id', 'user_id', 'masseSalarialeId']) // 🔥 IMPORTANT
+->map(function($employee) {
+    return [
+        'id' => $employee->id,
+        'name' => $employee->user?->name,
+        'Salaire' => $employee->MasseSalariale?->Salaire,
+        'Avantage' => $employee->MasseSalariale?->Avantage,
+        'ChargeSociale' => $employee->MasseSalariale?->ChargeSociale
+    ];
+});
+}
 public function getUsersAttendances()
 {
     return attendances::with(['user:id,name'])

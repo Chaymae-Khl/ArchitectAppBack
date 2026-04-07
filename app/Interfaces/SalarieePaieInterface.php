@@ -8,7 +8,11 @@ interface SalarieePaieInterface
     public function createMasseSalariale(array $data);
     public function getAll();
     public function deleteMasseSalarialeById($Id);
-  public function GetMasseByMonth($request);
-      public function getMasseSalarialeForSelect();
-public function updateMasseSalarialeById($id, array $data);
+    public function GetMasseByMonth($request);
+    public function getMasseSalarialeForSelect();
+    public function updateMasseSalarialeById($id, array $data);
+
+    // Salarie paie
+    public function createSalariePaie(array $data);
+
 }

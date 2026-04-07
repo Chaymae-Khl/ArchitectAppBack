@@ -96,4 +96,30 @@ class SalarieePaieController extends Controller
         ], 500);
     }
 }
+// 🟢 Générer la paie pour un employé
+    public function generatePaiementForEmployee(Request $request)
+    {
+        $request->validate([
+            'employe_id' => 'required|exists:employes,id',
+            'month' => 'required|integer|min:1|max:12',
+            'year' => 'required|integer',
+            'primes' => 'nullable|numeric',
+            'heures_sup' => 'nullable|numeric',
+            'absences' => 'nullable|numeric',
+            'ir' => 'nullable|numeric',
+        ]);
+
+        try {
+            $paie = $this->service->createSalariePaie($request->all());
+            return response()->json([
+                'message' => 'Salarie Paie generated successfully',
+                'paie' => $paie
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to generate Salarie Paie',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 }

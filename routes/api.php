@@ -212,6 +212,8 @@ Route::post('/hr/employees/{userId}/upload', [HrController::class, 'uploadFile']
 Route::post('/hr/employees/{userId}/update-with-files', [HrController::class, 'updateEmployeeWithFiles']);
 Route::get('/hr/organigram', [HRController::class, 'getOrganigram']);
 Route::get('/hr/employees', [HRController::class, 'getAllEmployees']);
+Route::get('/hr/employeesWithPostes', [HRController::class, 'getAllEmployeesWithPostes']);
+
  Route::get('/users/{user}/attendances', function (User $user) {
         return response()->json($user->attendances()->orderBy('date', 'desc')->get());
     });

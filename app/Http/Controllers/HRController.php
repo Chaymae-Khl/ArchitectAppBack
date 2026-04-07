@@ -151,7 +151,14 @@ public function getAllEmployees()
         'employees' => $employees
     ]);
 }
+public function getAllEmployeesWithPostes()
+{
+    $employees = $this->hrService->getAllEmployeesWithPoste();
 
+    return response()->json([
+        'employees' => $employees
+    ]);
+}
 
 public function uploadFile($userId, Request $request)
 {
