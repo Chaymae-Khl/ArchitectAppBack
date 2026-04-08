@@ -228,7 +228,13 @@ Route::delete('/Masse/{id}', [SalarieePaieController::class, 'destroyMasse']);
 Route::post('/FilterMasse', [SalarieePaieController::class, 'GetMasseByMonth']);
 Route::put('/masse-salariale/{id}', [SalarieePaieController::class, 'updateMasseSalariale']);
 Route::get('/GetAllMasseSalarialeForSelect', [SalarieePaieController::class, 'GetMasseSalarialeForSelect']);
+Route::post('/createSalariePaie', [SalarieePaieController::class, 'generatePaiementForEmployee']);
+Route::get('/GetAllSalariePaiements', [SalarieePaieController::class, 'GetAllSalariePaiements']);
 
+
+   //IR salire routes
+Route::post('/createIrSalaire', [SalarieePaieController::class, 'createIrSalaire']);
+Route::get('/GetAllIrSalaire', [SalarieePaieController::class, 'getAllIrSalaires']);
 
 //Tasks management routes
 Route::post('/tasks', [AgendaController::class, 'addTask']);

@@ -14,10 +14,20 @@ class SalariePaie extends Model
             'avantages',
             'primes',
             'heures_sup',
+            'montant_heures_sup',
+            'total_montant_heures_sup',
             'absences',
+            'montant_par_absence',
+            'total_montant_absences',
             'salaire_brut',
             'charges_sociales',
+            'taux_ir',
             'ir',
             'salaire_net',    
     ];
+
+    public function employe()
+    {
+        return $this->belongsTo(Employee::class, 'employe_id');
+    }
 }

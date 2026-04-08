@@ -14,5 +14,13 @@ interface SalarieePaieInterface
 
     // Salarie paie
     public function createSalariePaie(array $data);
+    public function getAllSalariePaiements($year, $month);
 
+
+
+
+    //Ir salire
+    public function createIrSalaire(array $data);
+    public function getAllIrSalaires();
+ 
 }

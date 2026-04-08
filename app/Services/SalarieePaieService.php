@@ -5,6 +5,8 @@ namespace App\Services;
 use Illuminate\Support\Collection;
 use App\Interfaces\SalarieePaieInterface;
 use App\Models\MasseSalariale;
+use App\Models\IrSalaire;
+use App\Models\SalariePaie;
    use Carbon\Carbon;
 
 class SalarieePaieService implements SalarieePaieInterface
@@ -58,35 +60,11 @@ public function getMasseSalarialeForSelect()
 
 public function createSalariePaie(array $data)
 {
-    // 🔹 1. Récupérer l'employé avec son poste
-    $employe = Employe::with('MasseSalariale')->findOrFail($data['employe_id']);
-
-    $poste = $employe->MasseSalariale;
-
-    // 🔹 2. Données de base (depuis poste)
-    $salaire_base = $poste->salaire_base;
-    $avantages = $poste->avantages ?? 0;
-
-    // 🔹 3. Données variables (depuis input)
-    $primes = $data['primes'] ?? 0;
-    $heures_sup = $data['heures_sup'] ?? 0;
-    $absences = $data['absences'] ?? 0;
-
-    // 🔹 4. Calcul salaire brut
-    $salaire_brut = $salaire_base + $avantages + $primes + $heures_sup - $absences;
-
-    // 🔹 5. Calcul charges sociales (ex: 20%)
-    $taux_charges = $poste->charges_sociales ?? 0.2;
-    $charges = $salaire_brut * $taux_charges;
-
-    // 🔹 6. Calcul IR (simplifié)
-    $ir = $salaire_brut * 0.1;
-
-    // 🔹 7. Calcul salaire net
-    $salaire_net = $salaire_brut - $charges - $ir;
-
+    
+        $data['month'] = Carbon::now()->month;
+        $data['year'] = Carbon::now()->year;
     // 🔹 8. Vérifier si la paie existe déjà (important)
-    $exists = Paie::where('employe_id', $employe->id)
+    $exists = SalariePaie::where('employe_id', $data['employe_id'])
         ->where('month', $data['month'])
         ->where('year', $data['year'])
         ->exists();
@@ -96,23 +74,47 @@ public function createSalariePaie(array $data)
     }
 
     // 🔹 9. Enregistrer la paie
-    return Paie::create([
-        'employe_id' => $employe->id,
+    return SalariePaie::create([
+        'employe_id' => $data['employe_id'],
         'month' => $data['month'],
         'year' => $data['year'],
 
-        'salaire_base' => $salaire_base,
-        'avantages' => $avantages,
-        'primes' => $primes,
-        'heures_sup' => $heures_sup,
-        'absences' => $absences,
+        'salaire_base' =>  $data['salaire_base'],
+        'avantages' =>  $data['avantages'],
+        'primes' =>  $data['primes'],
+        'heures_sup' =>  $data['heures_sup'],
+        'montant_heures_sup' =>  $data['montant_heures_sup'],
+        'total_montant_heures_sup' => $data['total_montant_heures_sup'],
 
-        'salaire_brut' => $salaire_brut,
-        'charges_sociales' => $charges,
-        'ir' => $ir,
+        'absences' =>  $data['absences'],
+        'montant_par_absence' => $data['montant_par_absence'],
+        'total_montant_absences' =>  $data['total_montant_absences'],
 
-        'salaire_net' => $salaire_net,
+        'salaire_brut' => $data['salaire_brut'],
+        'charges_sociales' => $data['charges_sociales'],
+        'taux_ir' => $data['taux_ir'],
+        'ir' => $data['ir'],
+
+        'salaire_net' => $data['salaire_net'],
     ]);
+}
+    public function getAllSalariePaiements($year, $month){
+        return SalariePaie::where('year', $year)
+            ->where('month', $month)
+            ->with('employe.user') // Charger les données de l'employé
+            ->get();
+    }
+
+
+// ir salaire methods 
+public function createIrSalaire(array $data)
+{
+    return IrSalaire::create($data);
+
+}
+public function getAllIrSalaires()
+{
+    return IrSalaire::all();
 }
 }
 

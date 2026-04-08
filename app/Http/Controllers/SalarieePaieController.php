@@ -74,11 +74,11 @@ class SalarieePaieController extends Controller
     public function updateMasseSalariale(Request $request, $id)
 {
     $validated = $request->validate([
-        'Rubrique' =>'nullable|string|max:255',
-        'Salaire' => 'nullable|string|max:255',
-        'Avantage' => 'nullable|string|max:255',
-        'ChargeSociale' => 'nullable|string|max:255',
-        'Total' => 'nullable|string|max:255',
+        'Rubrique' =>'nullable',
+        'Salaire' => 'nullable',
+        'Avantage' => 'nullable',
+        'ChargeSociale' => 'nullable',
+        'Total' => 'nullable',
     ]);
 
     try {
@@ -96,17 +96,28 @@ class SalarieePaieController extends Controller
         ], 500);
     }
 }
-// 🟢 Générer la paie pour un employé
+
+
+//  Générer la paie pour un employé
     public function generatePaiementForEmployee(Request $request)
     {
         $request->validate([
-            'employe_id' => 'required|exists:employes,id',
-            'month' => 'required|integer|min:1|max:12',
-            'year' => 'required|integer',
-            'primes' => 'nullable|numeric',
-            'heures_sup' => 'nullable|numeric',
-            'absences' => 'nullable|numeric',
-            'ir' => 'nullable|numeric',
+            'employe_id'=> 'required|exists:employees,id',
+             
+            'salaire_base'=> 'nullable',
+            'avantages'=> 'nullable',
+            'primes'=> 'nullable',
+            'heures_sup'=> 'nullable',
+            'montant_heures_sup'=> 'nullable',
+            'total_montant_heures_sup'=> 'nullable',
+            'absences'=> 'nullable',
+            'montant_par_absence'=> 'nullable',
+            'total_montant_absences'=> 'nullable',
+            'salaire_brut'=> 'nullable',
+            'charges_sociales'=> 'nullable',
+            'taux_ir'=> 'nullable',
+            'ir'=> 'nullable',
+            'salaire_net'=> 'nullable',    
         ]);
 
         try {
@@ -122,4 +133,65 @@ class SalarieePaieController extends Controller
             ], 500);
         }
     }
+
+public function GetAllSalariePaiements(Request $request)
+{
+    $request->validate([
+        'month' => 'required|integer|min:1|max:12',
+        'year' => 'required|integer|min:1900|max:' . (date('Y') + 1),
+    ]);
+
+    $month = $request->input('month');
+    $year = $request->input('year');
+
+    try {
+        $paiements = $this->service->getAllSalariePaiements($year, $month);
+        return response()->json($paiements, 200);
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to retrieve Salarie Paiements',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+    }
+
+
+//IR salire methods
+    public function createIrSalaire(Request $request)
+    {
+        $validated = $request->validate([
+            'Tranche_Revenu_mensuel_Net' => 'nullable|string|max:255',
+            'debut_tranche' => 'nullable',
+            'fin_tranche' => 'nullable ',
+            'Taux' => 'nullable',
+            'Somme_deduire' => 'nullable',
+        ]);
+
+        try {
+            $irSalaire = $this->service->createIrSalaire($validated);
+            return response()->json([
+                'message' => 'IR Salaire created successfully',
+                'irSalaire' => $irSalaire
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to create IR Salaire',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+
 }
+public function getAllIrSalaires()
+{
+    try {
+        $irSalaires = $this->service->getAllIrSalaires();
+        return response()->json($irSalaires, 200);
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to retrieve IR Salaires',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+}
+
