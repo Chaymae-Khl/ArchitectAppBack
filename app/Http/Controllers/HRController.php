@@ -52,7 +52,9 @@ class HRController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email,' . $id,
-            'role' => 'required|string|exists:roles,name'
+            'role' => 'required|string|exists:roles,name',
+            'is_active' => 'required|boolean'
+
         ]);
 
         $user = $this->hrService->updateUser($id, $validated);

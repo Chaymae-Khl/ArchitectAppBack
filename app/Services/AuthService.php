@@ -44,27 +44,37 @@ class AuthService implements AuthServiceInterface
     $this->ensureIsNotRateLimited($credentials['email']);
     
     $user = User::where('email', $credentials['email'])->first();
+
     if (!$user || !Hash::check($credentials['password'], $user->password)) {
         throw ValidationException::withMessages([
-            'email' => ['The provided credentials are incorrect.'],
+            'email' => [' Les identifiants fournis sont incorrects'],
+        ]);
+    }
+
+    // ✅ Check if user is active
+    if ($user->is_active != 1) {
+        throw ValidationException::withMessages([
+            'account' => ['Votre compte n\'est pas actif. Veuillez contacter l\'administrateur.'],
         ]);
     }
 
     $token = $this->createToken($user);
+
     $user->makeHidden([
-    'id',
-    'name',
-    'email',
-    'email_verified_at',
-    'created_at',
-    'updated_at',
-]);
+        'id',
+        'name',
+        'email',
+        'email_verified_at',
+        'created_at',
+        'updated_at',
+    ]);
+
     return [
         'user' => $user,
         'token' => $token,
         'token_expires_at' => now()
-    ->addHours(self::TOKEN_EXPIRATION_HOURS)
-    ->toISOString(),
+            ->addHours(self::TOKEN_EXPIRATION_HOURS)
+            ->toISOString(),
     ];
 }
 

@@ -24,6 +24,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'is_active', 
     ];
  // Inverse relationships with Project model
     public function agentRespProjects()
