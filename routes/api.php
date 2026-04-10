@@ -231,6 +231,12 @@ Route::get('/GetAllMasseSalarialeForSelect', [SalarieePaieController::class, 'Ge
 Route::post('/createSalariePaie', [SalarieePaieController::class, 'generatePaiementForEmployee']);
 Route::get('/GetAllSalariePaiements', [SalarieePaieController::class, 'GetAllSalariePaiements']);
 
+Route::get('/PrimesSalaire', [SalarieePaieController::class, 'getAllSalairePrimes']);
+Route::post('/createNewPrime', [SalarieePaieController::class, 'createNewPrime']);
+Route::delete('/Primes/{id}', [SalarieePaieController::class, 'deletePrime']);
+Route::put('/updatePrime/{id}', [SalarieePaieController::class, 'updatePrime']);
+Route::get('/PrimejustNature', [SalarieePaieController::class, 'getPrimejustNature']);
+
 
    //IR salire routes
 Route::post('/createIrSalaire', [SalarieePaieController::class, 'createIrSalaire']);

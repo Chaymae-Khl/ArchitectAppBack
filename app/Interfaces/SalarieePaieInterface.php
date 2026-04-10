@@ -16,7 +16,12 @@ interface SalarieePaieInterface
     public function createSalariePaie(array $data);
     public function getAllSalariePaiements($year, $month);
 
-
+   //Salaire Primes
+    public function getAllSalairePrimes();
+    public function createNewPrime(array $data);
+    public function deletePrime($Id);
+    public function updatePrime($id, array $data);
+    public function getPrimejustNature();
 
 
     //Ir salire

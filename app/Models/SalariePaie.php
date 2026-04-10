@@ -20,6 +20,8 @@ class SalariePaie extends Model
             'montant_par_absence',
             'total_montant_absences',
             'salaire_brut',
+            'AMO',
+            'CNSS',
             'charges_sociales',
             'taux_ir',
             'ir',

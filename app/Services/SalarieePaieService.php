@@ -7,6 +7,8 @@ use App\Interfaces\SalarieePaieInterface;
 use App\Models\MasseSalariale;
 use App\Models\IrSalaire;
 use App\Models\SalariePaie;
+use App\Models\PrimeSalaire;
+
    use Carbon\Carbon;
 
 class SalarieePaieService implements SalarieePaieInterface
@@ -115,6 +117,38 @@ public function createIrSalaire(array $data)
 public function getAllIrSalaires()
 {
     return IrSalaire::all();
+}
+
+
+
+
+//SalaiarePrime
+public function getAllSalairePrimes()
+{
+    return PrimeSalaire::All();
+}
+ public function getPrimejustNature()
+{
+    return PrimeSalaire::select('id', 'Type_prime')->get();
+}
+public function createNewPrime(array $data)
+{
+    return PrimeSalaire::create($data);
+}
+public function deletePrime($Id)
+{
+    $prime = PrimeSalaire::findOrFail($Id);
+    $prime->delete();
+    return true;
+}
+public function updatePrime($id, array $data)
+{
+    $prime = PrimeSalaire::findOrFail($id);
+
+    // Update fields
+    $prime->update($data);
+
+    return $prime;
 }
 }
 

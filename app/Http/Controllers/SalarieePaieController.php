@@ -114,6 +114,8 @@ class SalarieePaieController extends Controller
             'montant_par_absence'=> 'nullable',
             'total_montant_absences'=> 'nullable',
             'salaire_brut'=> 'nullable',
+            'AMO'=> 'nullable',
+            'CNSS'=> 'nullable',
             'charges_sociales'=> 'nullable',
             'taux_ir'=> 'nullable',
             'ir'=> 'nullable',
@@ -189,6 +191,98 @@ public function getAllIrSalaires()
     } catch (\Exception $e) {
         return response()->json([
             'message' => 'Failed to retrieve IR Salaires',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+
+
+
+
+
+// Slaire primes
+public function getAllSalairePrimes(Request $request)
+{
+    try {
+        $SalairesPrimes = $this->service->getAllSalairePrimes();
+        return response()->json($SalairesPrimes, 200);
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to retrieve Salaire Primes',
+            'error' => $e->getMessage()
+        ], 500);
+    }  
+}
+public function getPrimejustNature(Request $request)
+{
+    try {
+        $PrimejustNature = $this->service->getPrimejustNature();
+        return response()->json($PrimejustNature, 200);
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to retrieve Salaire Primes',
+            'error' => $e->getMessage()
+        ], 500);
+    }  
+}
+public function createNewPrime(Request $request)
+{
+    $validated = $request->validate([
+        'Type_prime' => 'required|string|max:255',
+        'Nature' => 'required|string|max:255',
+        'Formule_calcul' => 'required|string|max:255',
+        'quand' => 'required|string|max:255',
+        'obligation' => 'required|string|max:255',
+    ]);
+
+    try {
+        $newPrime = $this->service->createNewPrime($validated);
+        return response()->json([
+            'message' => 'Prime created successfully',
+            'prime' => $newPrime
+        ], 201);
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to create Prime',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function deletePrime(Request $request, $Id)
+{
+    try {
+        $this->service->deletePrime($Id);
+        return response()->json([
+            'message' => 'Prime deleted successfully'
+        ], 200);
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to delete Prime',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+public function updatePrime(Request $request, $id)
+{
+    $validated = $request->validate([
+        'Type_prime' => 'nullable|string|max:255',
+        'Nature' => 'nullable|string|max:255',
+        'Formule_calcul' => 'nullable|string|max:255',
+        'quand' => 'nullable|string|max:255',
+        'obligation' => 'nullable|string|max:255',
+    ]);
+
+    try {
+        $updatedPrime = $this->service->updatePrime($id, $validated);
+        return response()->json([
+            'message' => 'Prime updated successfully',
+            'prime' => $updatedPrime
+        ], 200);
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to update Prime',
             'error' => $e->getMessage()
         ], 500);
     }
