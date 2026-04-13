@@ -25,7 +25,10 @@ class SalariePaie extends Model
             'charges_sociales',
             'taux_ir',
             'ir',
-            'salaire_net',    
+            'salaire_net', 
+            'TypePrime',
+            'taux_prime',  
+            'fiche_paie'
     ];
 
     public function employe()

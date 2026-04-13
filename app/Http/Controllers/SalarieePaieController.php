@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Interfaces\SalarieePaieInterface;
 use Carbon\Carbon;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 
 class SalarieePaieController extends Controller
 {
@@ -101,6 +103,7 @@ class SalarieePaieController extends Controller
 //  Générer la paie pour un employé
     public function generatePaiementForEmployee(Request $request)
     {
+ 
         $request->validate([
             'employe_id'=> 'required|exists:employees,id',
              
@@ -120,22 +123,51 @@ class SalarieePaieController extends Controller
             'taux_ir'=> 'nullable',
             'ir'=> 'nullable',
             'salaire_net'=> 'nullable',    
-        ]);
+            'TypePrime'=> 'nullable',    
+            'taux_prime'=> 'nullable',  
+            'fiche_paie' => 'nullable|file|mimes:pdf|max:2048',        ]);
 
-        try {
-            $paie = $this->service->createSalariePaie($request->all());
-            return response()->json([
-                'message' => 'Salarie Paie generated successfully',
-                'paie' => $paie
-            ], 201);
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Failed to generate Salarie Paie',
-                'error' => $e->getMessage()
-            ], 500);
+       try {
+
+$data = $request->except('fiche_paie');
+
+        // 🔥 HANDLE FILE
+        if ($request->hasFile('fiche_paie')) {
+            $file = $request->file('fiche_paie');
+
+            $data['fiche_paie'] = $this->storeFichePaie(
+                $file,
+                $request->employe_id
+            );
         }
+
+        $paie = $this->service->createSalariePaie($data);
+
+        return response()->json([
+            'message' => 'Salarie Paie generated successfully',
+            'paie' => $paie
+        ], 201);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to generate Salarie Paie',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+private function storeFichePaie(UploadedFile $file, $employeeId): string
+{
+    $destination = public_path("documents/employees/{$employeeId}/paies");
+
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
     }
 
+    $filename = uniqid() . '_fiche_paie.pdf';
+    $file->move($destination, $filename);
+
+    return "documents/employees/{$employeeId}/paies/{$filename}";
+}
 public function GetAllSalariePaiements(Request $request)
 {
     $request->validate([

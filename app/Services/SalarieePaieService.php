@@ -96,6 +96,11 @@ public function createSalariePaie(array $data)
         'charges_sociales' => $data['charges_sociales'],
         'taux_ir' => $data['taux_ir'],
         'ir' => $data['ir'],
+        'taux_prime' => $data['taux_prime'],
+        'TypePrime' => $data['TypePrime'],
+        'fiche_paie' => $data['fiche_paie'],
+        'AMO' => $data['AMO'],
+        'CNSS' => $data['CNSS'],
 
         'salaire_net' => $data['salaire_net'],
     ]);
