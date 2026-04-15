@@ -46,6 +46,10 @@ use App\Interfaces\phaseEtudeChecklistInterface;
 use App\Services\phaseEtudeChecklistService;
 use App\Services\SalarieePaieService;
 use App\Interfaces\SalarieePaieInterface;
+use App\Services\UseFulLinksService;
+use App\Interfaces\UsefulLinksInterface;
+use App\Services\CabinetDocService;
+use App\Interfaces\CabinetDocInterface;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -73,6 +77,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(JournalEntriesInterface::class, JournalEntriesService::class);
         $this->app->bind(phaseEtudeChecklistInterface::class, phaseEtudeChecklistService::class);
         $this->app->bind(SalarieePaieInterface::class, SalarieePaieService::class);
+        $this->app->bind(CabinetDocInterface::class, CabinetDocService::class);
 
         }
 

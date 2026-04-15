@@ -24,6 +24,8 @@ use App\Models\User;
 use App\Http\Controllers\CongeController;
 use App\Http\Controllers\phaseEtudeChecklistController;
 use App\Http\Controllers\SalarieePaieController;
+use App\Http\Controllers\UsefulLinksController;
+use App\Http\Controllers\DocCabinetController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -324,6 +326,22 @@ Route::post('/grand-livre/tiers', [ComptabiliteController::class, 'GetGrandLivre
 
     //Tiers routes
     Route::post('/CreateTiers', [TiersController::class, 'createTiers']);
+
+
+
+
+    // useful links routes
+    Route::post('/CreateLinkCategory', [UsefulLinksController::class, 'createLinkCategory']);
+    Route::get('/GetCategoriesWithLinks', [UsefulLinksController::class, 'getCategoriesWithLinks']);
+    Route::post('/CreateLinksForACategory', [UsefulLinksController::class, 'createLinksForACategory']);
+    Route::delete('/LinkCategoryDelete/delete/{id}', [UsefulLinksController::class, 'deletecategory']);
+    Route::delete('/Link/delete/{id}', [UsefulLinksController::class, 'deleteLink']);
+
+
+    // cabinetDoc routes
+    Route::post('/CreateCabinetDoc', [DocCabinetController::class, 'createcabinetDoc']);
+    Route::get('/GetAllCabinetDocs', [DocCabinetController::class, 'getAllCabinetDocs']);
+
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
