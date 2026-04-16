@@ -95,4 +95,161 @@ public function getAllCabinetDocs()
         ], 500);
     }
 }
+public function deleteCabinetDoc($id)
+{
+    try {
+        $cabinetDoc = $this->service->getCabinetDocById($id);
+
+        if (!$cabinetDoc) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Document not found'
+            ], 404);
+        }
+
+         // Delete the database record
+        $this->service->deleteCabinetDoc($id);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Document deleted successfully'
+        ]);
+    } catch (\Exception $e) {
+        \Log::error('Error deleting cabinet doc: ' . $e->getMessage());
+
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to delete document',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+//ModeleDocCategorie
+public function createModeleDocCategorie(Request $request)
+{
+    $data = $request->validate([
+        'Name' => 'required|string|max:255',
+    ]);
+
+    try {
+        $categorie = $this->service->createModeleDocCategorie($data);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $categorie
+        ], 201);
+
+    } catch (\Exception $e) {
+        \Log::error('Error creating modele doc category: ' . $e->getMessage());
+
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Creation failed',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+
+}
+public function getAllModeleDocCategories()
+{
+    try {
+        $categories = $this->service->getAllModeleDocCategories();
+        return response()->json([
+            'status' => 'success',
+            'data' => $categories
+        ]);
+    } catch (\Exception $e) {
+        \Log::error('Error fetching modele doc categories: ' . $e->getMessage());
+
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve categories',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function deleteModeleDocCategorie($id)
+{
+    try {
+        $categorie = $this->service->getModeleDocCategorieById($id);
+
+        if (!$categorie) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Category not found'
+            ], 404);
+        }
+
+         // Delete the database record
+        $this->service->deleteModeleDocCategorie($id);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Category deleted successfully'
+        ]);
+    } catch (\Exception $e) {
+        \Log::error('Error deleting modele doc category: ' . $e->getMessage());
+
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to delete category',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+public function uploadFile(Request $request)
+{
+    $data = $request->validate([
+        'Name' => 'required|string|max:255',
+        'file' => 'required|file|max:10240',
+        'category_id' => 'required|exists:modele_doc_categories,id'
+    ]);
+
+    try {
+        $filePath = null;
+
+        if ($request->hasFile('file')) {
+            // SAME LOGIC as cabinetDoc
+            $filePath = $this->storeModeleDoc($request->file('file'));
+        }
+
+        $doc = $this->service->createModeleDoc([
+            'Name' => $data['Name'],
+            'file_path' => $filePath,
+            'category_id' => $data['category_id']
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $doc
+        ]);
+
+    } catch (\Exception $e) {
+        \Log::error('Error uploading file: ' . $e->getMessage());
+
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage()
+        ], 500);
+    }
+}
+ private function storeModeleDoc(UploadedFile $file, ?string $oldFilePath = null): string
+{
+    // Delete old file if exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/ModeleDoc");
+
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    $filename = uniqid() . '_' . $file->getClientOriginalName();
+    $file->move($destination, $filename);
+
+    return "documents/ModeleDoc/{$filename}";
+}
 }

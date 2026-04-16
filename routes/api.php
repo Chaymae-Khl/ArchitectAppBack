@@ -341,6 +341,14 @@ Route::post('/grand-livre/tiers', [ComptabiliteController::class, 'GetGrandLivre
     // cabinetDoc routes
     Route::post('/CreateCabinetDoc', [DocCabinetController::class, 'createcabinetDoc']);
     Route::get('/GetAllCabinetDocs', [DocCabinetController::class, 'getAllCabinetDocs']);
+    Route::delete('/cabinetDoc/delete/{id}', [DocCabinetController::class, 'deleteCabinetDoc']);
+
+    //Doc modele roytes
+    Route::post('/CreateModeleDocCategorie', [DocCabinetController::class, 'createModeleDocCategorie']);
+    Route::get('/GetAllModeleDocCategories', [DocCabinetController::class, 'getAllModeleDocCategories']);
+    Route::delete('/ModeleDocCategorie/delete/{id}', [DocCabinetController::class, 'deleteModeleDocCategorie']);
+    Route::post('/ModeleDocCategorie/{id}/upload-file', [DocCabinetController::class, 'uploadFile']);
+
 
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
