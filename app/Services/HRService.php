@@ -212,4 +212,20 @@ public function getBithdays()
         });
 }
 
+   public function getAllEmployeesDocs(){
+    return Employee::with('user:id,name')
+        ->get(['id', 'user_id', 'Document_Diplome', 'Document_CIN', 'Document_CNSS', 'Document_Contract'])
+        ->map(function($employee) {
+            return [
+                'id' => $employee->id,
+                'name' => $employee->user?->name,
+                'Document_Diplome' => $employee->Document_Diplome,
+                'Document_CIN' => $employee->Document_CIN,
+                'Document_CNSS' => $employee->Document_CNSS,
+                'Document_Contract' => $employee->Document_Contract
+            ];
+        });
+   }
+
+
 }

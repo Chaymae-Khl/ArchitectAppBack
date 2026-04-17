@@ -221,6 +221,7 @@ Route::get('/hr/employeesWithPostes', [HRController::class, 'getAllEmployeesWith
     });
 Route::get('/hr/Attendances', [HRController::class, 'GetUsersAttendances']);
 Route::get('/hr/BirthDaysEmployee', [HRController::class, 'GetBirthDaysEmployee']);
+Route::get('/hr/getAllEmployeesDocs', [HRController::class, 'GetAllEmployeesDocs']);
 
 
 //Paie salariee routes 
@@ -348,6 +349,7 @@ Route::post('/grand-livre/tiers', [ComptabiliteController::class, 'GetGrandLivre
     Route::get('/GetAllModeleDocCategories', [DocCabinetController::class, 'getAllModeleDocCategories']);
     Route::delete('/ModeleDocCategorie/delete/{id}', [DocCabinetController::class, 'deleteModeleDocCategorie']);
     Route::post('/ModeleDocCategorie/{id}/upload-file', [DocCabinetController::class, 'uploadFile']);
+    Route::delete('/ModeleDoc/delete/{id}', [DocCabinetController::class, 'deleteModeleDoc']);
 
 
 });

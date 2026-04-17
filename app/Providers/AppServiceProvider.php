@@ -78,6 +78,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(phaseEtudeChecklistInterface::class, phaseEtudeChecklistService::class);
         $this->app->bind(SalarieePaieInterface::class, SalarieePaieService::class);
         $this->app->bind(CabinetDocInterface::class, CabinetDocService::class);
+        $this->app->bind(UsefulLinksInterface::class, UsefulLinksService::class);
 
         }
 

@@ -338,4 +338,12 @@ try {
         ]);
     }
 
+    public function GetAllEmployeesDocs()
+        {
+            $employeesDocs = $this->hrService->getAllEmployeesDocs();
+            return response()->json([
+                'employeesDocs' => $employeesDocs
+            ]);
+}
+
 }

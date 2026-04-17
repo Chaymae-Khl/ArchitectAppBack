@@ -198,6 +198,26 @@ public function deleteModeleDocCategorie($id)
         ], 500);
     }
 }
+
+public function deleteModeleDoc($id)
+{
+    try {
+        $this->service->deleteModeleDoc($id);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Document deleted successfully'
+        ]);
+    } catch (\Exception $e) {
+        \Log::error('Error deleting modele doc: ' . $e->getMessage());
+
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to delete category',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 public function uploadFile(Request $request)
 {
     $data = $request->validate([

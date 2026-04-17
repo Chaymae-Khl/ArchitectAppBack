@@ -16,4 +16,6 @@ interface CabinetDocInterface
       public function getAllModeleDocCategories();
       public function deleteModeleDocCategorie($id);
       public function getModeleDocCategorieById($id);
+      public function deleteModeleDoc($id);
+
 }

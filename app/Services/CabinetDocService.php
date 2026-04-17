@@ -70,4 +70,13 @@ public function getModeleDocCategorieById($id)
     return ModeleDocCategorie::find($id);
  
 }
+public function deleteModeleDoc($id)
+{
+    $doc = ModeleDocDocuments::find($id);
+    if (!$doc) {
+        return false;
+    }
+    return $doc->delete();
+
+}
 }
