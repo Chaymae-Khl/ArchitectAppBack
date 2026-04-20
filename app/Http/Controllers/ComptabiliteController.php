@@ -1240,4 +1240,35 @@ public function GetAccountBalanceDAta(Request $request)
         'data' => $data
     ]);
 }
+
+//get files methods
+public function getAllDevisFiles(Request $request)
+{
+    $data = $this->comptabiliteService->getAllDevisFiles();
+
+    return response()->json([
+        'status' => 'success',
+        'data' => $data
+    ]);
+
+}
+public function getAllFacturesClientFiles(Request $request)
+{
+    $data = $this->comptabiliteService->getAllFacturesClientFiles();
+
+    return response()->json([
+        'status' => 'success',
+        'data' => $data
+    ]);
+}
+public function getAllFacturesFournisseursFiles(Request $request)
+{
+    $data = $this->comptabiliteService->getAllFacturesFournisseursFiles();
+
+    return response()->json([
+        'status' => 'success',
+        'data' => $data
+    ]);
+
+}
 }

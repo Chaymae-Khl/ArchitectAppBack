@@ -1008,4 +1008,44 @@ $tier = $lines->first()->ClientTier;
 
     return $grandLivreTiers;
 }
+
+//getfiles methods
+       public function getAllDevisFiles()
+{
+    $devisFiles = Offer::whereNotNull('filepath')->get();
+
+    return $devisFiles->map(function ($file) {
+        return [
+            'id' => $file->id,
+            'filepath' => $file->filepath,
+            'filename' => $file->filename,
+        ];
+    });
+}
+        public function getAllFacturesClientFiles(){
+    $factureFiles = Facture::whereNotNull('FactureFile')->get();
+    
+    return $factureFiles->map(function ($file) {
+        return [
+            'id' => $file->id,
+            'FactureFile' => $file->FactureFile,
+            'FactureSignedFile' => $file->FactureSignedFile,
+        ];
+        }
+        );
+}
+
+        public function getAllFacturesFournisseursFiles(){
+    $factureFournisseurFiles = FactureFournisseur::whereNotNull('AttachementFacture')->get();
+    return $factureFournisseurFiles->map(function ($file) {
+        return [
+            'id' => $file->id,
+            'AttachementFacture' => $file->AttachementFacture,
+            'Justif_paiement' => $file->Justif_paiement,
+        ];
+        }
+        );
+        }
+
+
 }
