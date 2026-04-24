@@ -26,6 +26,7 @@ use App\Http\Controllers\phaseEtudeChecklistController;
 use App\Http\Controllers\SalarieePaieController;
 use App\Http\Controllers\UsefulLinksController;
 use App\Http\Controllers\DocCabinetController;
+use App\Http\Controllers\DemandeDocController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -44,6 +45,8 @@ Route::post('/add-role-permissions', [AuthController::class, 'addRoleWithPermiss
 //Attendence
 Route::get('/attendance/today', [AttendancerController::class, 'today']);
 Route::post('/attendance/check-in', [AttendancerController::class, 'checkIn']);
+Route::get('/attendance/today/ListeOfPresentsAndAbsenceForEmployee', [AttendancerController::class, 'ListeOfPresentsAndAbsenceForEmployee']);
+
 
 //Conge routes
 Route::post('/CreateConge', [CongeController::class, 'addConge']);
@@ -55,6 +58,13 @@ Route::put('/conge/validateconge/{id}', [CongeController::class, 'validateCongeR
 Route::put('/conge/cancelconge/{id}', [CongeController::class, 'AnnulerCongeRequest']);
 Route::get('/congesForPlanning', [CongeController::class, 'GetCongesforPlanning']);
 Route::get('/congesForuser/{id}', [CongeController::class, 'GetCongesforUser']);
+
+//Demande document routes
+Route::post('/demande-docs', [DemandeDocController::class, 'addNewDemandeDoc']);
+Route::get('/getAllDocDemands', [DemandeDocController::class, 'getAllDemandeDocs']);
+Route::get('/getAllDocDemandsForAuthUser', [DemandeDocController::class, 'GetAllDemandeDocsForAuthUser']);
+
+
 
 // //StatusJuridique && maitre d'ouvrage routes
 Route::post('/statut-juridiques-create', [StatutJuridiqueController::class, 'store']);

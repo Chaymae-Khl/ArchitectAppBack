@@ -1028,6 +1028,7 @@ $tier = $lines->first()->ClientTier;
     return $factureFiles->map(function ($file) {
         return [
             'id' => $file->id,
+            'numero_facture'=>$file->numero_facture,
             'FactureFile' => $file->FactureFile,
             'FactureSignedFile' => $file->FactureSignedFile,
         ];
@@ -1040,6 +1041,7 @@ $tier = $lines->first()->ClientTier;
     return $factureFournisseurFiles->map(function ($file) {
         return [
             'id' => $file->id,
+            'Ref_Facture' => $file->Ref_Facture,
             'AttachementFacture' => $file->AttachementFacture,
             'Justif_paiement' => $file->Justif_paiement,
         ];

@@ -50,6 +50,8 @@ use App\Services\UseFulLinksService;
 use App\Interfaces\UsefulLinksInterface;
 use App\Services\CabinetDocService;
 use App\Interfaces\CabinetDocInterface;
+use App\Services\DemandeDocService;
+use App\Interfaces\DemandeDocInterface;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -79,6 +81,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SalarieePaieInterface::class, SalarieePaieService::class);
         $this->app->bind(CabinetDocInterface::class, CabinetDocService::class);
         $this->app->bind(UsefulLinksInterface::class, UsefulLinksService::class);
+        $this->app->bind(DemandeDocInterface::class, DemandeDocService::class);
+
 
         }
 
