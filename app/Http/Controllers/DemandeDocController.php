@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Interfaces\DemandeDocInterface;
+use App\Models\DemandeDoc;
+use Illuminate\Support\Facades\File;
 
 use Illuminate\Support\Facades\Auth;
 
@@ -38,4 +40,65 @@ class DemandeDocController extends Controller
         $result = $this->DemandeDocService->getAllDemandeDocsForAuthUser();
         return response()->json($result);
     }
+
+    public function UpdateStatus(Request $request,$id){
+        $validated = $request->validate([
+            'status' => 'required|string|max:255',
+        ]);
+        $result = $this->DemandeDocService->UpdateStatus($validated['status'],$id);
+        return response()->json($result);
+    }
+
+    public function uploadDocument(Request $request, $id)
+{
+    $request->validate([
+        'file' => 'required|file|mimes:pdf,jpeg,png,jpg|max:5120', // 5MB
+    ]);
+
+    $demande = DemandeDoc::findOrFail($id);
+
+    $file = $request->file('file');
+
+    // Folder path
+    $targetDir = public_path("documents/demandes/{$demande->id}/");
+
+    if (!File::exists($targetDir)) {
+        File::makeDirectory($targetDir, 0755, true);
+    }
+
+    // Delete old file if exists
+    if ($demande->Document && File::exists(public_path($demande->Document))) {
+        File::delete(public_path($demande->Document));
+    }
+
+    // Generate unique filename
+    $filename = time() . '_' . uniqid() . '_' . $file->getClientOriginalName();
+
+    // Move file
+    $file->move($targetDir, $filename);
+
+    // Save relative path
+    $relativePath = "documents/demandes/{$demande->id}/{$filename}";
+
+    try {
+        $demande->update([
+            'Document' => $relativePath
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Document uploaded successfully',
+            'filePath' => $relativePath,
+            'file_url' => asset($relativePath)
+        ]);
+
+    } catch (\Exception $e) {
+        \Log::error('DemandeDoc upload failed: ' . $e->getMessage());
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Upload failed'
+        ], 500);
+    }
+}
 }

@@ -22,7 +22,7 @@ class DemandeDocService implements DemandeDocInterface
 
     public function getAllDemandeDocs()
     {
-        return DemandeDoc::all();
+        return DemandeDoc::with('user')->get();
     }
 
     public function getAllDemandeDocsForAuthUser()
@@ -31,5 +31,14 @@ class DemandeDocService implements DemandeDocInterface
         $userId = $user->id;
         return DemandeDoc::where('user_id', $userId)->get();
     }
-   
+   public function UpdateStatus($status,$id){
+        $demandeDoc = DemandeDoc::find($id);
+        if (!$demandeDoc) {
+            return ['success' => false, 'message' => 'DemandeDoc not found'];
+        }
+        $demandeDoc->status = $status;
+        $demandeDoc->save();
+        return ['success' => true, 'message' => 'Status updated successfully'];
+   }
+
 }

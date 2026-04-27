@@ -63,7 +63,8 @@ Route::get('/congesForuser/{id}', [CongeController::class, 'GetCongesforUser']);
 Route::post('/demande-docs', [DemandeDocController::class, 'addNewDemandeDoc']);
 Route::get('/getAllDocDemands', [DemandeDocController::class, 'getAllDemandeDocs']);
 Route::get('/getAllDocDemandsForAuthUser', [DemandeDocController::class, 'GetAllDemandeDocsForAuthUser']);
-
+Route::put('/updateDocDemandeStatus/{id}', [DemandeDocController::class, 'UpdateStatus']);
+Route::post('/demande-docs/{id}/upload', [DemandeDocController::class, 'uploadDocument']);
 
 
 // //StatusJuridique && maitre d'ouvrage routes

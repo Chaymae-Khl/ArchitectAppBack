@@ -12,6 +12,7 @@ interface JournalEntriesInterface
     public function createEntriesForFactForform($entries);
     public function DeleteEntriesForFact($id);
     public function createEntriesForFactFournisseurCaisse(array $entries);
+    public function createEntriesForSalarieePayement(array $entries);
 
  
 }

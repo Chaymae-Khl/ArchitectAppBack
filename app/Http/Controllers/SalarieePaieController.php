@@ -8,14 +8,20 @@ use App\Interfaces\SalarieePaieInterface;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use App\Interfaces\JournalEntriesInterface;
+use App\Models\PlanComptable;
+use App\Models\Employee;
+
 
 class SalarieePaieController extends Controller
 {
         protected $service;
+        protected $journalEntriesService;
     
-        public function __construct(SalarieePaieInterface $service)
+        public function __construct(SalarieePaieInterface $service,JournalEntriesInterface $journalEntriesService)
         {
             $this->service = $service;
+            $this->journalEntriesService = $journalEntriesService;
         }
     
         public function createMasseSalarialeFunction(Request $request)
@@ -142,6 +148,93 @@ $data = $request->except('fiche_paie');
         }
 
         $paie = $this->service->createSalariePaie($data);
+
+        // get employee name
+        $employee = Employee::find($request->employe_id)->with('user')->first();
+        $employeeName = $employee->user->name;
+// calculate the charge patronale CNSS (DO NOT CHANGE)
+$salaire_brut= $paie->salaire_brut;
+$plafond = min($salaire_brut, 6000);
+$cnss = $plafond * 0.0898;
+$amo = $salaire_brut * 0.0411;
+$alloc = $salaire_brut * 0.064;
+$tfp = $salaire_brut * 0.016;
+$cnss_patronal = $cnss + $amo + $alloc + $tfp;
+
+
+// ===============================
+// ACCOUNTS IDS
+// ===============================
+$Idcompt1 = PlanComptable::where('numero', '61710000')->first()->id; // Salary expense
+$Idcompt2 = PlanComptable::where('numero', '44320000')->first()->id; // Net payable
+$Idcompt3 = PlanComptable::where('numero', '44410000')->first()->id; // CNSS payable
+$Idcompt4 = PlanComptable::where('numero', '44520000')->first()->id; // IR
+$Idcompt5 = PlanComptable::where('numero', '61740000')->first()->id; // Employer charges
+
+
+ 
+// ===============================
+// JOURNAL ENTRIES (PAIE)
+// ===============================
+$journalEntriesData = [
+
+    // =========================
+    // SALAIRE BRUT (CHARGE)
+    // =========================
+    [
+        'Account_Num' => $Idcompt1,
+        'num_facture' => $paie->num_paie,
+        'debit' => $paie->salaire_brut,
+        'credit' => 0,
+        'libelle' => "Salaire brut employé: {$employeeName}",
+        'reference' =>$employeeName  
+
+    ],
+
+    // =========================
+    // NET À PAYER
+    // =========================
+    [
+        'Account_Num' => $Idcompt2,
+        'num_facture' => $paie->num_paie,
+        'debit' => 0,
+        'credit' => $paie->salaire_net,
+        'libelle' => "Salaire net employé ID: {$employeeName}",
+        'reference' =>$employeeName 
+    ],
+
+    // =========================
+    // IR (IMPÔT SUR REVENU)
+    // =========================
+    [
+        'Account_Num' => $Idcompt4,
+        'num_facture' => $paie->num_paie,
+        'debit' => 0,
+        'credit' => $paie->ir,
+        'libelle' => "IR employé ID: {$employeeName}",
+        'reference' =>$employeeName 
+    ],
+
+    // =========================
+    // CNSS (SALARIÉ + PATRONAL)
+    // =========================
+    [
+        'Account_Num' => $Idcompt3,
+        'num_facture' => $paie->num_paie,
+        'debit' => 0,
+        'credit' => $paie->charges_sociales,
+        'libelle' => "CNSS global employé ID: {$employeeName}",
+        'reference' =>$employeeName 
+    ],
+
+   
+];
+
+
+// ===============================
+// CREATE JOURNAL ENTRIES
+// ===============================
+$this->journalEntriesService->createEntriesForSalarieePayement($journalEntriesData);
 
         return response()->json([
             'message' => 'Salarie Paie generated successfully',

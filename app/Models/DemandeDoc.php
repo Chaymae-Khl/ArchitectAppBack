@@ -14,4 +14,9 @@ class DemandeDoc extends Model
         'status',
         'Document'
     ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }
