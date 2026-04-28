@@ -170,6 +170,7 @@ $Idcompt2 = PlanComptable::where('numero', '44320000')->first()->id; // Net paya
 $Idcompt3 = PlanComptable::where('numero', '44410000')->first()->id; // CNSS payable
 $Idcompt4 = PlanComptable::where('numero', '44520000')->first()->id; // IR
 $Idcompt5 = PlanComptable::where('numero', '61740000')->first()->id; // Employer charges
+$Idcompt6 = PlanComptable::where('numero', '51410000')->first()->id; // Employer charges
 
 
  
@@ -235,6 +236,29 @@ $journalEntriesData = [
 // CREATE JOURNAL ENTRIES
 // ===============================
 $this->journalEntriesService->createEntriesForSalarieePayement($journalEntriesData);
+
+//banque entry
+$journalEntriesBanqueData = [
+    [
+        'Account_Num' => $Idcompt2,
+        'num_facture' => $paie->num_paie,
+        'debit' => $paie->salaire_net,
+        'credit' => 0,
+        'libelle' => "Paiement salaire net employé ID: {$employeeName}",
+        'reference' =>$employeeName 
+    ],
+    [
+        'Account_Num' => $Idcompt6, // Banque account
+        'num_facture' => $paie->num_paie,
+        'debit' => 0,
+        'credit' => $paie->salaire_net,
+        'libelle' => "Paiement salaire net employé ID: {$employeeName}",
+        'reference' =>$employeeName 
+    ],
+];
+
+$this->journalEntriesService->createEntriesForFactFournisseurBanque($journalEntriesBanqueData);
+
 
         return response()->json([
             'message' => 'Salarie Paie generated successfully',
