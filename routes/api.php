@@ -27,6 +27,7 @@ use App\Http\Controllers\SalarieePaieController;
 use App\Http\Controllers\UsefulLinksController;
 use App\Http\Controllers\DocCabinetController;
 use App\Http\Controllers\DemandeDocController;
+use App\Http\Controllers\DashboardController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -364,6 +365,9 @@ Route::post('/grand-livre/tiers', [ComptabiliteController::class, 'GetGrandLivre
     Route::get('/getAllDevisFiles', [ComptabiliteController::class, 'getAllDevisFiles']);
     Route::get('/getAllFacturesClientFiles', [ComptabiliteController::class, 'getAllFacturesClientFiles']);
     Route::get('/getAllFacturesFournisseursFiles', [ComptabiliteController::class, 'getAllFacturesFournisseursFiles']);
+
+    //Dashboard routes
+    Route::get('/dashboard/indicators', [DashboardController::class, 'index']);
 
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
