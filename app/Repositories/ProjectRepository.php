@@ -32,7 +32,7 @@ class ProjectRepository implements ProjectServiceInterface
 public function ProjectInfoForMapInfo()
 {
     $projects = Project::with(['offer'])
-        ->select('id', 'coordinates', 'offer_id')
+        ->select('id', 'coordinates', 'offer_id') // Select only necessary fields
         ->orderBy('created_at', 'desc')
         ->get();
 

@@ -52,6 +52,8 @@ use App\Services\CabinetDocService;
 use App\Interfaces\CabinetDocInterface;
 use App\Services\DemandeDocService;
 use App\Interfaces\DemandeDocInterface;
+use App\Interfaces\DashboardInterface;
+use App\Services\DashboardService;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -82,6 +84,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CabinetDocInterface::class, CabinetDocService::class);
         $this->app->bind(UsefulLinksInterface::class, UsefulLinksService::class);
         $this->app->bind(DemandeDocInterface::class, DemandeDocService::class);
+        $this->app->bind(DashboardInterface::class, DashboardService::class);
 
 
         }

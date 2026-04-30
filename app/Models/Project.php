@@ -9,6 +9,7 @@ class Project extends Model
 {
      protected $fillable = [
         'offer_id',
+        'uuid',
         'chantier_id',
         'coordinates',
         'surface_batie',
@@ -47,7 +48,7 @@ class Project extends Model
 
     public function getProjectIdFormatAttribute()
     {
-        $year = $this->created_at->format('y');
+        $year = $this->created_at?->format('y');
 
         $paddedId = str_pad($this->id, 3, '0', STR_PAD_LEFT);
         return "PR-{$year}-{$paddedId}";
