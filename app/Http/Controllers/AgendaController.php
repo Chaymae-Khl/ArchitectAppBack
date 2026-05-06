@@ -103,13 +103,24 @@ public function UpdateFieldsForAdvancement(Request $request, $id)
 
         return response()->json($result, $result['success'] ? 200 : 500);
     }
+ public function getMyTasksForDashboard()
+    {
+        $result = $this->agendaService->getAllAuthUserTasksForDashboard();
 
+        return response()->json($result, $result['success'] ? 200 : 500);
+    }
     /**
      * Get all tasks (for admin or managers)
      */
     public function getAllTasks()
     {
         $result = $this->agendaService->getAllEmployeeTasks();
+
+        return response()->json($result, $result['success'] ? 200 : 500);
+    } 
+    public function getAllEmployeeTasksForDashboard()
+    {
+        $result = $this->agendaService->getAllEmployeeTasksForDashboard();
 
         return response()->json($result, $result['success'] ? 200 : 500);
     }

@@ -749,7 +749,9 @@ private function deleteFournisseurFactureFile(FactureFournisseur $facture, strin
         'FactureSignedFile' => $filepath,
     ];
 }
-
+ public function getFactureImpayees() {
+        return FactureFournisseur::where('Status_paiement', 'Impayée')->with('Fournisseur')->get();
+    }
 
 //Plan Comptable
 public function createAccountPlanComptable(array $data)

@@ -261,6 +261,9 @@ Route::get('/GetAllIrSalaire', [SalarieePaieController::class, 'getAllIrSalaires
 Route::post('/tasks', [AgendaController::class, 'addTask']);
 Route::post('/AddTaskForAuthUser', [AgendaController::class, 'addTaskForAuthUser']);
 Route::get('/tasks/my-tasks', [AgendaController::class, 'getMyTasks']);
+Route::get('/tasks/my-tasks-dashboard', [AgendaController::class, 'getMyTasksForDashboard']);
+Route::get('/tasks/allDashboard', [AgendaController::class, 'getAllEmployeeTasksForDashboard']);
+
 Route::get('/tasks/all', [AgendaController::class, 'getAllTasks']);
 Route::get('/tasks/user/{userId}', [AgendaController::class, 'getUserTasks']);
 Route::delete('/task/delete/{id}', [AgendaController::class, 'deleteTask']);
@@ -309,8 +312,9 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
     Route::get('/GetFournisseurFactures', [ComptabiliteController::class, 'getFactureFournisseur']);
     Route::get('/getFacturesFournisseursById/{id}', [ComptabiliteController::class, 'getFactureFournisseurById']);
     Route::put('/factures-fournisseur/{id}', [ComptabiliteController::class, 'updatefactureFournisseur']);
+    Route::get('/factures/impayees', [ComptabiliteController::class, 'getImpayees']);
+    //Plan comptable routes   
 
-    //Plan comptable routes
     Route::post('/CreatePlanComptable', [ComptabiliteController::class, 'createAccountPlanComptable']);
     Route::get('/GetPlanComptable', [ComptabiliteController::class, 'getAllAccountPlanComptable']);
     Route::get('/GetPlanComptableForSelect', [ComptabiliteController::class, 'getAllAccountPlanComptableForSelect']);
@@ -368,7 +372,7 @@ Route::post('/grand-livre/tiers', [ComptabiliteController::class, 'GetGrandLivre
 
     //Dashboard routes
     Route::get('/dashboard/indicators', [DashboardController::class, 'index']);
-
+Route::get('/stats/phases-duration', [DashboardController::class, 'phasesDuration']);
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);

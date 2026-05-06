@@ -61,7 +61,12 @@ public function getFactureCountStatus()
 
 
 
+  public function getImpayees()
+    {
+        $factures = $this->comptabiliteService->getFactureImpayees();
 
+        return response()->json($factures);
+    }
 
     public function store(StoreFactureRequest $request): JsonResponse
 {

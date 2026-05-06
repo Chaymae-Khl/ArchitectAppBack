@@ -55,6 +55,52 @@ class AgendaService implements AgendaInterface
             ];
         }
     }
+public function getAllAuthUserTasksForDashboard()
+{
+    try {
+        $user = Auth::user();
+
+        $yesterday = Carbon::yesterday()->startOfDay();
+        $tomorrow = Carbon::tomorrow()->endOfDay();
+
+        $tasks = Tasks::with(['user', 'Project.offer'])
+            ->where('userTask', $user->id)
+            ->where(function ($query) use ($yesterday, $tomorrow) {
+                $query->whereBetween('start_date', [$yesterday, $tomorrow])
+                      ->orWhereBetween('end_date', [$yesterday, $tomorrow]);
+            })
+            ->orderBy('start_date', 'asc')
+            ->get()
+            ->map(function ($task) {
+                return [
+                    'id' => $task->id,
+                    'Task' => $task->Task,
+                    'userTask' => $task->userTask,
+                    'priorite' => $task->priorite,
+                    'status' => $task->status,
+                    'start_date' => $task->start_date 
+                        ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s') 
+                        : null,
+                    'end_date' => $task->end_date 
+                        ? Carbon::parse($task->end_date)->format('Y-m-d\TH:i:s') 
+                        : null,
+                ];
+            });
+
+        return [
+            'success' => true,
+            'tasks' => $tasks,
+            'total' => $tasks->count()
+        ];
+
+    } catch (\Exception $e) {
+        return [
+            'success' => false,
+            'message' => 'Error retrieving tasks',
+            'error' => $e->getMessage()
+        ];
+    }
+}
 
     public function getAllEmployeeTasks()
     {
@@ -77,7 +123,32 @@ class AgendaService implements AgendaInterface
             ];
         }
     }
+public function getAllEmployeeTasksForDashboard()
+{
+    try {
+        $yesterday = Carbon::yesterday()->startOfDay();
+        $tomorrow  = Carbon::tomorrow()->endOfDay();
 
+        $tasks = Tasks::with('user')
+            ->whereBetween('created_at', [$yesterday, $tomorrow])
+            ->where('userTask', '!=', Auth::id())
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return [
+            'success' => true,
+            'tasks' => $tasks,
+            'total' => $tasks->count()
+        ];
+
+    } catch (\Exception $e) {
+        return [
+            'success' => false,
+            'message' => 'Error retrieving filtered tasks',
+            'error' => $e->getMessage()
+        ];
+    }
+}
     public function getUserTasks($id)
     {
         try {

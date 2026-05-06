@@ -29,6 +29,7 @@ interface ComptabiliteInterface
         ?UploadedFile $justifFile = null
     ): ?FactureFournisseur;
        public function  saveFactureSignedPdfFile(UploadedFile $file, int $factureId);
+       public function getFactureImpayees();
 
        //Plan Comptable
        public function  createAccountPlanComptable(array $data);
