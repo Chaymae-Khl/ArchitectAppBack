@@ -2567,7 +2567,7 @@ public function getTimingChantierOfProject($projectUuid)
 
     $timingChantier = TimingChantier::with(['ArretChantier' => function($query) {
         $query->orderByDesc('created_at');
-    }])->where('chantier_id', $project->id)->first();
+    }])->where('chantier_id', $project->chantier->id)->first();
 
     if (!$timingChantier) {
         return response()->json([
@@ -3463,4 +3463,24 @@ public function getProjectsTimelineInfo(): JsonResponse
 
         return response()->json($projects);
     }
+
+
+  public function getProjectsWithoutEndDate()
+    {
+        $projects = Project::with([
+                'chantier.TimingChantier','offer.maitreOuvrageSections'
+            ])
+            ->whereHas('chantier.TimingChantier', function ($query) {
+                $query->whereNull('DateFinTravaux');
+            })
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Projects retrieved successfully',
+            'data' => $projects
+        ], 200);
+    }
+
+
 }

@@ -174,6 +174,9 @@ Route::post('/projects/{projectId}/collaboration', [ProjectController::class, 'u
 Route::get('/projects/{projectId}/collaboration', [ProjectController::class, 'getProjectCollaboration']);
 
 
+ 
+
+
     // Document management sub-routes
 
 Route::prefix('/projects/{projectId}/documents')->group(function () {
@@ -373,6 +376,8 @@ Route::post('/grand-livre/tiers', [ComptabiliteController::class, 'GetGrandLivre
     //Dashboard routes
     Route::get('/dashboard/indicators', [DashboardController::class, 'index']);
 Route::get('/stats/phases-duration', [DashboardController::class, 'phasesDuration']);
+Route::get('/projects/without-end-date', [ProjectController::class, 'getProjectsWithoutEndDate']
+);
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
