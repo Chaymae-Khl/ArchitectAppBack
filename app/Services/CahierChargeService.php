@@ -2,9 +2,10 @@
 namespace App\Services;
 
 use App\Interfaces\CahierChargeServiceInterface;
-use App\Models\ArticleCahierCharge;
+use App\Models\SousCategorie;
+use App\Models\Sous_Article;
 use App\Models\Articles;
- use App\Models\Sous_Article;
+use App\Models\ArticleCahierCharge;
 
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
@@ -12,42 +13,87 @@ use Illuminate\Support\Facades\DB;
 
 class CahierChargeService implements CahierChargeServiceInterface
 {
-
-   public function getAllArticleCahierCharge(){
-    $data = ArticleCahierCharge::with('Articles.SousArticles')->get();
-    return response()->json($data);
+public function getAllArticleCahierCharge()
+{
+    return ArticleCahierCharge::with([
+        'sousCategories.articles.sousArticles'
+    ])->get();
 }
-    public function createArticleCahierCharge(array $data){
+   public function createArticleCahierCharge($data)
+{
     DB::beginTransaction();
+
     try {
-        $cahier = ArticleCahierCharge::create([
-            'ArticleCategorie' => $data['ArticleCategorie'],
+
+        $category = ArticleCahierCharge::create([
+            'ArticleCategorie' => $data['ArticleCategorie']
         ]);
 
-        if (!empty($data['articles'])) {
-            foreach ($data['articles'] as $article) {
-                // Create the main article
-                $createdArticle = $cahier->Articles()->create([
-                    'ArticleTitle' => $article['ArticleTitle'],
-                    'ArticleDescription' => $article['ArticleDescription'] ?? null,
+        // SOUS CATEGORIES
+        foreach ($data['sous_categories'] as $sc) {
+
+            $sousCategorie = SousCategorie::create([
+
+                'article_cahier_charge_id' => $category->id,
+
+                'SousCategorieTitle'
+                    => $sc['SousCategorieTitle'],
+
+                'SousCategorieDescription'
+                    => $sc['SousCategorieDescription'] ?? null,
+
+            ]);
+
+            // ARTICLES
+            foreach ($sc['articles'] as $articleData) {
+
+                $article = Articles::create([
+
+                    'sous_categorie_id'
+                        => $sousCategorie->id,
+
+                    'ArticleTitle'
+                        => $articleData['ArticleTitle'],
+
+                    'ArticleDescription'
+                        => $articleData['ArticleDescription'] ?? null,
+
                 ]);
 
-                // Check if this article has sous articles
-                if (!empty($article['sous_articles'])) {
-                    foreach ($article['sous_articles'] as $sousArticle) {
-                        $createdArticle->SousArticles()->create([
-                            'SousArticleTitle' => $sousArticle['SousArticleTitle'],
-                            'SousArticleDescription' => $sousArticle['SousArticleDescription'] ?? null,
-                        ]);
-                    }
+                // SOUS ARTICLES
+                foreach (
+                    $articleData['sous_articles'] ?? []
+                    as $sub
+                ) {
+
+                    Sous_Article::create([
+
+                        'article_id' => $article->id,
+
+                        'SousArticleTitle'
+                            => $sub['SousArticleTitle'],
+
+                        'SousArticleDescription'
+                            => $sub['SousArticleDescription'] ?? null,
+
+                    ]);
                 }
             }
         }
+
         DB::commit();
-        return response()->json(['message' => 'Created successfully', 'data' => $cahier->load('Articles.SousArticles')], 201);
-    } catch (\Throwable $e) {
+
+        return response()->json([
+            'message' => 'Créé avec succès'
+        ]);
+
+    } catch (\Exception $e) {
+
         DB::rollBack();
-        return response()->json(['error' => $e->getMessage()], 500);
+
+        return response()->json([
+            'message' => $e->getMessage()
+        ], 500);
     }
 }
    public function updateArticleCahierCharge($id, array $data){

@@ -7,11 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 class ArticleCahierCharge extends Model
 {
 
-    protected $fillable = [
+  protected $fillable = [
         'ArticleCategorie',
-       
-       
     ];
+
+    public function sousCategories()
+    {
+        return $this->hasMany(
+            SousCategorie::class,
+            'article_cahier_charge_id'
+        );
+    }
  
     public function Articles()
     {

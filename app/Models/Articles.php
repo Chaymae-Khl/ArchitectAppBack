@@ -6,39 +6,25 @@ use Illuminate\Database\Eloquent\Model;
 
 class Articles extends Model
 {
- protected $fillable = [
-        'articleCahierCharge_id',
+  protected $fillable = [
+        'sous_categorie_id',
         'ArticleTitle',
         'ArticleDescription',
     ];
 
-    protected $appends = ['formatted_code'];
-
-    // Relationship
-    public function ArticleCahierCharge()
+    public function sousCategorie()
     {
-        return $this->belongsTo(ArticleCahierCharge::class, 'articleCahierCharge_id');
+        return $this->belongsTo(
+            SousCategorie::class,
+            'sous_categorie_id'
+        );
     }
 
-    // Accessor for formatted code like 1.1, 1.2, etc.
-    public function getFormattedCodeAttribute()
+    public function sousArticles()
     {
-        $parentId = $this->articleCahierCharge_id;
-
-        // Find the position of this article within its category
-        $index = self::where('articleCahierCharge_id', $parentId)
-            ->orderBy('id')
-            ->pluck('id')
-            ->search($this->id);
-
-        // If found, index starts at 0, so add 1
-        $subNumber = $index !== false ? $index + 1 : 1;
-
-        return "{$parentId}.{$subNumber}";
+        return $this->hasMany(
+            Sous_Article::class,
+            'article_id'
+        );
     }
-    public function SousArticles()
-    {
-        return $this->hasMany(Sous_Article::class, 'article_id');
-    }
-     
 }
