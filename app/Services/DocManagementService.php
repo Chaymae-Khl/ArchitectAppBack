@@ -12,8 +12,9 @@ class DocManagementService implements DocumentManagementInterface
     public function getProjectDocuments($projectId)
     {
         $project = Project::with([
-            'phaseEtude.subphases',
-            'phaseEtude.moMeetings'
+            'phaseEtude.subphases.seances',
+            'phaseEtude.moMeetings',
+           
         ])->find($projectId);
 
         if (!$project) {
@@ -42,14 +43,28 @@ class DocManagementService implements DocumentManagementInterface
         // Get documents from subphases
         if ($project->phaseEtude && $project->phaseEtude->subphases) {
             foreach ($project->phaseEtude->subphases as $subphase) {
-                if (isset($subphase->documents) && is_array($subphase->documents) && !empty($subphase->documents)) {
-                    $documents['subphase_documents'][] = [
-                        'subphase_id' => $subphase->id,
-                        'subphase_name' => $subphase->name,
-                        'documents' => $subphase->documents
-                    ];
-                }
+
+    $subphaseDocuments = [];
+
+    foreach ($subphase->seances as $seance) {
+
+        if ($seance->documents && count($seance->documents) > 0) {
+
+            foreach ($seance->documents as $document) {
+                $subphaseDocuments[] = $document;
             }
+        }
+    }
+
+    if (!empty($subphaseDocuments)) {
+
+        $documents['subphase_documents'][] = [
+            'subphase_id' => $subphase->id,
+            'subphase_name' => $subphase->name,
+            'documents' => $subphaseDocuments
+        ];
+    }
+}
         }
 
         // Get documents from MO meetings

@@ -53,8 +53,9 @@ public function ProjectInfoForMapInfo()
         'chantier.VisiteChantier.FichiersComplementaire_Chantier',
         'chantier.TimingChantier.ArretChantier',
         'Autorisation.Commision',
-      'Tasks.User:id,name',
-'Tasks.TaskCreatedByUser:id,name',  
+        'Tasks.User:id,name',
+        'Tasks.TaskCreatedByUser:id,name',
+        'AdminDocs'  
     ])
     ->first();
 
