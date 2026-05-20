@@ -173,6 +173,8 @@ Route::delete('projects/commissions/{commissionId}', [ProjectController::class, 
 Route::post('/projects/{projectId}/collaboration', [ProjectController::class, 'updateOrCreateCollaboration']);
 Route::get('/projects/{projectId}/collaboration', [ProjectController::class, 'getProjectCollaboration']);
 
+  //Collaboration comment routes
+Route::post('/collaboration/{collaborationId}/comments', [ProjectController::class, 'addCollaborationComment']);
 
  
 

@@ -32,6 +32,7 @@ use App\Models\FichiersComplementaire_Chantier;
 use App\Models\PhotosChantier;
 use App\Models\Collaboration;
 use App\Models\phaseEtudesubphaseSeance;
+use App\Models\CollaborationComment;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -3184,9 +3185,39 @@ public function updateOrCreateCollaboration($projectId, Request $request)
         }
         
         return response()->json([
-            'data' => $project->collaboration
+            'data' => $project->collaboration->load('comments.user') // Load comments with the collaboration
         ]);
     }
+
+//Collaboration Comments methods
+
+public function addCollaborationComment($collaborationId, Request $request): JsonResponse
+{
+    $comment = new CollaborationComment();
+    $comment->collaboration_id = $collaborationId;
+    $comment->user_id = auth()->id(); // Assuming you have authentication set up
+    $comment->Comment = $request->input('Comment');
+    $comment->save();
+
+    return response()->json([
+        'message' => 'Comment added successfully',
+        'data' => $comment
+    ], 201);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 public function uploadContratSigne(Request $request, $projectUuid)
 {
     try {
