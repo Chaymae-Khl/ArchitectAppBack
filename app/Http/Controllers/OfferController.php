@@ -280,5 +280,10 @@ class OfferController extends Controller
         'data' => $offer
     ]);
 }
+ public function statistics()
+    {
+        $data = $this->offerService->getOfferStatistics();
 
+        return response()->json($data);
+    }
 }

@@ -16,5 +16,6 @@ interface OfferServiceInterface
     public function updateOfferPdf($id, $file);
     public function updateLegalizedPdf($id, $file);
     public function updateStatutOffer($id, $statut);
+    public function getOfferStatistics();
 
 }

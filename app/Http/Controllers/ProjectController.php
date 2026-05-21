@@ -3499,12 +3499,12 @@ public function getProjectsTimelineInfo(): JsonResponse
   public function getProjectsWithoutEndDate()
     {
         $projects = Project::with([
-                'chantier.TimingChantier','offer.maitreOuvrageSections'
+                'chantier.TimingChantier','offer.maitreOuvrageSections','phaseEtude'
             ])
             ->whereHas('chantier.TimingChantier', function ($query) {
                 $query->whereNull('DateFinTravaux');
             })
-            ->get();
+            ->get() ;
 
         return response()->json([
             'success' => true,

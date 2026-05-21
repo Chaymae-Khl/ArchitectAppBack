@@ -93,7 +93,7 @@ Route::put('/offer/offer-update/{id}', [OfferController::class, 'update']);
 Route::post('/offers/{id}/upload-pdf', [OfferController::class, 'updatePdf']);
 Route::get('/offers/offer/{id}', [OfferController::class,'gettheOfferById']);
 Route::put('/offer/updateStatut/{id}', [OfferController::class, 'updateStatutOffer']);
-
+Route::get('/offers/statistics', [OfferController::class, 'statistics']);
 //project routes
 Route::post('/project-create', [ProjectController::class, 'store']);
 Route::get('/projects', [ProjectController::class, 'index']);

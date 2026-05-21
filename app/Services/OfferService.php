@@ -509,4 +509,13 @@ private function attachTierToAccount($planComptableId, $entity)
         'tierable_type' => get_class($entity), // MaitreOuvrageSection or Fournisseur
     ]);
 }
+public function getOfferStatistics()
+    {
+        return [
+            'total_offers' => Offer::count(),
+            'en_cours' => Offer::where('statutOffer', 'En cours')->count(),
+            'annule' => Offer::where('statutOffer', 'Annulé')->count(),
+            'realise' => Offer::where('statutOffer', 'Réalisé')->count(),
+        ];
+    }
 }
