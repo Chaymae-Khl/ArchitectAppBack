@@ -1051,5 +1051,43 @@ $tier = $lines->first()->ClientTier;
         );
         }
 
-
+public function getInvoiceStatistics(): array
+    {
+        $query = Facture::query();
+       
+        // Get counts by status in one query
+        $statistics = $query->select('statut', DB::raw('count(*) as total'))
+            ->groupBy('statut')
+            ->get()
+            ->keyBy('statut');
+        
+        return [
+            'Payée' => $statistics['Payée']->total ?? 0,
+            'Impayée' => $statistics['Impayée']->total ?? 0,
+            'en attente' => $statistics['en attente']->total ?? 0,
+            'total' => ($statistics['Payée']->total ?? 0) + 
+                      ($statistics['Impayée']->total ?? 0) + 
+                      ($statistics['en attente']->total ?? 0)
+        ];
+    }
+    public function getFournisseurInvoiceStatistics(): array
+    {
+        $query = FactureFournisseur::query();
+       
+        // Get counts by status in one query
+        $statistics = $query->select('Status_paiement', DB::raw('count(*) as total'))
+            ->groupBy('Status_paiement')
+            ->get()
+            ->keyBy('Status_paiement');
+        
+        return [
+            'Payée' => $statistics['Payée']->total ?? 0,
+            'Impayée' => $statistics['Impayée']->total ?? 0,
+            'en attente' => $statistics['en attente']->total ?? 0,
+            'total' => ($statistics['Payée']->total ?? 0) + 
+                      ($statistics['Impayée']->total ?? 0) + 
+                      ($statistics['en attente']->total ?? 0)
+        ];
+    }
+    
 }

@@ -175,6 +175,7 @@ Route::get('/projects/{projectId}/collaboration', [ProjectController::class, 'ge
 
   //Collaboration comment routes
 Route::post('/collaboration/{collaborationId}/comments', [ProjectController::class, 'addCollaborationComment']);
+Route::get('/projects/statistics', [ProjectController::class, 'getProjectStatistics']);
 
  
 
@@ -340,6 +341,13 @@ Route::post('/journal-entries/filterEntriesForGrandLivreTier', [ComptabiliteCont
 Route::get('/GetGrandLivreDAta', [ComptabiliteController::class, 'GetGrandlivreDAta']);
 Route::get('/GetAccountsBalanceData', [ComptabiliteController::class, 'GetAccountBalanceDAta']);
 Route::post('/grand-livre/tiers', [ComptabiliteController::class, 'GetGrandLivreTiersData']);
+
+
+Route::get('/GetComptaStatistics', [ComptabiliteController::class, 'getStatistics']);
+Route::get('/GetFournisseurStatistics', [ComptabiliteController::class, 'getFactureFournisseurStatistics']);
+
+
+
     //Prestation Specile routes
     Route::post('/Create-prestationspeciale', [PrestationSpecialeController::class, 'storePrestationSpesiale']);
     Route::get('/GetAllPrestationSpeciale', [PrestationSpecialeController::class, 'GetAllPrectationspeciale']);

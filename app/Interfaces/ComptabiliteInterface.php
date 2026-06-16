@@ -53,5 +53,8 @@ interface ComptabiliteInterface
         public function getAllFacturesClientFiles();
         public function getAllFacturesFournisseursFiles();
 
+     public function getInvoiceStatistics(): array;
+     public function getFournisseurInvoiceStatistics(): array;
+
       } 
 

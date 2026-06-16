@@ -3513,5 +3513,45 @@ public function getProjectsTimelineInfo(): JsonResponse
         ], 200);
     }
 
-
+public function getProjectStatistics(): JsonResponse
+{
+    try {
+        // Total projects
+        $totalProjects = Project::count();
+        
+        // Completed projects (DateFinTravaux is not null)
+        $completedProjects = Project::whereHas('chantier.TimingChantier', function ($query) {
+            $query->whereNotNull('DateFinTravaux');
+        })->count();
+        
+        // Projects in progress (DateFinTravaux is null)
+        $inProgressProjects = Project::whereHas('chantier.TimingChantier', function ($query) {
+            $query->whereNull('DateFinTravaux');
+        })->count();
+        
+        // Alternative calculation for in progress (total - completed)
+        // $inProgressProjects = $totalProjects - $completedProjects;
+        
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'total_projects' => $totalProjects,
+                'in_progress_projects' => $inProgressProjects,
+                'completed_projects' => $completedProjects,
+                'completion_rate' => $totalProjects > 0 
+                    ? round(($completedProjects / $totalProjects) * 100, 2) 
+                    : 0
+            ]
+        ], 200);
+        
+    } catch (\Exception $e) {
+        Log::error('Error getting project statistics: ' . $e->getMessage());
+        
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to retrieve project statistics',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 }

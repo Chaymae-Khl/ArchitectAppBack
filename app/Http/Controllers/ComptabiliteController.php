@@ -1276,4 +1276,53 @@ public function getAllFacturesFournisseursFiles(Request $request)
     ]);
 
 }
+  public function getStatistics(): JsonResponse
+    {
+        try {
+             
+            $statistics = $this->comptabiliteService->getInvoiceStatistics();
+            
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'factures_payees' => $statistics['Payée'],
+                    'factures_impayees' => $statistics['Impayée'],
+                    'factures_en_attente' => $statistics['en attente'],
+                    'total_factures' => $statistics['total']
+                ],
+                'message' => 'Statistiques récupérées avec succès'
+            ]);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération des statistiques',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }  public function getFactureFournisseurStatistics(): JsonResponse
+    {
+        try {
+             
+            $statistics = $this->comptabiliteService->getFournisseurInvoiceStatistics();
+            
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'factures_payees' => $statistics['Payée'],
+                    'factures_impayees' => $statistics['Impayée'],
+                    'factures_en_attente' => $statistics['en attente'],
+                    'total_factures' => $statistics['total']
+                ],
+                'message' => 'Statistiques récupérées avec succès'
+            ]);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération des statistiques',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 }
