@@ -30,6 +30,13 @@ class MaitreOuvrageSection extends Model
    public function offers()
 {
     return $this->belongsToMany(Offer::class, 'offer_maitre_ouvrage_section');
+} 
+public function Publicoffers()
+{
+    return $this->belongsToMany(
+        OfferPublic::class,
+        'public_offer_maitre_ouvrage_section'
+    );
 }
  public function tierable()
 {

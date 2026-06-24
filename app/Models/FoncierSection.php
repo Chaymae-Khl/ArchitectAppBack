@@ -11,6 +11,7 @@ class FoncierSection extends Model
 
     protected $fillable = [
         'offer_id',
+        'offer_public_id',
         'statut_fancier',
          'RegimeFancier',
       'Num_ordre',
@@ -28,5 +29,9 @@ class FoncierSection extends Model
     public function offer()
     {
         return $this->belongsTo(Offer::class);
+    }
+    public function Publicoffer()
+    {
+        return $this->belongsTo(OfferPublic::class, 'offer_public_id');
     }
 }
