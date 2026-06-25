@@ -54,6 +54,8 @@ use App\Services\DemandeDocService;
 use App\Interfaces\DemandeDocInterface;
 use App\Interfaces\DashboardInterface;
 use App\Services\DashboardService;
+use App\Interfaces\OfferPublicInterface;
+use App\Services\OfferPublicService;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -85,6 +87,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(UsefulLinksInterface::class, UsefulLinksService::class);
         $this->app->bind(DemandeDocInterface::class, DemandeDocService::class);
         $this->app->bind(DashboardInterface::class, DashboardService::class);
+        $this->app->bind(OfferPublicInterface::class, OfferPublicService::class);
 
 
         }

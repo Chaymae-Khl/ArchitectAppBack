@@ -28,6 +28,7 @@ use App\Http\Controllers\UsefulLinksController;
 use App\Http\Controllers\DocCabinetController;
 use App\Http\Controllers\DemandeDocController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OfferPublicController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -94,6 +95,23 @@ Route::post('/offers/{id}/upload-pdf', [OfferController::class, 'updatePdf']);
 Route::get('/offers/offer/{id}', [OfferController::class,'gettheOfferById']);
 Route::put('/offer/updateStatut/{id}', [OfferController::class, 'updateStatutOffer']);
 Route::get('/offers/statistics', [OfferController::class, 'statistics']);
+
+
+//offer public routes
+Route::prefix('offer-publics')->group(function () {
+
+    Route::get('/', [OfferPublicController::class, 'index']);
+    Route::post('/', [OfferPublicController::class, 'store']);
+    Route::get('/statistics', [OfferPublicController::class, 'statistics']);
+
+    Route::get('/{id}', [OfferPublicController::class, 'show']);
+    Route::put('/{id}', [OfferPublicController::class, 'update']);
+    Route::delete('/{id}', [OfferPublicController::class, 'destroy']);
+
+    Route::patch('/{id}/status', [OfferPublicController::class, 'updateStatus']);
+});
+
+
 //project routes
 Route::post('/project-create', [ProjectController::class, 'store']);
 Route::get('/projects', [ProjectController::class, 'index']);
