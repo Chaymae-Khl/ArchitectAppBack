@@ -59,7 +59,7 @@ class Offer extends Model
 
 
     //for the id that should contain the date and padded ID
-// In App\Models\Offer.php, update the getOfferIdAttribute() method:
+ 
 public function getOfferIdAttribute()
 {
     // Check if created_at exists and is not null

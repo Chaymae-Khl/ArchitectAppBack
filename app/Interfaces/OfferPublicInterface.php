@@ -20,7 +20,7 @@ interface OfferPublicInterface
      * 
      * @return \Illuminate\Database\Eloquent\Collection
      */
-    // public function getAllPublicOffers();
+    public function getAllPublicOffers();
 
     // /**
     //  * Get a specific public offer by ID with its relationships
@@ -46,7 +46,7 @@ interface OfferPublicInterface
      * @return \App\Models\OfferPublic
      */
     public function updatePublicOffer($id, array $data);
-
+    public function getPublicOfferById($id);
     // /**
     //  * Delete a public offer
     //  * 

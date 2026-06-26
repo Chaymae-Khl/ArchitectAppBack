@@ -109,6 +109,9 @@ Route::prefix('offer-publics')->group(function () {
     Route::delete('/{id}', [OfferPublicController::class, 'destroy']);
 
     Route::patch('/{id}/status', [OfferPublicController::class, 'updateStatus']);
+
+       Route::post('/create-with-files', [OfferPublicController::class, 'createWithFiles']);
+    Route::post('/update/{id}', [OfferPublicController::class, 'updateWithFiles']);
 });
 
 
