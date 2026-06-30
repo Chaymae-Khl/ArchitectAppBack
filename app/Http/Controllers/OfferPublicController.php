@@ -1,244 +1,87 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Services\OfferPublicService;
 
 use App\Interfaces\OfferPublicInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
  use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\File;
 use Illuminate\Http\UploadedFile;
+use App\Http\Requests\CreateOfferPublicRequest;
+use App\Http\Requests\UpdateOfferPublicRequest;
+use App\Models\OfferPublic;
 class OfferPublicController extends Controller
 {
-    protected $offerPublicService;
+      protected OfferPublicService $offerPublicService;
 
-    public function __construct(OfferPublicInterface $offerPublicService)
+    public function __construct(OfferPublicService $offerPublicService)
     {
         $this->offerPublicService = $offerPublicService;
     }
 
-    public function index()
+    /**
+     * Get all public offers
+     */
+    public function index() 
     {
-        $offers = $this->offerPublicService->getAllPublicOffers();
-        return response()->json($offers);
+        return OfferPublic::with([
+            'maitreOuvrageSections',
+            'foncierSections'
+        ])->orderBy('created_at', 'desc')->get();
     }
 
-    public function store(Request $request)
+    /**
+     * Get a single public offer
+     */
+    public function show(OfferPublic $offer): JsonResponse
     {
-        $validator = $this->offerPublicService->validateOfferPublicData($request);
+        $offer->load(['maitreOuvrageSections', 'foncierSections']);
         
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        $offer = $this->offerPublicService->createPublicOffer($request->all());
-        return response()->json($offer, 201);
-    }
-
-    public function show($id)
-    {
-        $offer = $this->offerPublicService->getPublicOfferById($id);
-        return response()->json($offer);
-    }
-
-    public function update(Request $request, $id)
-    {
-        $offer = $this->offerPublicService->updatePublicOffer($id, $request->all());
-        return response()->json($offer);
-    }
-
-    public function destroy($id)
-    {
-        $this->offerPublicService->deletePublicOffer($id);
-        return response()->json(['message' => 'Offer deleted successfully']);
-    }
-
-    public function updateStatus(Request $request, $id)
-    {
-        $request->validate([
-            'statutOffer' => 'required|in:En cours,Annulé,Réalisé,En attente'
-        ]);
-
-        $offer = $this->offerPublicService->updatePublicOfferStatus($id, $request->statutOffer);
-        return response()->json($offer);
-    }
-
-    public function statistics()
-    {
-        $stats = $this->offerPublicService->getPublicOfferStatistics();
-        return response()->json($stats);
-    }
- private function storeOfferDocument(UploadedFile $file, $offerId, $documentType): string
-    {
-        // Get the offer to retrieve its UUID
-        $offer = $this->offerPublicService->getPublicOfferById($offerId);
-        $offerUuid = $offer['uuid'] ?? $offer->uuid ?? null;
-        
-        // If no UUID, create one or use the ID
-        if (!$offerUuid) {
-            $offerUuid = $offerId;
-        }
-
-        // Define the destination path
-        $destination = public_path("documents/public_offers/{$offerUuid}/{$documentType}");
-
-        // Create directory if it doesn't exist
-        if (!File::exists($destination)) {
-            File::makeDirectory($destination, 0755, true, true);
-        }
-
-        // Generate unique filename
-        $filename = uniqid() . '_' . $file->getClientOriginalName();
-        
-        // Move the file
-        $file->move($destination, $filename);
-
-        // Return the relative path for storage in database
-        return "documents/public_offers/{$offerUuid}/{$documentType}/{$filename}";
-    }
-
-    private function deleteOfferDocuments($offerId)
-    {
-        $offer = $this->offerPublicService->getPublicOfferById($offerId);
-        $offerUuid = $offer['uuid'] ?? $offer->uuid ?? $offerId;
-        
-        $documentPath = public_path("documents/public_offers/{$offerUuid}");
-        
-        if (File::exists($documentPath)) {
-            File::deleteDirectory($documentPath);
-        }
-    }
-
-  
- public function createWithFiles(Request $request)
-{
-    try {
-        // Validate the request
-        $validator = $this->offerPublicService->validateOfferPublicData($request);
-        
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
-        // Get validated data
-        $data = $request->all();
-        
-        // Decode JSON fields
-        if ($request->has('documents') && is_string($request->input('documents'))) {
-            $data['documents'] = json_decode($request->input('documents'), true);
-        }
-        
-        if ($request->has('maitreOuvrageSections') && is_string($request->input('maitreOuvrageSections'))) {
-            $data['maitreOuvrageSections'] = json_decode($request->input('maitreOuvrageSections'), true);
-        }
-        
-        if ($request->has('foncierSections') && is_string($request->input('foncierSections'))) {
-            $data['foncierSections'] = json_decode($request->input('foncierSections'), true);
-        }
-
-        // Get all uploaded files
-        $files = $request->allFiles();
-        
-        // Create the offer with files
-        $offer = $this->offerPublicService->createPublicOffer($data, $files);
-
         return response()->json([
             'success' => true,
-            'message' => 'Offer created successfully',
-            'data' => $offer
-        ], 201);
-
-    } catch (\Exception $e) {
-        Log::error('Error creating public offer: ' . $e->getMessage(), [
-            'trace' => $e->getTraceAsString()
+            'data' => $offer,
+            'message' => 'Offer retrieved successfully'
         ]);
-
-        return response()->json([
-            'success' => false,
-            'message' => 'Failed to create offer: ' . $e->getMessage()
-        ], 500);
     }
-}
-   public function updateWithFiles(Request $request, $id)
+
+    /**
+     * Create a new public offer with files
+     */
+    public function store(CreateOfferPublicRequest $request): JsonResponse
     {
         try {
-            // Validate the request
-            $validator = $this->offerPublicService->validateOfferPublicData($request);
+            $offer = $this->offerPublicService->create($request);
             
-            if ($validator->fails()) {
-                return response()->json([
-                    'success' => false,
-                    'errors' => $validator->errors()
-                ], 422);
-            }
-
-            // Get validated data
-            $data = $request->all();
-            
-            // Decode JSON fields
-            if ($request->has('documents') && is_string($request->input('documents'))) {
-                $data['documents'] = json_decode($request->input('documents'), true);
-            }
-            
-            if ($request->has('maitreOuvrageSections') && is_string($request->input('maitreOuvrageSections'))) {
-                $data['maitreOuvrageSections'] = json_decode($request->input('maitreOuvrageSections'), true);
-            }
-            
-            if ($request->has('foncierSections') && is_string($request->input('foncierSections'))) {
-                $data['foncierSections'] = json_decode($request->input('foncierSections'), true);
-            }
-
-            // Update the offer without files first
-            $offer = $this->offerPublicService->updatePublicOffer($id, $data);
-
-            // Handle file uploads
-            $files = $request->allFiles();
-            $uploadedFiles = [];
-
-            if (!empty($files)) {
-                foreach ($files as $fieldName => $file) {
-                    // Handle multiple files for the same field
-                    if (is_array($file)) {
-                        $uploadedFiles[$fieldName] = [];
-                        foreach ($file as $singleFile) {
-                            if ($singleFile instanceof UploadedFile) {
-                                $path = $this->storeOfferDocument($singleFile, $id, $fieldName);
-                                $uploadedFiles[$fieldName][] = $path;
-                            }
-                        }
-                    } else if ($file instanceof UploadedFile) {
-                        $path = $this->storeOfferDocument($file, $id, $fieldName);
-                        $uploadedFiles[$fieldName] = $path;
-                    }
-                }
-
-                // Update the offer with file paths
-                $updateData = [];
-                foreach ($uploadedFiles as $key => $value) {
-                    // Pass as array, not JSON string
-                    $updateData[$key] = $value;
-                }
-
-                if (!empty($updateData)) {
-                    $this->offerPublicService->updatePublicOffer($id, $updateData);
-                    // Refresh the offer
-                    $offer = $this->offerPublicService->getPublicOfferById($id);
-                }
-            }
-
             return response()->json([
                 'success' => true,
-                'message' => 'Offer updated successfully',
-                'data' => $offer
-            ], 200);
-
+                'data' => $offer,
+                'message' => 'Offer created successfully'
+            ], 201);
         } catch (\Exception $e) {
-            Log::error('Error updating public offer: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString()
-            ]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to create offer: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 
+    /**
+     * Update an existing public offer with files
+     */
+    public function update(UpdateOfferPublicRequest $request, OfferPublic $offer): JsonResponse
+    {
+        try {
+            $updatedOffer = $this->offerPublicService->update($offer, $request);
+            
+            return response()->json([
+                'success' => true,
+                'data' => $updatedOffer,
+                'message' => 'Offer updated successfully'
+            ]);
+        } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to update offer: ' . $e->getMessage()
@@ -246,4 +89,121 @@ class OfferPublicController extends Controller
         }
     }
 
+    /**
+     * Delete an offer
+     */
+    public function destroy(OfferPublic $offer): JsonResponse
+    {
+        try {
+            $this->offerPublicService->delete($offer);
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Offer deleted successfully'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to delete offer: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get documents for an offer
+     */
+    public function getDocuments(OfferPublic $offer): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => $offer->documents ?? [],
+            'message' => 'Documents retrieved successfully'
+        ]);
+    }
+
+    /**
+     * Download a document
+     */
+    public function downloadDocument(OfferPublic $offer, Request $request): \Symfony\Component\HttpFoundation\BinaryFileResponse|JsonResponse
+    {
+        $documentPath = $request->input('file_path');
+        
+        if (!$documentPath) {
+            return response()->json([
+                'success' => false,
+                'message' => 'File path is required'
+            ], 400);
+        }
+
+        // Verify the document belongs to the offer
+        $documents = $offer->documents ?? [];
+        $document = collect($documents)->firstWhere('file_path', $documentPath);
+        
+        if (!$document) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Document not found for this offer'
+            ], 404);
+        }
+
+        if (!Storage::exists($documentPath)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'File not found'
+            ], 404);
+        }
+
+        $headers = [
+            'Content-Type' => $document['file_type'] ?? 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="' . ($document['file_name'] ?? 'document') . '"',
+        ];
+
+        return response()->download(Storage::path($documentPath), $document['file_name'] ?? 'document', $headers);
+    }
+
+    /**
+     * Delete a document from an offer
+     */
+    public function deleteDocument(OfferPublic $offer, Request $request): JsonResponse
+    {
+        $documentPath = $request->input('file_path');
+        
+        if (!$documentPath) {
+            return response()->json([
+                'success' => false,
+                'message' => 'File path is required'
+            ], 400);
+        }
+
+        $documents = $offer->documents ?? [];
+        
+        // Find the document
+        $index = collect($documents)->search(function ($doc) use ($documentPath) {
+            return $doc['file_path'] === $documentPath;
+        });
+
+        if ($index === false) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Document not found for this offer'
+            ], 404);
+        }
+
+        // Remove from array
+        unset($documents[$index]);
+        $documents = array_values($documents); // Reindex
+        
+        // Delete the file
+        if (Storage::exists($documentPath)) {
+            Storage::delete($documentPath);
+        }
+        
+        // Update the offer
+        $offer->update(['documents' => $documents]);
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Document deleted successfully'
+        ]);
+    }
 }

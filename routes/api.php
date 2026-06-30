@@ -99,19 +99,16 @@ Route::get('/offers/statistics', [OfferController::class, 'statistics']);
 
 //offer public routes
 Route::prefix('offer-publics')->group(function () {
-
     Route::get('/', [OfferPublicController::class, 'index']);
-    Route::post('/', [OfferPublicController::class, 'store']);
-    Route::get('/statistics', [OfferPublicController::class, 'statistics']);
-
-    Route::get('/{id}', [OfferPublicController::class, 'show']);
-    Route::put('/{id}', [OfferPublicController::class, 'update']);
-    Route::delete('/{id}', [OfferPublicController::class, 'destroy']);
-
-    Route::patch('/{id}/status', [OfferPublicController::class, 'updateStatus']);
-
-       Route::post('/create-with-files', [OfferPublicController::class, 'createWithFiles']);
-    Route::post('/update/{id}', [OfferPublicController::class, 'updateWithFiles']);
+    Route::get('/{offer}', [OfferPublicController::class, 'show']);
+    Route::post('/create-with-files', [OfferPublicController::class, 'store']);
+    Route::post('/update/{offer}', [OfferPublicController::class, 'update']);
+    Route::delete('/{offer}', [OfferPublicController::class, 'destroy']);
+    
+    // Document routes
+    Route::get('/{offer}/documents', [OfferPublicController::class, 'getDocuments']);
+    Route::get('/{offer}/documents/download', [OfferPublicController::class, 'downloadDocument']);
+    Route::delete('/{offer}/documents', [OfferPublicController::class, 'deleteDocument']);
 });
 
 
