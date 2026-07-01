@@ -179,11 +179,11 @@ class OfferPublicService {
                     }
                     
                     // Store file using the custom method
-                    $storedPath = $this->storeOfferDocument($file, $offer);
-                    
-                    // Get metadata from JSON or create default
-                    $metadata = isset($documentMetadata[$index]) ? $documentMetadata[$index] : [];
-                    
+                   $fileName = $file->getClientOriginalName();
+                   $fileSize = $file->getSize();
+                   $fileType = $file->getMimeType();
+                   $storedPath = $this->storeOfferDocument($file, $offer);
+
                     // Extract the document name from the stored path
                     $documentName = $metadata['document_name'] ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
                     
@@ -191,9 +191,9 @@ class OfferPublicService {
                         'document_name' => $documentName,
                         'file_path' => $storedPath,
                         'file_url' => asset($storedPath),
-                        'file_name' => $file->getClientOriginalName(),
-                        'file_size' => $file->getSize(),
-                        'file_type' => $file->getMimeType(),
+                        'file_name' => $fileName,
+                        'file_size' => $fileSize,
+                        'file_type' => $fileType,
                         'uploaded_at' => now()->toISOString(),
                     ];
                     
