@@ -23,7 +23,7 @@ class OfferPublicService {
     public function create(CreateOfferPublicRequest $request): OfferPublic
     {
         return DB::transaction(function () use ($request) {
-            Log::info('Starting offer creation transaction');
+            Log::info('Starting offer creation transaction', ['request' => $request->all()]);
             
             // 1. Prepare basic data
             $data = $this->prepareOfferData($request);
@@ -304,19 +304,19 @@ class OfferPublicService {
     {
         // Map frontend field names to database column names
         $sectionData = [
-            'StatutJuridique' => $data['StatutJuridique'] ?? null,
-            'MaitreOuvrage' => $data['MaitreOuvrage'] ?? null,
-            'Denomination' => $data['Denomination'] ?? null,
-            'Nom' => $data['Nom'] ?? null,
-            'Prenom' => $data['Prenom'] ?? null,
-            'CIN' => $data['CIN'] ?? null,
+            'statut_juridique' => $data['statut_juridique'] ?? null,
+            'maitre_ouvrage' => $data['maitre_ouvrage'] ?? null,
+            'denomination' => $data['denomination'] ?? null,
+            'nom' => $data['nom'] ?? null,
+            'prenom' => $data['prenom'] ?? null,
+            'cin' => $data['cin'] ?? null,
             'nationalite' => $data['nationalite'] ?? null,
-            'Tel' => $data['Tel'] ?? null,
+            'tel' => $data['tel'] ?? null,
             'Watsp' => $data['Watsp'] ?? null,
-            'Addresse' => $data['Addresse'] ?? null,
-            'Email' => $data['Email'] ?? null,
-            'RC' => $data['RC'] ?? null,
-            'ICE' => $data['ICE'] ?? null,
+            'addresse' => $data['addresse'] ?? null,
+            'email' => $data['email'] ?? null,
+            'rc' => $data['rc'] ?? null,
+            'ice' => $data['ice'] ?? null,
             'plan_comptable_id' => $data['plan_comptable_id'] ?? null,
         ];
 
@@ -355,18 +355,18 @@ class OfferPublicService {
             
             // Map field names
             $section = new FoncierSection([
-                'StatutFancier' => $sectionData['StatutFancier'] ?? null,
+                'statut_fancier' => $sectionData['statut_fancier'] ?? null,
                 'RegimeFancier' => $sectionData['RegimeFancier'] ?? null,
                 'Num_ordre' => $sectionData['Num_ordre'] ?? null,
-                'G_Numero' => $sectionData['G_Numero'] ?? null,
-                'Indice' => $sectionData['Indice'] ?? null,
-                'Num_cahier' => $sectionData['Num_cahier'] ?? null,
-                'Num_Journal' => $sectionData['Num_Journal'] ?? null,
-                'NI_Numero' => $sectionData['NI_Numero'] ?? null,
-                'Region' => $sectionData['Region'] ?? null,
-                'Perfecture_Province' => $sectionData['Perfecture_Province'] ?? null,
-                'Commune' => $sectionData['Commune'] ?? null,
-                'Adresse' => $sectionData['Adresse'] ?? null,
+                'g_numero' => $sectionData['g_numero'] ?? null,
+                'indice' => $sectionData['indice'] ?? null,
+                'num_cahier' => $sectionData['num_cahier'] ?? null,
+                'num_journal' => $sectionData['num_journal'] ?? null,
+                'ni_numero' => $sectionData['ni_numero'] ?? null,
+                'region' => $sectionData['region'] ?? null,
+                'perfecture_province' => $sectionData['perfecture_province'] ?? null,
+                'commune' => $sectionData['commune'] ?? null,
+                'adresse' => $sectionData['adresse'] ?? null,
             ]);
             
             $offer->foncierSections()->save($section);
