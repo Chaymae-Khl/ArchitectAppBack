@@ -260,76 +260,88 @@ class OfferPublicService {
     /**
      * Handle Maitre Ouvrage Sections
      */
-    private function handleMaitreOuvrageSections(OfferPublic $offer, $request, bool $isUpdate = false): void
-    {
-        $sectionsJson = $request->input('maitreOuvrageSections');
-        if (!$sectionsJson) {
-            return;
-        }
+   private function handleMaitreOuvrageSections(OfferPublic $offer, $request, bool $isUpdate = false): void
+{
+    $sectionsJson = $request->input('maitreOuvrageSections');
+    if (!$sectionsJson) {
+        return;
+    }
 
-        $sections = json_decode($sectionsJson, true) ?? [];
+    $sections = json_decode($sectionsJson, true) ?? [];
+    
+    if ($isUpdate) {
+        // Get current section IDs
+        $currentSectionIds = $offer->maitreOuvrageSections->pluck('id')->toArray();
         
-        if ($isUpdate) {
-            // Get current section IDs
-            $currentSectionIds = $offer->maitreOuvrageSections->pluck('id')->toArray();
-            
-            // Process new sections
-            $newSectionIds = [];
-            foreach ($sections as $sectionData) {
-                $section = $this->createOrUpdateMaitreOuvrageSection($sectionData);
-                $newSectionIds[] = $section->id;
+        // Process new sections
+        $newSectionIds = [];
+        foreach ($sections as $sectionData) {
+            $section = $this->createOrUpdateMaitreOuvrageSection($sectionData);
+            $newSectionIds[] = $section->id;
+        }
+        
+        // Get the IDs of sections that were removed
+        $removedSectionIds = array_diff($currentSectionIds, $newSectionIds);
+        
+        // Detach all sections and attach only the new ones
+        $offer->maitreOuvrageSections()->sync($newSectionIds);
+        
+        // Clean up orphaned sections (optional - be careful with this)
+        // You might want to keep orphaned sections for historical data
+        if (!empty($removedSectionIds)) {
+            // Only delete if they are not associated with any other offer
+            foreach ($removedSectionIds as $id) {
+                $section = MaitreOuvrageSection::find($id);
+                if ($section && $section->offers()->count() === 0) {
+                    $section->delete();
+                }
             }
-            
-            // Sync: detach removed sections, attach new ones
-            $offer->maitreOuvrageSections()->sync($newSectionIds);
-            
-            // Clean up orphaned sections (optional)
-            $orphanedIds = array_diff($currentSectionIds, $newSectionIds);
-            if (!empty($orphanedIds)) {
-                MaitreOuvrageSection::whereIn('id', $orphanedIds)->delete();
-            }
-        } else {
-            // For create, just attach all sections
-            foreach ($sections as $sectionData) {
-                $section = $this->createOrUpdateMaitreOuvrageSection($sectionData);
-                $offer->maitreOuvrageSections()->attach($section->id);
-            }
+        }
+    } else {
+        // For create, just attach all sections
+        foreach ($sections as $sectionData) {
+            $section = $this->createOrUpdateMaitreOuvrageSection($sectionData);
+            $offer->maitreOuvrageSections()->attach($section->id);
         }
     }
+}
 
     /**
      * Create or update a Maitre Ouvrage Section
      */
     private function createOrUpdateMaitreOuvrageSection(array $data): MaitreOuvrageSection
     {
-        // Map frontend field names to database column names
-        $sectionData = [
-            'statut_juridique' => $data['statut_juridique'] ?? null,
-            'maitre_ouvrage' => $data['maitre_ouvrage'] ?? null,
-            'denomination' => $data['denomination'] ?? null,
-            'nom' => $data['nom'] ?? null,
-            'prenom' => $data['prenom'] ?? null,
-            'cin' => $data['cin'] ?? null,
-            'nationalite' => $data['nationalite'] ?? null,
-            'tel' => $data['tel'] ?? null,
-            'Watsp' => $data['Watsp'] ?? null,
-            'addresse' => $data['addresse'] ?? null,
-            'email' => $data['email'] ?? null,
-            'rc' => $data['rc'] ?? null,
-            'ice' => $data['ice'] ?? null,
-            'plan_comptable_id' => $data['plan_comptable_id'] ?? null,
-        ];
+          // Map frontend field names to database column names
+    $sectionData = [
+        'statut_juridique' => $data['statut_juridique'] ?? null,
+        'maitre_ouvrage' => $data['maitre_ouvrage'] ?? null,
+        'denomination' => $data['denomination'] ?? null,
+        'nom' => $data['nom'] ?? null,
+        'prenom' => $data['prenom'] ?? null,
+        'cin' => $data['cin'] ?? null,
+        'nationalite' => $data['nationalite'] ?? null,
+        'tel' => $data['tel'] ?? null,
+        'Watsp' => $data['Watsp'] ?? null,
+        'addresse' => $data['addresse'] ?? null,
+        'email' => $data['email'] ?? null,
+        'rc' => $data['rc'] ?? null,
+        'ice' => $data['ice'] ?? null,
+        'plan_comptable_id' => $data['plan_comptable_id'] ?? null,
+    ];
 
-        // Check if we have an existing section by ID
-        if (isset($data['id']) && $data['id']) {
-            $section = MaitreOuvrageSection::find($data['id']);
-            if ($section) {
-                $section->update($sectionData);
-                return $section;
-            }
+    // Check if we have an existing section by ID
+    if (isset($data['id']) && $data['id']) {
+        // Find the existing section
+        $section = MaitreOuvrageSection::find($data['id']);
+        if ($section) {
+            // Update the section (though all fields should be the same)
+            $section->update($sectionData);
+            return $section;
         }
+    }
 
-        return MaitreOuvrageSection::create($sectionData);
+    // Create a new section
+    return MaitreOuvrageSection::create($sectionData);
     }
 
     /**
