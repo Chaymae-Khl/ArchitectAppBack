@@ -206,4 +206,20 @@ class OfferPublicController extends Controller
             'message' => 'Document deleted successfully'
         ]);
     }
+     public function gettheOfferPublicById($id)
+    {
+        try {
+            $offer = $this->offerPublicService->getOfferPublicById($id);
+            return response()->json([
+                'status' => 'success',
+                'data' => $offer
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to retrieve offers',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 }

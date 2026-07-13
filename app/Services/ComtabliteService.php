@@ -244,7 +244,9 @@ public function createFacture(array $data): Facture
     }
     public function getFactures()
     {
-        return Facture::orderBy('created_at', 'desc')->get();
+        return Facture::with([
+        'maitreOuvrage:id,nom,prenom,denomination,tel,Watsp,email',       
+    ])->orderBy('created_at', 'desc')->get();
     }
     
     public function getFacturesById(int $id): ?Facture

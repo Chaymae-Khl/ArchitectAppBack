@@ -104,7 +104,8 @@ Route::prefix('offer-publics')->group(function () {
     Route::post('/create-with-files', [OfferPublicController::class, 'store']);
     Route::post('/update/{offer}', [OfferPublicController::class, 'update']);
     Route::delete('/{offer}', [OfferPublicController::class, 'destroy']);
-    
+    Route::get('/offerbyid/{id}', [OfferPublicController::class,'gettheOfferPublicById']);
+
     // Document routes
     Route::get('/{offer}/documents', [OfferPublicController::class, 'getDocuments']);
     Route::get('/{offer}/documents/download', [OfferPublicController::class, 'downloadDocument']);

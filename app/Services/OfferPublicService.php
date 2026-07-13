@@ -451,4 +451,11 @@ class OfferPublicService {
     {
         return File::exists(public_path($filePath));
     }
+     public function getOfferPublicById($id)
+    {
+        return OfferPublic::with([
+            'maitreOuvrageSections',
+            'foncierSections' 
+        ])->findOrFail($id);
+    }
 }
