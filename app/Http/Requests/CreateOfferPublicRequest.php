@@ -64,7 +64,11 @@ class CreateOfferPublicRequest extends FormRequest
             'FraisDiverDisplayInDevis' => 'nullable|boolean',
             'taux_prestation' => 'nullable|numeric',
             'cout_prestation' => 'nullable|numeric',
-            
+            'Num_appel_offre' => 'nullable|string|max:255',
+            'Objet_appel_offre' => 'nullable|string|max:255',
+            'Date_lancement' => 'nullable|date',
+            'Date_ouverture_plis' => 'nullable|date',
+            'Docs_appel_offre_zip' => 'nullable|file|mimes:zip',
             // Relations (JSON)
             'documents' => 'nullable|json',
             'maitreOuvrageSections' => 'nullable|json',

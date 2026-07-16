@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use App\Http\Requests\CreateOfferPublicRequest;
 use App\Http\Requests\UpdateOfferPublicRequest;
 use App\Models\OfferPublic;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class OfferPublicController extends Controller
 {
       protected OfferPublicService $offerPublicService;
@@ -221,5 +222,45 @@ class OfferPublicController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+  public function downloadZipFile(OfferPublic $offer): BinaryFileResponse|JsonResponse
+    {
+        // Check if offer has a ZIP file
+        if (!$offer->Docs_appel_offre_zip) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No ZIP file found for this offer'
+            ], 404);
+        }
+
+        // Get the file path
+        $filePath = $offer->Docs_appel_offre_zip;
+        
+        // If the path is stored relative to storage/app/public
+        // For files stored in storage/app/public
+        if (str_starts_with($filePath, 'storage/')) {
+            $fullPath = storage_path('app/public/' . str_replace('storage/', '', $filePath));
+        } 
+        // For files stored directly in public directory
+        else {
+            $fullPath = public_path($filePath);
+        }
+
+        // Check if file exists
+        if (!File::exists($fullPath)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ZIP file not found at path: ' . $fullPath
+            ], 404);
+        }
+
+        // Generate filename for download
+        $fileName = 'appel_offre_' . $offer->id . '_' . date('Y-m-d') . '.zip';
+
+        // Return file download response
+        return response()->download($fullPath, $fileName, [
+            'Content-Type' => 'application/zip',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ]);
     }
 }

@@ -31,6 +31,11 @@ class OfferPublic extends Model
         'montant_Prime',
         'honoraires_proposes',
         'RIB', 
+        'Num_appel_offre' ,
+        'Objet_appel_offre' ,
+        'Date_lancement' ,
+        'Date_ouverture_plis' ,
+        'Docs_appel_offre_zip',
         'documents',
         'statutOffer',
     ];

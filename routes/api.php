@@ -105,11 +105,12 @@ Route::prefix('offer-publics')->group(function () {
     Route::post('/update/{offer}', [OfferPublicController::class, 'update']);
     Route::delete('/{offer}', [OfferPublicController::class, 'destroy']);
     Route::get('/offerbyid/{id}', [OfferPublicController::class,'gettheOfferPublicById']);
+    Route::get('/{offer}/download-zip', [OfferController::class, 'downloadZipFile']);
 
     // Document routes
     Route::get('/{offer}/documents', [OfferPublicController::class, 'getDocuments']);
     Route::get('/{offer}/documents/download', [OfferPublicController::class, 'downloadDocument']);
-    Route::delete('/{offer}/documents', [OfferPublicController::class, 'deleteDocument']);
+Route::get('/{offer}/download-zip', [OfferPublicController::class, 'downloadZipFile']);
 });
 
 
