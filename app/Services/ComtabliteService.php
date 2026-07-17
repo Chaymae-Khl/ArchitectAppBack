@@ -1091,5 +1091,22 @@ public function getInvoiceStatistics(): array
                       ($statistics['en attente']->total ?? 0)
         ];
     }
-    
+   public function getAllFacturesByMonth()
+{
+    return Facture::select('numero_facture', 'FactureFile', 'date_facturation')
+        ->orderBy('date_facturation', 'desc')
+        ->get()
+        ->groupBy(function ($facture) {
+            return $facture->date_facturation->format('Y-m');
+        });
+}
+  public function getAllFacturesFournisseursByMonth()
+{
+    return FactureFournisseur::select('Ref_Facture', 'AttachementFacture', 'Date_Facturation')
+        ->orderBy('Date_Facturation', 'desc')
+        ->get()
+        ->groupBy(function ($facture) {
+            return $facture->Date_Facturation->format('Y-m');
+        });
+}
 }

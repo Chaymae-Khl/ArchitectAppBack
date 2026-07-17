@@ -1325,4 +1325,23 @@ public function getAllFacturesFournisseursFiles(Request $request)
             ], 500);
         }
     }
+
+       public function getAllFacturesByMonth(): JsonResponse
+    {
+        $factures = $this->comptabiliteService->getAllFacturesByMonth();
+
+        return response()->json([
+            'success' => true,
+            'data' => $factures,
+        ]);
+    }
+    public function getAllFacturesFournisseursByMonth(): JsonResponse
+    {
+        $factures = $this->comptabiliteService->getAllFacturesFournisseursByMonth();
+
+        return response()->json([
+            'success' => true,
+            'data' => $factures,
+        ]);
+}
 }

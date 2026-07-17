@@ -28,6 +28,9 @@ class FactureFournisseur extends Model
         'NumCheque',
         'TVA_taux'
     ];
+    protected $casts = [
+    'Date_Facturation' => 'date',
+];
      public function Fournisseur()
     {
         return $this->belongsTo(Fournisseur::class, 'Fournisseur_id');

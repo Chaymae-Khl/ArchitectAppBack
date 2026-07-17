@@ -324,6 +324,8 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
     Route::post('/factures/UploadRecus/{id}', [ComptabiliteController::class, 'SaveRecusData']);
     Route::post('/factures/{id}/save-SignedFacture', [ComptabiliteController::class, 'saveFactureSignedPDF']);
 
+    Route::get('/facturesClients/by-month', [ComptabiliteController::class, 'getAllFacturesByMonth']);
+    Route::get('/facturesFournisseurs/by-month', [ComptabiliteController::class, 'getAllFacturesFournisseursByMonth']);
 
   //Fournisseurs routes
     Route::get('/GetFournisseurType', [FournisseurController::class, 'getFournisseurTypes']);
