@@ -1093,7 +1093,7 @@ public function getInvoiceStatistics(): array
     }
    public function getAllFacturesByMonth()
 {
-    return Facture::select('numero_facture', 'FactureFile', 'date_facturation')
+    return Facture::select('numero_facture', 'FactureFile', 'date_facturation','id')
         ->orderBy('date_facturation', 'desc')
         ->get()
         ->groupBy(function ($facture) {
@@ -1102,7 +1102,7 @@ public function getInvoiceStatistics(): array
 }
   public function getAllFacturesFournisseursByMonth()
 {
-    return FactureFournisseur::select('Ref_Facture', 'AttachementFacture', 'Date_Facturation')
+    return FactureFournisseur::select('Ref_Facture', 'AttachementFacture', 'Date_Facturation','id')
         ->orderBy('Date_Facturation', 'desc')
         ->get()
         ->groupBy(function ($facture) {

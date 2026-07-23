@@ -12,5 +12,6 @@ interface PrestationSpecialeInterface
      public function getAllPrestationSpeciale(): Collection;
     public function createPrestationSpeciale(array $data,UploadedFile $FileAttachement = null);
       public function uploadDevis(int $prestationId, UploadedFile $devisFile);
+    public function deletePrestationSpeciale(int $id): bool;
 
 }

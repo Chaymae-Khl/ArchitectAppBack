@@ -111,6 +111,8 @@ Route::prefix('offer-publics')->group(function () {
     Route::get('/{offer}/documents', [OfferPublicController::class, 'getDocuments']);
     Route::get('/{offer}/documents/download', [OfferPublicController::class, 'downloadDocument']);
 Route::get('/{offer}/download-zip', [OfferPublicController::class, 'downloadZipFile']);
+Route::put('/updateofferpublicStatut/{id}', [OfferPublicController::class, 'updateOfferPubStatutOffer']);
+
 });
 
 
@@ -311,6 +313,12 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
 //Comptabilite routes
     Route::get('/projects/{projectId}/detailsForComptabilite', [ComptabiliteController::class, 'getProjectDetails']);
 
+
+
+  //Documents comptable 
+
+    Route::get('/factures/{id}/download-pdf', [ComptabiliteController::class, 'downloadClientInvoice']);
+    Route::get('/factures-fournisseur/{id}/download', [ComptabiliteController::class, 'downloadSupplierInvoice']);
   //Facture routes
     Route::post('/factures', [ComptabiliteController::class, 'store']);
     Route::get('/Factures/{OfferId}', [ComptabiliteController::class, 'getByOffer']);
@@ -374,7 +382,8 @@ Route::get('/GetFournisseurStatistics', [ComptabiliteController::class, 'getFact
     Route::post('/Create-prestationspeciale', [PrestationSpecialeController::class, 'storePrestationSpesiale']);
     Route::get('/GetAllPrestationSpeciale', [PrestationSpecialeController::class, 'GetAllPrectationspeciale']);
     Route::post('/upload-devis', [PrestationSpecialeController::class, 'uploadDevis']);
-
+    Route::delete('/PrestationSpeciale/delete/{id}', [PrestationSpecialeController::class, 'deletePrectationspeciale']);
+    
 
     //Tiers routes
     Route::post('/CreateTiers', [TiersController::class, 'createTiers']);

@@ -47,6 +47,7 @@ interface OfferPublicInterface
      */
     public function updatePublicOffer($id, array $data);
     public function getPublicOfferById($id);
+    
     // /**
     //  * Delete a public offer
     //  * 

@@ -105,4 +105,10 @@ class PrestationSpecialeService implements PrestationSpecialeInterface
         'filepath' => $filepath,
     ];
 }
+    public function deletePrestationSpeciale(int $id): bool
+    {
+        $prestation = PrestationSpeciale::find($id);
+        return $prestation ? $prestation->delete() : false;
+    }
+
 }

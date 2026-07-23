@@ -80,4 +80,14 @@ class PrestationSpecialeController extends Controller
             ], 500);
         }
     }
+
+
+       public function deletePrectationspeciale($id){
+         $deleted = $this->PrestationSpecialeInterface->deletePrestationSpeciale($id);
+        
+        return response()->json([
+            'message' => $deleted ? 'Prestation deleted successfully' : 'Prestation not found',
+            'deleted' => $deleted
+        ], $deleted ? 200 : 404);
+       }
 }

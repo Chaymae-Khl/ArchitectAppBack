@@ -1344,4 +1344,53 @@ public function getAllFacturesFournisseursFiles(Request $request)
             'data' => $factures,
         ]);
 }
+
+public function downloadClientInvoice(int $id)
+{
+    try {
+        $facture = Facture::findOrFail($id);
+        
+        if (!$facture->FactureFile || !file_exists(public_path($facture->FactureFile))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Fichier non trouvé'
+            ], 404);
+        }
+        
+        return response()->download(public_path($facture->FactureFile));
+        
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors du téléchargement',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+/**
+ * Download supplier invoice PDF
+ */
+public function downloadSupplierInvoice(int $id)
+{
+    try {
+        $facture = FactureFournisseur::findOrFail($id);
+        
+        if (!$facture->AttachementFacture || !file_exists(public_path($facture->AttachementFacture))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Fichier non trouvé'
+            ], 404);
+        }
+        
+        return response()->download(public_path($facture->AttachementFacture));
+        
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors du téléchargement',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 }

@@ -263,4 +263,22 @@ class OfferPublicController extends Controller
             'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
         ]);
     }
+     public function updateOfferPubStatutOffer(Request $request, $id)
+{
+    $request->validate([
+        'statutOffer' => 'required|string'
+    ]);
+
+    \Log::info('Updating offer status', [
+        'id' => $id,
+        'statut' => $request->statutOffer
+    ]);
+
+    $offer = $this->offerPublicService->updateStatutOfferPub($id, $request->statutOffer);
+
+    return response()->json([
+        'status' => 'success',
+        'data' => $offer
+    ]);
+}
 }

@@ -477,4 +477,14 @@ class OfferPublicService {
             'foncierSections' 
         ])->findOrFail($id);
     }
+
+  public function updateStatutOfferPub($id, $statut)
+    {
+        $offer = OfferPublic::findOrFail($id);
+        $offer->statutOffer = $statut;
+        $offer->save();
+
+        return $offer;
+    }
+
 }
