@@ -8,6 +8,9 @@ class CabinetDoc extends Model
 {
     protected $fillable = [
         'title',
-        'file_path'
+        'file_path',
+        'date_debut',
+        'date_fin',
+
     ];
 }

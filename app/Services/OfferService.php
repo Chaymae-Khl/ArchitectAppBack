@@ -25,10 +25,7 @@ class OfferService implements OfferServiceInterface
             'PrestationType' => 'nullable|string',
             'ProjectCategory' => 'nullable|string',
             'ProjectSubCategory' => 'nullable|string',
-            'X' => 'nullable|numeric',
-            'Y' => 'nullable|numeric',
-            'distance' => 'nullable|numeric',
-            'Surface' => 'nullable|numeric',
+           
             'Project_Title_prov' => 'nullable|string',
             'Description_projet' => 'nullable|string',
             'surface_prov' => 'nullable|numeric',
@@ -82,6 +79,10 @@ class OfferService implements OfferServiceInterface
             'foncierSections.*.Perfecture_Province' => 'nullable|string',
             'foncierSections.*.Commune' => 'nullable|string',
             'foncierSections.*.Adresse' => 'nullable|string',
+        'foncierSections.*.x' => 'nullable|numeric',  
+        'foncierSections.*.y' => 'nullable|numeric', 
+        'foncierSections.*.distance' => 'nullable|numeric', 
+        'foncierSections.*.surface' => 'nullable|numeric', 
             'designations' => 'nullable|array',
             'designations.*.label' => 'nullable|string',
             'designations.*.taux' => 'nullable|numeric',
@@ -143,10 +144,7 @@ class OfferService implements OfferServiceInterface
                 'prestation_type' => $data['PrestationType'],
                 'ProjectCategory' => $data['ProjectCategory'],
                 'ProjectSubCategory' => $data['ProjectSubCategory'],
-                'x' => $data['X'],
-                'y' => $data['Y'],
-                'distance' => $data['distance'],
-                'surface' => $data['Surface'],
+             
                 'project_title_prov' => $data['Project_Title_prov'],
                 'description_projet' => $data['Description_projet'],
                 'statutOffer' => 'En cours',
@@ -207,10 +205,7 @@ class OfferService implements OfferServiceInterface
             // Update the main offer
             $offer->update([
                 'prestation_type' => $data['PrestationType'],
-                'x' => $data['X'],
-                'y' => $data['Y'],
-                'distance' => $data['distance'],
-                'surface' => $data['Surface'],
+               
                 'project_title_prov' => $data['Project_Title_prov'],
                 'description_projet' => $data['Description_projet'],
                 'surface_prov' => $data['surface_prov'],
@@ -432,6 +427,10 @@ class OfferService implements OfferServiceInterface
                 'perfecture_province' => $section['Perfecture_Province'] ?? null,
                 'commune' => $section['Commune'] ?? null,
                 'adresse' => $section['Adresse'] ?? null,
+                'x' => $section['x'],
+                'y' => $section['y'],
+                'distance' => $section['distance'],
+                'surface' => $section['surface'],
             ]);
         }
 

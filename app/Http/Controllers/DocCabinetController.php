@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use Carbon\Carbon;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Interfaces\CabinetDocInterface;
@@ -21,6 +21,8 @@ class DocCabinetController extends Controller
     $data = $request->validate([
         'title' => 'required|string|max:255',
         'file' => 'required|file|mimes:pdf,doc,docx,jpg,png|max:2048',
+        'date_debut' => 'nullable|date',
+        'date_fin' => 'nullable|date',
     ]);
 
     try {
@@ -32,6 +34,8 @@ class DocCabinetController extends Controller
 
         $cabinetDoc = $this->service->createcabinetDoc([
             'title' => $data['title'],
+            'date_debut' => $data['date_debut'],
+            'date_fin' => $data['date_fin'],
             'file_path' => $filePath,
         ]);
 
@@ -271,5 +275,60 @@ public function uploadFile(Request $request)
     $file->move($destination, $filename);
 
     return "documents/ModeleDoc/{$filename}";
+}
+
+
+public function getExpirationReminders()
+{
+    try {
+        $docs = $this->service->getAllCabinetDocs();
+
+        $today = Carbon::today();
+
+        $reminders = collect($docs)
+            ->filter(function ($doc) {
+                return !empty($doc->date_debut) && !empty($doc->date_fin);
+            })
+            ->map(function ($doc) use ($today) {
+
+                $endDate = Carbon::parse($doc->date_fin);
+                $daysLeft = $today->diffInDays($endDate, false);
+
+                // Only show documents that expire within 7 days
+                if ($daysLeft > 7 || $daysLeft < 0) {
+                    return null;
+                }
+
+                if ($daysLeft == 0) {
+                    $message = "Le document « {$doc->title} » expire aujourd'hui. Pensez à le renouveler.";
+                } elseif ($daysLeft == 1) {
+                    $message = "Le document « {$doc->title} » expire demain. Pensez à le renouveler.";
+                } else {
+                    $message = "Le document « {$doc->title} » expire dans {$daysLeft} jours. Pensez à le renouveler.";
+                }
+
+                return [
+                    'id' => $doc->id,
+                    'title' => $doc->title,
+                    'date_fin' => $doc->date_fin,
+                    'days_left' => $daysLeft,
+                    'message' => $message,
+                ];
+            })
+            ->filter()
+            ->values();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $reminders
+        ]);
+
+    } catch (\Exception $e) {
+
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage()
+        ], 500);
+    }
 }
 }

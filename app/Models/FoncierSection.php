@@ -13,8 +13,8 @@ class FoncierSection extends Model
         'offer_id',
         'offer_public_id',
         'statut_fancier',
-         'RegimeFancier',
-      'Num_ordre',
+        'RegimeFancier',
+        'Num_ordre',
         'g_numero',
         'indice',
         'num_cahier',
@@ -23,7 +23,11 @@ class FoncierSection extends Model
         'region',
         'perfecture_province',
         'commune',
-        'adresse'
+        'adresse',
+        'x',
+        'y',
+        'distance',
+        'surface',
     ];
 
     public function offer()

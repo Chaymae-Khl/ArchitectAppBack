@@ -28,7 +28,10 @@ class Office extends Model
          
         'StatusPersoMorale',
         'ras_PersoMorale',
-        'Rtva_PersoMorale'
+        'Rtva_PersoMorale',
+        'chiffreAffaire',
+        'x',
+        'y'
     ];
     protected $casts = [
     'BankAccounts' => 'array',

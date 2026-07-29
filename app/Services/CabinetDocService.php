@@ -18,7 +18,7 @@ class CabinetDocService implements CabinetDocInterface
             }
             public function getAllCabinetDocs()
             {
-                return CabinetDoc::all();
+                return CabinetDoc::orderBy('created_at', 'desc')->get();
             }
             public function deleteCabinetDoc($id)
             {

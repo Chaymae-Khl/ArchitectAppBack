@@ -44,6 +44,10 @@ class OfficeController extends Controller
         'Rtva_PersoMorale'=> 'nullable|string|max:15',
         'ras_PersoPhysiq'=> 'nullable|string|max:15',
         'Rtva_PersoPhysiq'=> 'nullable|string|max:15',
+        'chiffreAffaire'=> 'nullable',
+        'x'=> 'nullable',
+        'y'=> 'nullable',
+
     ]);
 
     // Handle BankAccounts properly

@@ -11,10 +11,7 @@ class Offer extends Model
         'prestation_type',
         'ProjectCategory',
         'ProjectSubCategory',
-        'x',
-        'y',
-        'distance',
-        'surface',
+       
         'project_title_prov',
         'description_projet',
         'surface_prov',

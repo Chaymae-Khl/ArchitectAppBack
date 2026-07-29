@@ -402,6 +402,7 @@ Route::get('/GetFournisseurStatistics', [ComptabiliteController::class, 'getFact
     Route::post('/CreateCabinetDoc', [DocCabinetController::class, 'createcabinetDoc']);
     Route::get('/GetAllCabinetDocs', [DocCabinetController::class, 'getAllCabinetDocs']);
     Route::delete('/cabinetDoc/delete/{id}', [DocCabinetController::class, 'deleteCabinetDoc']);
+    Route::get('/cabinet-docs/reminders', [DocCabinetController::class, 'getExpirationReminders']);
     //Doc modele routes
     Route::post('/CreateModeleDocCategorie', [DocCabinetController::class, 'createModeleDocCategorie']);
     Route::get('/GetAllModeleDocCategories', [DocCabinetController::class, 'getAllModeleDocCategories']);
