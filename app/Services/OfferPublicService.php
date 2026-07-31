@@ -113,10 +113,7 @@ class OfferPublicService {
             'prestation_type',
             'ProjectCategory',
             'ProjectSubCategory',
-            'x',
-            'y',
-            'distance',
-            'surface',
+            
             'project_title_prov',
             'description_projet',
             'surface_prov',
@@ -152,7 +149,7 @@ class OfferPublicService {
 
         // Ensure numeric values are properly formatted
         $numericFields = [
-            'x', 'y', 'distance', 'surface', 'surface_prov',
+             'surface_prov',
             'budget', 'budget_TVA', 'budget_TTC',
             'estimation_Architecte_HT', 'estimation_Architecte_TVA', 'estimation_Architecte_TTC',
             'montant_Prime', 'honoraires_proposes',
@@ -402,6 +399,10 @@ class OfferPublicService {
                 'perfecture_province' => $sectionData['perfecture_province'] ?? null,
                 'commune' => $sectionData['commune'] ?? null,
                 'adresse' => $sectionData['adresse'] ?? null,
+                'x'=> $sectionData['x'] ?? null,
+                'y'=> $sectionData['y'] ?? null,
+                'distance'=> $sectionData['distance'] ?? null,
+                'surface'=> $sectionData['surface'] ?? null,
             ]);
             
             $offer->foncierSections()->save($section);

@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use proj4php\Proj4php;
 use proj4php\Proj;
 use proj4php\Point;
-
+use App\Models\Office;
 class testController extends Controller
 {
     // Moroccan UTM Zone (30N for most of Morocco, 29N for far west)
@@ -21,8 +21,16 @@ class testController extends Controller
         ]);
 
         // Office coordinates (UTM 30N, e.g., Rabat approx. 500000, 3950000)
-        $officeX = 462442.97;
-        $officeY = 574460.20;
+        $office = Office::first();
+
+if (!$office) {
+    return response()->json([
+        'message' => 'Office not found.'
+    ], 404);
+}
+
+$officeX = $office->x;
+$officeY = $office->y;
 
         // For distances < 50 km (same city/region), use Euclidean
         $distance = $this->euclideanDistance($officeX, $officeY, $request->X, $request->Y);
