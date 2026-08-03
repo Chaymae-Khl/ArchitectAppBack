@@ -376,6 +376,7 @@ Route::post('/grand-livre/tiers', [ComptabiliteController::class, 'GetGrandLivre
 Route::get('/GetComptaStatistics', [ComptabiliteController::class, 'getStatistics']);
 Route::get('/GetFournisseurStatistics', [ComptabiliteController::class, 'getFactureFournisseurStatistics']);
 
+Route::get('/getFactureClientsPayee', [ComptabiliteController::class, 'getFactureClientsPayee']);
 
 
     //Prestation Specile routes

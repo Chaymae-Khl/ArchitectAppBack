@@ -245,7 +245,7 @@ public function createFacture(array $data): Facture
     public function getFactures()
     {
         return Facture::with([
-        'maitreOuvrage:id,nom,prenom,denomination,tel,Watsp,email',       
+        'maitreOuvrage:id,nom,prenom,denomination,tel,Watsp,email','offer.maitreOuvrageSections:id,offer_id,nom,prenom,denomination'       
     ])->orderBy('created_at', 'desc')->get();
     }
     
@@ -1108,5 +1108,13 @@ public function getInvoiceStatistics(): array
         ->groupBy(function ($facture) {
             return $facture->Date_Facturation->format('Y-m');
         });
+}
+
+public function getAllventesFacturePayee()
+{
+    return Facture::with('offer.maitreOuvrageSections','maitreOuvrage')->where('statut', 'Payée')
+        ->select('numero_facture', 'date_facturation','id','montant_ttc','montant_ht','MO_id','Offer_id')
+        ->get();
+         
 }
 }

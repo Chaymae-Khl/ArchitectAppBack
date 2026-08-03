@@ -55,8 +55,8 @@ interface ComptabiliteInterface
 
      public function getInvoiceStatistics(): array;
      public function getFournisseurInvoiceStatistics(): array;
-public function getAllFacturesByMonth();
-public function getAllFacturesFournisseursByMonth();
-
+     public function getAllFacturesByMonth();
+     public function getAllFacturesFournisseursByMonth();
+     public function getAllventesFacturePayee();
       } 
 

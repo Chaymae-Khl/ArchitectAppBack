@@ -1393,4 +1393,25 @@ public function downloadSupplierInvoice(int $id)
         ], 500);
     }
 }
+
+ public function getFactureClientsPayee(): JsonResponse
+    {
+        try {
+             
+            $data = $this->comptabiliteService->getAllventesFacturePayee();
+            
+            return response()->json([
+                'success' => true,
+                'data' => $data,
+                'message' => 'data récupérées avec succès'
+            ]);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération des data',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 }
