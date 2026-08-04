@@ -58,5 +58,6 @@ interface ComptabiliteInterface
      public function getAllFacturesByMonth();
      public function getAllFacturesFournisseursByMonth();
      public function getAllventesFacturePayee();
-      } 
+   public function getAllFacturesFournisseursPayee();
+} 
 

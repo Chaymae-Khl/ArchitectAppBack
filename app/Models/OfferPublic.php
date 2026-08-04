@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class OfferPublic extends Model
 {
     protected $fillable = [
+        'OfferPubExtraInfos_id',
         'mode_passation',    
         'prestation_type',
         'ProjectCategory',
@@ -66,8 +67,12 @@ class OfferPublic extends Model
     
     return "Offre-Pub-{$year}-{$paddedId}";
 }
-    
     // Make sure the attribute is appended to JSON
     protected $appends = ['offerPublic_id'];
+     
     
-}
+    public function project()
+    {
+    return $this->hasOne(Project::class);
+    }  
+   }

@@ -29,6 +29,7 @@ use App\Http\Controllers\DocCabinetController;
 use App\Http\Controllers\DemandeDocController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OfferPublicController;
+use App\Http\Controllers\ProjectPublicController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -128,6 +129,10 @@ Route::post('/projects/{projectUuid}/upload-contrat-signe', [ProjectController::
 Route::get('/projects/{projectUuid}/getAdvancementInfos', [ProjectController::class, 'getProjectTimelineInfo']);
 Route::get('/projects/getProjectsAdvancementInfos', [ProjectController::class, 'getProjectsTimelineInfo']);
 Route::get('/projects/getProjectsInfosForSelect', [ProjectController::class, 'getAllProjectsinfoForSelect']);
+  
+  //Projrct public routes
+Route::post('/projectPublic-create', [ProjectPublicController::class, 'store']);
+
 
 //Intervenants routes
 Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updateProjectIntervenants']);
@@ -377,6 +382,7 @@ Route::get('/GetComptaStatistics', [ComptabiliteController::class, 'getStatistic
 Route::get('/GetFournisseurStatistics', [ComptabiliteController::class, 'getFactureFournisseurStatistics']);
 
 Route::get('/getFactureClientsPayee', [ComptabiliteController::class, 'getFactureClientsPayee']);
+Route::get('/getFactureFournisseursPayee', [ComptabiliteController::class, 'getFactureFournisseursPayee']);
 
 
     //Prestation Specile routes

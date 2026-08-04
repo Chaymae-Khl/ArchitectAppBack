@@ -9,6 +9,8 @@ class Project extends Model
 {
      protected $fillable = [
         'offer_id',
+        'offerPub_id',
+        'OfferPubExtraInfos_id',
         'uuid',
         'chantier_id',
         'coordinates',
@@ -65,7 +67,10 @@ class Project extends Model
     {
         return $this->belongsTo(Offer::class);
     }
-
+    public function offerPublic()
+    {
+        return $this->belongsTo(OfferPublic::class);
+    }
     public function intervenants()
     {
         return $this->belongsToMany(Intervenant::class, 'intervenant_project');
@@ -108,7 +113,10 @@ class Project extends Model
     {
         return $this->belongsTo(User::class, 'agentChentiers');
     }
-
+  public function OfferPubExtraInfos()
+    {
+    return $this->hasOne(OfferPubExtraInfos::class);
+    } 
 
 
     public static function boot()

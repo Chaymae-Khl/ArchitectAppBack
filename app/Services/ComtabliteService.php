@@ -1117,4 +1117,12 @@ public function getAllventesFacturePayee()
         ->get();
          
 }
+
+
+public function getAllFacturesFournisseursPayee()
+{
+    return FactureFournisseur::with('Fournisseur.typeFournisseur')->where('Status_paiement', 'Payée')
+        ->select('Ref_Facture', 'Date_Facturation','id','Montants','Montant_HT','Fournisseur_id')
+        ->get();
+}
 }
