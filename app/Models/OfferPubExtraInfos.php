@@ -21,8 +21,8 @@ class OfferPubExtraInfos extends Model
         'Travaux_DP' => 'array', 
     ];
 
-     public function Project()
-    {
-    return $this->hasOne(Project::class);
-    } 
+    public function project()
+{
+    return $this->hasOne(Project::class, 'OfferPubExtraInfos_id');
+}
 }

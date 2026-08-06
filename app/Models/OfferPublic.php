@@ -71,8 +71,8 @@ class OfferPublic extends Model
     protected $appends = ['offerPublic_id'];
      
     
-    public function project()
-    {
-    return $this->hasOne(Project::class);
-    }  
+   public function project()
+{
+    return $this->hasOne(Project::class, 'offerPub_id');
+} 
    }

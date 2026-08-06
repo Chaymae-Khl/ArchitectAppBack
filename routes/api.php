@@ -132,6 +132,7 @@ Route::get('/projects/getProjectsInfosForSelect', [ProjectController::class, 'ge
   
   //Projrct public routes
 Route::post('/projectPublic-create', [ProjectPublicController::class, 'store']);
+Route::get('/projectsPublics', [ProjectPublicController::class, 'index']);
 
 
 //Intervenants routes

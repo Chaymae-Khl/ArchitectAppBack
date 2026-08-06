@@ -67,10 +67,10 @@ class Project extends Model
     {
         return $this->belongsTo(Offer::class);
     }
-    public function offerPublic()
-    {
-        return $this->belongsTo(OfferPublic::class);
-    }
+   public function offerPublic()
+{
+    return $this->belongsTo(OfferPublic::class, 'offerPub_id');
+}
     public function intervenants()
     {
         return $this->belongsToMany(Intervenant::class, 'intervenant_project');
@@ -113,10 +113,13 @@ class Project extends Model
     {
         return $this->belongsTo(User::class, 'agentChentiers');
     }
-  public function OfferPubExtraInfos()
-    {
-    return $this->hasOne(OfferPubExtraInfos::class);
-    } 
+public function OfferPubExtraInfos()
+{
+    return $this->belongsTo(
+        OfferPubExtraInfos::class,
+        'OfferPubExtraInfos_id'
+    );
+}
 
 
     public static function boot()

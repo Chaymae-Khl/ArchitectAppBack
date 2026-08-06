@@ -11,4 +11,6 @@ interface ProjectServiceInterface
     public function getProjectByID_Not_UUID($id);
     public function updateProject($id, array $data);
     public function deleteProject($id);
+    public function createPublicProject(array $data);
+    public function getAllProjectsPublics();
 } 

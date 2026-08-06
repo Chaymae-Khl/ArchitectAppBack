@@ -42,5 +42,12 @@ class ProjectService
     {
         return $this->repository->deleteProject($id);
     }
-    
+    public function createPublicProject(array $data)
+    {
+        return $this->repository->createPublicProject($data);
+    }
+    public function getAllProjectsPublics()
+    {
+        return $this->repository->getAllProjectsPublics();
+    }
 }

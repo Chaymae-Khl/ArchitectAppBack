@@ -50,42 +50,167 @@ class ProjectPublicController extends Controller
       }
 
 
-  public function store(Request $request)
-    {
-        try {
-            $validated = $request->validate([
-            'OfferPubExtraInfos_id' => 'nullable',
-            'offerPub_id' => 'nullable',
-            'coordinates' => 'nullable',
-            'surface_batie' => 'nullable',
-            'surface_plancher' => 'nullable',
-            'estimation_Project' => 'nullable',
-            'cos' => 'nullable',
-            'cus' => 'nullable',
-            'agent_Resp' => 'nullable',
-            'agentBatiment' => 'nullable',
-            'agentChentiers' => 'nullable',
-            'intervenants' => 'sometimes|array',
-            'intervenants.*' => 'exists:_intervenants,id',
-            'OfferPubExtraInfos' => 'sometimes|array',
+ public function store(Request $request)
+{
+    try {
+
+        $validated = $request->validate([
+
+            /*
+            |--------------------------------------------------------------------------
+            | Project
+            |--------------------------------------------------------------------------
+            */
+
+            'offerPub_id' => [
+                'required',
+                'exists:offer_publics,id'
+            ],
+
+            'offer_id' => [
+                'nullable',
+                'exists:offers,id'
+            ],
+
+            'coordinates' => [
+                'nullable'
+            ],
+
+            'surface_batie' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'surface_plancher' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'estimation_Project' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'cos' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'cus' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'agent_Resp' => [
+                'nullable'
+            ],
+
+            'agentBatiment' => [
+                'nullable'
+            ],
+
+            'agentChentiers' => [
+                'nullable'
+            ],
+
+            'intervenants' => [
+                'sometimes',
+                'array'
+            ],
+
+            'intervenants.*' => [
+                'exists:_intervenants,id'
+            ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | Extra Public Offer Information
+            |--------------------------------------------------------------------------
+            */
+
+            'OfferPubExtraInfos' => [
+                'required',
+                'array'
+            ],
+
+            'OfferPubExtraInfos.Honoraires' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'OfferPubExtraInfos.Montant_Honoraire_HT' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'OfferPubExtraInfos.TVA_Honoraire' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'OfferPubExtraInfos.Montant_Honoraire_TTC' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'OfferPubExtraInfos.Montant_Adjudication_marche_TTC' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'OfferPubExtraInfos.montant_Honoraires_Apres_AdjudicationTTC' => [
+                'nullable',
+                'numeric'
+            ],
+
+            'OfferPubExtraInfos.Travaux_DP' => [
+                'nullable',
+                'array'
+            ],
         ]);
 
-        $project = $this->service->create($validated);
+        $project = $this->service->createPublicProject($validated);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Project created successfully with intervenants',
+            'message' => 'Public project created successfully',
             'data' => $project
         ], 201);
+
     } catch (\Exception $e) {
+
+        Log::error(
+            'Failed to create public project',
+            [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]
+        );
+
         return response()->json([
             'status' => 'error',
-            'message' => 'Failed to create project',
+            'message' => 'Failed to create public project',
             'error' => $e->getMessage()
         ], 500);
     }
-} 
+}
 
+ public function index(): JsonResponse
+    {
+        try {
+            $projects = $this->service->getAllProjectsPublics();
 
+            return response()->json([
+                'status' => 'success',
+                'data' => $projects
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to retrieve projects',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 
 }
