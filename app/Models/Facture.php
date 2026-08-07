@@ -13,6 +13,7 @@ class Facture extends Model
     protected $fillable = [
         'numero_facture',
         'Offer_id',
+        'OfferPublic_id',
         'MO_id',
         'type_facture',
         'montant_ht',
@@ -58,6 +59,11 @@ class Facture extends Model
    public function offer(): BelongsTo
 {
     return $this->belongsTo(Offer::class, 'Offer_id', 'id');
+}
+
+   public function offerPublic(): BelongsTo
+{
+    return $this->belongsTo(OfferPublic::class, 'OfferPublic_id', 'id');
 }
 
 public function maitreOuvrage(): BelongsTo

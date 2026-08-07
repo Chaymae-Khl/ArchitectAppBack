@@ -24,7 +24,9 @@ class ComtabliteService implements ComptabiliteInterface
             'offer.maitreOuvrageSections',
             'offer.designations',
             'offer.phaseSuivis',
-            'offer.divers'  
+            'offer.divers',
+            'offerPublic.maitreOuvrageSections',
+            'OfferPubExtraInfos'  
         ])->findOrFail($projectId);
 
         return $this->formatProjectDetails($project);
@@ -32,7 +34,7 @@ class ComtabliteService implements ComptabiliteInterface
 
     private function formatProjectDetails($project)
     {
-        $offer = $project->offer;
+        $offer = $project->offer ?? $project->offerPublic;
         
         return [
             'maitre_ouvrages' => $this->getMaitreOuvrages($offer),

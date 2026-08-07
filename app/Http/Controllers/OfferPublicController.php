@@ -30,7 +30,8 @@ class OfferPublicController extends Controller
     {
         return OfferPublic::with([
             'maitreOuvrageSections',
-            'foncierSections'
+            'foncierSections',
+            'project'
         ])->orderBy('created_at', 'desc')->get();
     }
 

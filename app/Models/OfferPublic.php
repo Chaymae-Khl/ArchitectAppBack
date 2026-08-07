@@ -75,4 +75,9 @@ class OfferPublic extends Model
 {
     return $this->hasOne(Project::class, 'offerPub_id');
 } 
+ public function factures()
+    {
+        return $this->hasMany(Facture::class);
+    }
+    
    }
