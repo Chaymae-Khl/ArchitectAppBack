@@ -10,6 +10,7 @@ use App\Models\Project;
  use App\Models\journals;
  use App\Models\JournalEntries;
  use App\Models\Tiers;
+ use App\Models\OfferPublic;
 
 use Illuminate\Http\UploadedFile;
  use Illuminate\Support\Facades\DB;
@@ -152,7 +153,31 @@ public function createFacture(array $data): Facture
     return DB::transaction(function () use ($data) {
 
         $offerId = $data['Offer_id'] ?? null;
-        $numeroFacture = Facture::generateInvoiceNumber($offerId);
+        $typeFacture = $data['type_facture'] ?? 'Facture Sans Devis';
+         if ($typeFacture === 'Facture Avec Devis') {
+
+            
+            $numeroFacture = Facture::generateInvoiceNumber(
+                'Facture Avec Devis',
+                $offerId,
+                null
+            );
+
+        } elseif ($typeFacture === 'Facture Sans Devis') {
+
+            $numeroFacture = Facture::generateInvoiceNumber(
+                'Facture Sans Devis',
+                null,
+                null
+            );
+
+        } else {
+
+            throw new \InvalidArgumentException(
+                "Type de facture invalide pour createFacture : {$typeFacture}"
+            );
+        }
+
         // If MO_id is not provided, try to use the first maitreOuvrageSection of the offer
       if (empty($data['MO_id'])) {
     $offerdata = Offer::with('maitreOuvrageSections')->find($offerId);
@@ -184,6 +209,83 @@ public function createFacture(array $data): Facture
         return $facture;
     });
 }
+
+
+public function createFacturepublicProject(array $data): Facture
+{
+    return DB::transaction(function () use ($data) {
+
+        $publicOfferId = $data['OfferPublic_id'] ?? null;
+          
+  $numeroFacture = Facture::generateInvoiceNumber(
+            'Facture Offre Public',
+            null,
+            $publicOfferId
+        ); 
+    $offerdata = OfferPublic::with('maitreOuvrageSections')->find($publicOfferId); 
+    $data['MO_id'] = $offerdata->maitreOuvrageSections->first()->id ?? null;
+  
+        $facture = Facture::create([
+            'numero_facture' => $numeroFacture,
+            'OfferPublic_id' => $data['OfferPublic_id'] ?? null,
+            'date_echeance' => $data['date_echeance'] ?? null,
+            'montant_ht' => $data['montant_ht'],
+            'type_facture' => $data['type_facture'],
+            'taux_tva' => $data['taux_tva'],
+            'montant_tva' => $data['montant_tva'],
+            'montant_ttc' => $data['montant_ttc'], 
+            'MO_id' => $data['MO_id'] ?? null,
+            'statut' => 'en attente',
+        ]);
+        return $facture;
+    });
+}
+
+public function saveFacturePdfForPublicProject(UploadedFile $file, int $factureId)
+{
+    \Log::info('Saving PDF for public project facture:', ['file_name' => $file->getClientOriginalName(), 'facture_id' => $factureId]);
+
+    $facture = Facture::findOrFail($factureId);
+    $fileData = $this->storeFacturePdfFileForPublicProject($facture, $file);
+
+    // Update the facture record with the new PDF path
+    $facture->FactureFile = $fileData['FactureFile'];
+    $facture->save();
+
+    return $facture->fresh();
+}
+
+private function storeFacturePdfFileForPublicProject(Facture $facture, UploadedFile $file): array
+{
+    $directory = 'documents/Factures/' . $facture->id . '/FacturePdf';
+
+    // Ensure directory exists
+    if (!file_exists(public_path($directory))) {
+        mkdir(public_path($directory), 0777, true);
+    }
+
+    // Define a single fixed filename
+    $filename = 'Facture-Public-' . $facture->numero_facture . '.' . $file->getClientOriginalExtension();
+    $filepath = $directory . '/' . $filename;
+
+    // Delete old file if exists
+    if (!empty($facture->FactureFile)) {
+        $oldPath = public_path($facture->FactureFile);
+        if (file_exists($oldPath)) {
+            unlink($oldPath);
+        }
+    }
+
+    // Move (overwrite)
+    $file->move(public_path($directory), $filename);
+
+    return [
+        'FactureFile' => $filepath,
+    ];
+}
+
+
+
 
 
    public function saveFacturePdfFile(UploadedFile $file, int $factureId){
@@ -232,7 +334,7 @@ public function createFacture(array $data): Facture
      */
     public function getFactureWithOffer(int $id): ?Facture
     {
-        return Facture::with('offer')->find($id);
+        return Facture::with('offer','offerPublic')->find($id);
     }
 
     /**
@@ -247,7 +349,7 @@ public function createFacture(array $data): Facture
     public function getFactures()
     {
         return Facture::with([
-        'maitreOuvrage:id,nom,prenom,denomination,tel,Watsp,email','offer.maitreOuvrageSections:id,offer_id,nom,prenom,denomination'       
+        'maitreOuvrage:id,nom,prenom,denomination,tel,Watsp,email','offer.maitreOuvrageSections:id,offer_id,nom,prenom,denomination','offerPublic.maitreOuvrageSections:id,nom,prenom,denomination,tel,Watsp,email'       
     ])->orderBy('created_at', 'desc')->get();
     }
     

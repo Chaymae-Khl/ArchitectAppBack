@@ -70,40 +70,155 @@ public function maitreOuvrage(): BelongsTo
 {
     return $this->belongsTo(MaitreOuvrageSection::class, 'MO_id', 'id');
 }
-    /**
-     * Generate invoice number
-     */
-    //the invoice should every mounth to start from 1 for each project
-public static function generateInvoiceNumber(?int $offerId): string
-{
+ 
+/**
+ * Generate invoice number
+ *
+ * Types:
+ * 1 = Facture Sans Devis
+ * 2 = Facture Avec Devis (Offre privée)
+ * 3 = Facture Offre Public
+ */
+public static function generateInvoiceNumber(
+    int|string $typeFacture,
+    ?int $offerId = null,
+    ?int $offerPublicId = null
+): string {
+
     $year = date('y');
     $month = date('m');
 
-    if (!$offerId) {
+    /*
+    |--------------------------------------------------------------------------
+    | Normalisation du type de facture
+    |--------------------------------------------------------------------------
+    */
 
-        $lastInvoice = self::whereNull('Offer_id')
+    // Si Angular envoie 1, 2 ou 3
+    if (is_numeric($typeFacture)) {
+
+        $typeFacture = match ((int) $typeFacture) {
+            1 => 'Facture Sans Devis',
+            2 => 'Facture Avec Devis',
+            3 => 'Facture Offre Public',
+            default => throw new \InvalidArgumentException(
+                "Type de facture invalide : {$typeFacture}"
+            ),
+        };
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 1. FACTURE SANS DEVIS
+    |--------------------------------------------------------------------------
+    */
+
+    if ($typeFacture === 'Facture Sans Devis') {
+
+        $lastInvoice = self::where('type_facture', 'Facture Sans Devis')
             ->whereYear('created_at', date('Y'))
-            ->whereMonth('created_at', $month)
+            ->whereMonth('created_at', date('m'))
             ->orderByDesc('id')
             ->first();
 
         $sequence = $lastInvoice
-            ? intval(substr($lastInvoice->numero_facture, -3)) + 1
+            ? self::extractInvoiceSequence($lastInvoice->numero_facture) + 1
             : 1;
 
-        return "FACT-STD-$year-$month-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
+        return sprintf(
+            'FACT-STD-%s-%s-%03d',
+            $year,
+            $month,
+            $sequence
+        );
     }
 
-    $lastInvoice = self::where('Offer_id', $offerId)
-        ->whereYear('created_at', date('Y'))
-        ->whereMonth('created_at', $month)
-        ->orderByDesc('id')
-        ->first();
+    /*
+    |--------------------------------------------------------------------------
+    | 2. FACTURE AVEC DEVIS - OFFRE PRIVÉE
+    |--------------------------------------------------------------------------
+    */
 
-    $sequence = $lastInvoice
-        ? intval(substr($lastInvoice->numero_facture, -3)) + 1
-        : 1;
+    if ($typeFacture === 'Facture Avec Devis') {
 
-    return "FACT-D$offerId-$year-$month-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
+        if (!$offerId) {
+            throw new \InvalidArgumentException(
+                'Offer_id est obligatoire pour une facture avec devis.'
+            );
+        }
+
+        $lastInvoice = self::where('type_facture', 'Facture Avec Devis')
+            ->where('Offer_id', $offerId)
+            ->orderByDesc('id')
+            ->first();
+
+        $sequence = $lastInvoice
+            ? self::extractInvoiceSequence($lastInvoice->numero_facture) + 1
+            : 1;
+
+        return sprintf(
+            'FACT-PRIV-O%d-%s-%s-%03d',
+            $offerId,
+            $year,
+            $month,
+            $sequence
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 3. FACTURE AVEC OFFRE PUBLIQUE
+    |--------------------------------------------------------------------------
+    */
+
+    if ($typeFacture === 'Facture Offre Public') {
+
+        if (!$offerPublicId) {
+            throw new \InvalidArgumentException(
+                'OfferPublic_id est obligatoire pour une facture avec offre publique.'
+            );
+        }
+
+        $lastInvoice = self::where('type_facture', 'Facture Offre Public')
+            ->where('OfferPublic_id', $offerPublicId)
+            ->orderByDesc('id')
+            ->first();
+
+        $sequence = $lastInvoice
+            ? self::extractInvoiceSequence($lastInvoice->numero_facture) + 1
+            : 1;
+
+        return sprintf(
+            'FACT-PUB-O%d-%s-%s-%03d',
+            $offerPublicId,
+            $year,
+            $month,
+            $sequence
+        );
+    }
+
+    throw new \InvalidArgumentException(
+        "Type de facture invalide : {$typeFacture}"
+    );
 }
+
+
+/**
+ * Extract the sequence from an invoice number.
+ *
+ * FACT-STD-26-08-001       => 1
+ * FACT-PRIV-O12-26-08-003 => 3
+ * FACT-PUB-O7-26-08-015   => 15
+ */
+private static function extractInvoiceSequence(string $invoiceNumber): int
+{
+    $parts = explode('-', $invoiceNumber);
+
+    $lastPart = end($parts);
+
+    return is_numeric($lastPart)
+        ? intval($lastPart)
+        : 0;
+} 
+
 }

@@ -1435,5 +1435,64 @@ public function downloadSupplierInvoice(int $id)
         }
     }
 
+  public function createFactureForPrjectPublic(StoreFactureRequest $request): JsonResponse
+{
+    \Log::info('Request data:', $request->all());
+
+    try {
+        // Get validated data (WITHOUT files)
+        $data = $request->validated();
+ 
+
+        $facture = $this->comptabiliteService->createFacturepublicProject($data);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Facture créée avec succès',
+            'data' => [
+                'facture' => $facture,
+                'numero_facture' => $facture->numero_facture
+            ]
+        ], 201);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la création de la facture',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
+public function savePublicProjectFacturePdf(Request $request, string $factureId): JsonResponse
+{
+    $request->validate([
+        'FactureFile' => 'required|file|mimes:pdf|max:10240',
+    ]);
+
+    try {
+        $file = $request->file('FactureFile');
+        
+        $facture = $this->comptabiliteService->saveFacturePdfForPublicProject($file, $factureId);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'PDF enregistré avec succès pour la facture publique',
+            'data' => $facture
+        ]);
+
+    } catch (\Exception $e) {
+        \Log::error('Error saving public project facture PDF:', [
+            'error' => $e->getMessage(),
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de l\'enregistrement du PDF',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 
 }

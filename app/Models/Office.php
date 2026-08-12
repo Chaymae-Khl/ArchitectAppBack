@@ -25,7 +25,8 @@ class Office extends Model
         'StatusPersoPhysiq',
         'ras_PersoPhysiq',
         'Rtva_PersoPhysiq',
-         
+         'IF',
+         'ICE',
         'StatusPersoMorale',
         'ras_PersoMorale',
         'Rtva_PersoMorale',

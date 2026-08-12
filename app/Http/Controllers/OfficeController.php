@@ -47,6 +47,8 @@ class OfficeController extends Controller
         'chiffreAffaire'=> 'nullable',
         'x'=> 'nullable',
         'y'=> 'nullable',
+        'IF'=> 'nullable|string|max:255',
+        'ICE'=> 'nullable|string|max:255'
 
     ]);
 
