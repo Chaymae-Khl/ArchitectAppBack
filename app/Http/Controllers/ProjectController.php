@@ -138,47 +138,134 @@ class ProjectController extends Controller
 public function update(Request $request, $uuid): JsonResponse
 {
     try {
+
         $validated = $request->validate([
+
+            /*
+            |--------------------------------------------------------------------------
+            | PROJECT
+            |--------------------------------------------------------------------------
+            */
+
             'offer_id' => 'nullable|exists:offers,id',
+
             'coordinates' => 'nullable',
-            'surface_batie' => 'nullable',
-            'surface_plancher' => 'nullable',
-            'estimation_Project' => 'nullable',
-            'cos' => 'nullable',
-            'cus' => 'nullable',
+
+            'surface_batie' => 'nullable|numeric',
+
+            'surface_plancher' => 'nullable|numeric',
+
+            'estimation_Project' => 'nullable|numeric',
+
+            'cos' => 'nullable|numeric',
+
+            'cus' => 'nullable|numeric',
+
             'agent_Resp' => 'nullable',
+
             'agentBatiment' => 'nullable',
+
             'agentChentiers' => 'nullable',
+
             'delai_estimatif_projet' => 'nullable',
+
             'Hauteur_Constru' => 'nullable',
+
             'surface_Utile' => 'nullable',
+
             'prix_Surface_Utile' => 'nullable',
+
             'Totale_Prix_Utile' => 'nullable',
+
             'Taux_Intere_moratoire' => 'nullable',
+
             'Taux_Indemnite' => 'nullable',
+
             'Taux_Indemnite_Resiliation' => 'nullable',
+
             'delai_phase_etude' => 'nullable',
-            'Architectcontractfilepath'=>'nullable',
+
+            'Architectcontractfilepath' => 'nullable',
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | INTERVENANTS
+            |--------------------------------------------------------------------------
+            */
+
             'intervenants' => 'sometimes|array',
-            'intervenants.*' => 'exists:_intervenants,id',
+
+            'intervenants.*' =>
+                'exists:_intervenants,id',
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | OFFER PUB EXTRA INFOS
+            |--------------------------------------------------------------------------
+            */
+
+            'OfferPubExtraInfos' =>
+                'nullable|array',
+
+            'OfferPubExtraInfos.Honoraires' =>
+                'nullable|numeric',
+
+            'OfferPubExtraInfos.Montant_Honoraire_HT' =>
+                'nullable|numeric',
+
+            'OfferPubExtraInfos.TVA_Honoraire' =>
+                'nullable|numeric',
+
+            'OfferPubExtraInfos.Montant_Honoraire_TTC' =>
+                'nullable|numeric',
+
+            'OfferPubExtraInfos.Montant_Adjudication_marche_TTC' =>
+                'nullable|numeric',
+
+            'OfferPubExtraInfos.montant_Honoraires_Apres_AdjudicationTTC' =>
+                'nullable|numeric',
+
+            'OfferPubExtraInfos.Travaux_DP' =>
+                'nullable|array',
 
         ]);
 
-        $project = $this->service->updateProject($uuid, $validated);
+
+        $project = $this->service
+            ->updateProject(
+                $uuid,
+                $validated
+            );
+
 
         return response()->json([
+
             'status' => 'success',
-            'message' => 'Project updated successfully with intervenants',
+
+            'message' =>
+                'Project updated successfully',
+
             'data' => $project
+
         ], 200);
+
+
     } catch (\Exception $e) {
+
         return response()->json([
+
             'status' => 'error',
-            'message' => 'Failed to update project',
-            'error' => $e->getMessage()
+
+            'message' =>
+                'Failed to update project',
+
+            'error' =>
+                $e->getMessage()
+
         ], 500);
     }
-
 }
 public function destroy($uuid): JsonResponse
 {

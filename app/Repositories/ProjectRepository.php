@@ -70,15 +70,199 @@ public function getProjectByID_Not_UUID($id)
 }
 public function updateProject($id, array $data)
 {
-    $project = Project::where('id', $id)->firstOrFail();
-    $project->update($data);
+    return DB::transaction(function () use ($id, $data) {
 
-    if (isset($data['intervenants']) && is_array($data['intervenants'])) {
-        $project->intervenants()->sync($data['intervenants']);
-    }
+        /*
+        |--------------------------------------------------------------------------
+        | FIND PROJECT
+        |--------------------------------------------------------------------------
+        */
 
-    return $project->load('intervenants'); // Return the updated project with intervenants
+        $project = Project::where('id', $id)
+            ->firstOrFail();
 
+
+        /*
+        |--------------------------------------------------------------------------
+        | EXTRACT RELATIONS DATA
+        |--------------------------------------------------------------------------
+        */
+
+        $intervenants =
+            $data['intervenants'] ?? null;
+
+        $extraInfosData =
+            $data['OfferPubExtraInfos'] ?? null;
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | REMOVE NON-PROJECT FIELDS
+        |--------------------------------------------------------------------------
+        */
+
+        unset(
+            $data['intervenants'],
+            $data['OfferPubExtraInfos']
+        );
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | UPDATE PROJECT
+        |--------------------------------------------------------------------------
+        */
+
+        $project->update($data);
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | UPDATE INTERVENANTS
+        |--------------------------------------------------------------------------
+        */
+
+        if (is_array($intervenants)) {
+
+            $project->intervenants()
+                ->sync($intervenants);
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | UPDATE OFFER PUB EXTRA INFOS
+        |--------------------------------------------------------------------------
+        */
+
+        if ($extraInfosData !== null) {
+
+            /*
+            | Get existing extra infos
+            */
+
+            $extraInfos =
+                $project->OfferPubExtraInfos;
+
+
+            /*
+            | If it doesn't exist, create it
+            */
+
+            if (!$extraInfos) {
+
+                $extraInfos =
+                    OfferPubExtraInfos::create([
+
+                        'Honoraires' =>
+                            $extraInfosData['Honoraires'] ?? null,
+
+                        'Montant_Honoraire_HT' =>
+                            $extraInfosData['Montant_Honoraire_HT'] ?? null,
+
+                        'TVA_Honoraire' =>
+                            $extraInfosData['TVA_Honoraire'] ?? null,
+
+                        'Montant_Honoraire_TTC' =>
+                            $extraInfosData['Montant_Honoraire_TTC'] ?? null,
+
+                        'Montant_Adjudication_marche_TTC' =>
+                            $extraInfosData[
+                                'Montant_Adjudication_marche_TTC'
+                            ] ?? null,
+
+                        'montant_Honoraires_Apres_AdjudicationTTC' =>
+                            $extraInfosData[
+                                'montant_Honoraires_Apres_AdjudicationTTC'
+                            ] ?? null,
+
+                        'Travaux_DP' =>
+                            $extraInfosData[
+                                'Travaux_DP'
+                            ] ?? null,
+
+                    ]);
+
+
+                /*
+                | Link Extra Infos to Project
+                */
+
+                $project->OfferPubExtraInfos_id =
+                    $extraInfos->id;
+
+                $project->save();
+
+            } else {
+
+                /*
+                |--------------------------------------------------------------------------
+                | UPDATE EXISTING EXTRA INFOS
+                |--------------------------------------------------------------------------
+                */
+
+                $extraInfos->update([
+
+                    'Honoraires' =>
+                        $extraInfosData['Honoraires']
+                        ?? $extraInfos->Honoraires,
+
+                    'Montant_Honoraire_HT' =>
+                        $extraInfosData['Montant_Honoraire_HT']
+                        ?? $extraInfos->Montant_Honoraire_HT,
+
+                    'TVA_Honoraire' =>
+                        $extraInfosData['TVA_Honoraire']
+                        ?? $extraInfos->TVA_Honoraire,
+
+                    'Montant_Honoraire_TTC' =>
+                        $extraInfosData['Montant_Honoraire_TTC']
+                        ?? $extraInfos->Montant_Honoraire_TTC,
+
+                    'Montant_Adjudication_marche_TTC' =>
+                        $extraInfosData[
+                            'Montant_Adjudication_marche_TTC'
+                        ]
+                        ?? $extraInfos
+                            ->Montant_Adjudication_marche_TTC,
+
+                    'montant_Honoraires_Apres_AdjudicationTTC' =>
+                        $extraInfosData[
+                            'montant_Honoraires_Apres_AdjudicationTTC'
+                        ]
+                        ?? $extraInfos
+                            ->montant_Honoraires_Apres_AdjudicationTTC,
+
+                    'Travaux_DP' =>
+                        $extraInfosData[
+                            'Travaux_DP'
+                        ]
+                        ?? $extraInfos->Travaux_DP,
+
+                ]);
+
+            }
+
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | RETURN COMPLETE UPDATED PROJECT
+        |--------------------------------------------------------------------------
+        */
+
+        return $project->fresh()->load([
+
+            'offerPublic',
+
+            'OfferPubExtraInfos',
+
+            'intervenants'
+
+        ]);
+
+    });
 }
 public function deleteProject($id)
 {

@@ -215,29 +215,123 @@ public function createFacturepublicProject(array $data): Facture
 {
     return DB::transaction(function () use ($data) {
 
-        $publicOfferId = $data['OfferPublic_id'] ?? null;
-          
-  $numeroFacture = Facture::generateInvoiceNumber(
-            'Facture Offre Public',
-            null,
-            $publicOfferId
-        ); 
-    $offerdata = OfferPublic::with('maitreOuvrageSections')->find($publicOfferId); 
-    $data['MO_id'] = $offerdata->maitreOuvrageSections->first()->id ?? null;
-  
+        /*
+        |--------------------------------------------------------------------------
+        | PUBLIC OFFER ID
+        |--------------------------------------------------------------------------
+        */
+
+        $publicOfferId =
+            $data['OfferPublic_id'] ?? null;
+
+
+        if (!$publicOfferId) {
+
+            throw new \InvalidArgumentException(
+                'OfferPublic_id est obligatoire.'
+            );
+
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | GENERATE UNIQUE FACTURE NUMBER
+        |--------------------------------------------------------------------------
+        */
+
+        $numeroFacture =
+            Facture::generateInvoiceNumber(
+
+                'Facture Offre Public',
+
+                null,
+
+                (int) $publicOfferId
+
+            );
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | GET OFFER + MAITRE D'OUVRAGE
+        |--------------------------------------------------------------------------
+        */
+
+        $offerdata = OfferPublic::with(
+            'maitreOuvrageSections'
+        )->findOrFail($publicOfferId);
+
+
+        $data['MO_id'] =
+            $offerdata
+                ->maitreOuvrageSections
+                ->first()
+                ?->id;
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | CREATE FACTURE
+        |--------------------------------------------------------------------------
+        */
+
         $facture = Facture::create([
-            'numero_facture' => $numeroFacture,
-            'OfferPublic_id' => $data['OfferPublic_id'] ?? null,
-            'date_echeance' => $data['date_echeance'] ?? null,
-            'montant_ht' => $data['montant_ht'],
-            'type_facture' => $data['type_facture'],
-            'taux_tva' => $data['taux_tva'],
-            'montant_tva' => $data['montant_tva'],
-            'montant_ttc' => $data['montant_ttc'], 
-            'MO_id' => $data['MO_id'] ?? null,
-            'statut' => 'en attente',
+
+            'numero_facture' =>
+
+                $numeroFacture,
+
+
+            'OfferPublic_id' =>
+
+                $publicOfferId,
+
+
+            'date_echeance' =>
+
+                $data['date_echeance'] ?? null,
+
+
+            'montant_ht' =>
+
+                $data['montant_ht'] ?? 0,
+
+
+            'type_facture' =>
+
+                $data['type_facture'] ?? 'Facture Offre Public',
+
+
+            'taux_tva' =>
+
+                $data['taux_tva'] ?? 20,
+
+
+            'montant_tva' =>
+
+                $data['montant_tva'] ?? 0,
+
+
+            'montant_ttc' =>
+
+                $data['montant_ttc'] ?? 0,
+
+
+            'MO_id' =>
+
+                $data['MO_id'] ?? null,
+
+
+            'statut' =>
+
+                'en attente',
+
         ]);
+
+
         return $facture;
+
     });
 }
 
