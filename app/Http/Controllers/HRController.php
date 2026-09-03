@@ -169,7 +169,7 @@ public function uploadFile($userId, Request $request)
         'field_name' => 'required|string'
     ]);
 
-    $employee = Employee::where('user_id', $userId)->firstOrFail();
+$employee = Employee::where('user_id', $userId)->first();
     
     $file = $request->file('file');
     $fieldName = $request->input('field_name');

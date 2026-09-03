@@ -13,6 +13,10 @@ class attendances extends Model
     'date',
     'status',     
     'check_in_at',
+    'check_out_at',
+    'scheduled_checkout',
+    'extra_minutes',
+    'status_checkout' 
     ];
    public function user()
     {
