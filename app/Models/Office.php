@@ -32,7 +32,9 @@ class Office extends Model
         'Rtva_PersoMorale',
         'chiffreAffaire',
         'x',
-        'y'
+        'y',
+        'workstartTime',
+        'workendTime',
     ];
     protected $casts = [
     'BankAccounts' => 'array',
