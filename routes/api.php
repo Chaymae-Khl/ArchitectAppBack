@@ -49,8 +49,11 @@ Route::post('/add-role-permissions', [AuthController::class, 'addRoleWithPermiss
 Route::get('/attendance/today', [AttendancerController::class, 'today']);
 Route::post('/attendance/check-in', [AttendancerController::class, 'checkIn']);
 Route::get('/attendance/today/ListeOfPresentsAndAbsenceForEmployee', [AttendancerController::class, 'ListeOfPresentsAndAbsenceForEmployee']);
-
-
+Route::get('/attendance/today-checkin-time', [AttendancerController::class, 'getTodayCheckInTime'])->middleware('auth');
+ Route::post('/attendance/checkout',[AttendancerController::class, 'checkout']);
+    
+        
+       
 //Conge routes
 Route::post('/CreateConge', [CongeController::class, 'addConge']);
 Route::get('/conges', [CongeController::class, 'index']);

@@ -16,7 +16,8 @@ class attendances extends Model
     'check_out_at',
     'scheduled_checkout',
     'extra_minutes',
-    'status_checkout' 
+    'status_checkout',
+    'heuresTravail' 
     ];
    public function user()
     {

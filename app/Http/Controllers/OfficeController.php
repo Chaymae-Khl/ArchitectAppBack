@@ -48,7 +48,9 @@ class OfficeController extends Controller
         'x'=> 'nullable',
         'y'=> 'nullable',
         'IF'=> 'nullable|string|max:255',
-        'ICE'=> 'nullable|string|max:255'
+        'ICE'=> 'nullable|string|max:255',
+        'workstartTime' => 'nullable|date_format:H:i',
+        'workendTime' => 'nullable|date_format:H:i',
 
     ]);
 
