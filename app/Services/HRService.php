@@ -156,6 +156,7 @@ public function getOrganigramHierarchy()
                 'name' => optional($employee->user)->name,
                 'fonction' => $employee->Fonction,
                 'photo' => $employee->Photo,
+                'user_id' => $employee->user_id,
                 'subordinates' => $buildTree($employee->subordinates)
             ];
         });

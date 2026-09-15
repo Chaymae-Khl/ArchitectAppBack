@@ -17,6 +17,7 @@ class AgendaService implements AgendaInterface
             $user = Auth::user();
             $tasks = Tasks::with(['user', 'Project.offer'])
                         ->where('userTask', $user->id)
+                        ->where('StatusTypeTache', 'normale') // Filter for long-term tasks
                         ->orderBy('created_at', 'desc')
                         ->get()
                         ->map(function ($task) {
@@ -28,6 +29,8 @@ class AgendaService implements AgendaInterface
                                 'Audio_Attache' => $task->Audio_Attache,
                                 'userTask' => $task->userTask,
                                 'priorite' => $task->priorite,
+                                'TypeTache' => $task->TypeTache,
+                                'StatusTypeTache' => $task->StatusTypeTache,
                                 'status' => $task->status,
                                 'project_name' => $task->Project?->offer ? $task->Project?->offer->project_title_prov : null,
                                 'taskCreatedBy' => $task->TaskCreatedByUser ? $task->TaskCreatedByUser->name : null,
@@ -55,6 +58,42 @@ class AgendaService implements AgendaInterface
             ];
         }
     }
+  public function getAllAuthUserLongTermTasks()
+    {
+        try {
+            $user = Auth::user();
+            $tasks = Tasks::with(['user', 'Project.offer'])
+                        ->where('userTask', $user->id)
+                        ->where('StatusTypeTache', 'longTerme') // Filter for long-term tasks
+                        ->orderBy('created_at', 'desc')
+                        ->get()
+                        ->map(function ($task) {
+                            return [
+                                'id' => $task->id,
+                                'Task' => $task->Task,
+                                'Description' => $task->Description, 
+                                'userTask' => $task->userTask,
+                                'priorite' => $task->priorite, 
+                                'StatusTypeTache' => $task->StatusTypeTache,
+                                'status' => $task->status, 
+                            ];
+                        });
+
+            return [
+                'success' => true,
+                'tasks' => $tasks,
+                'total' => $tasks->count()
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Error retrieving tasks',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+    
 public function getAllAuthUserTasksForDashboard()
 {
     try {
@@ -77,6 +116,8 @@ public function getAllAuthUserTasksForDashboard()
                     'Task' => $task->Task,
                     'userTask' => $task->userTask,
                     'priorite' => $task->priorite,
+                    'TypeTache' => $task->TypeTache,
+                    'StatusTypeTache' => $task->StatusTypeTache,
                     'status' => $task->status,
                     'start_date' => $task->start_date 
                         ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s') 
@@ -155,6 +196,7 @@ public function getAllEmployeeTasksForDashboard()
             $user = User::findOrFail($id);
             $tasks = Tasks::with('Project.offer')
                         ->where('userTask', $id)
+                        ->where('StatusTypeTache', 'normale')
                         ->orderBy('created_at', 'desc')
                         ->get()
                         ->map(function ($task) {
@@ -164,6 +206,8 @@ public function getAllEmployeeTasksForDashboard()
                                 'Description' => $task->Description,
                                 'status' => $task->status,
                                 'priorite' => $task->priorite,
+                                'TypeTache' => $task->TypeTache,
+                                'StatusTypeTache' => $task->StatusTypeTache,
                                 'Doc_Attache' => $task->Doc_Attache,
                                 'Audio_Attache' => $task->Audio_Attache,
                                   'AdvancementDoc_Attache' => $task->AdvancementDoc_Attache,
@@ -182,6 +226,7 @@ public function getAllEmployeeTasksForDashboard()
             return [
                 'success' => true,
                 'user' => $user->name,
+                'user_id' => $user->id,
                 'tasks' => $tasks,
                 'total' => $tasks->count()
             ];
@@ -194,6 +239,54 @@ public function getAllEmployeeTasksForDashboard()
             ];
         }
     }
+
+
+ public function getUserLongTermTasks($id)
+    {
+        try {
+            $user = User::findOrFail($id);
+            $tasks = Tasks::with('Project.offer')
+                        ->where('userTask', $id)
+                        ->where('StatusTypeTache', 'longTerme')
+                        ->orderBy('created_at', 'desc')
+                        ->get()
+                        ->map(function ($task) {
+                            return [
+                                'id' => $task->id,
+                                'Task' => $task->Task,
+                                'Description' => $task->Description,
+                                'status' => $task->status,
+                                'priorite' => $task->priorite,
+                                'TypeTache' => $task->TypeTache,
+                                'StatusTypeTache' => $task->StatusTypeTache,
+                           
+                                'userTask' => $task->userTask,
+                             
+                            ];
+                        });
+
+            return [
+                'success' => true,
+                'user' => $user->name,
+                'user_id' => $user->id,
+                'tasks' => $tasks,
+                'total' => $tasks->count()
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'User not found or error retrieving tasks',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+
+
+
+
+
 
     public function addNewTask(array $data)
     {
@@ -211,6 +304,8 @@ public function getAllEmployeeTasksForDashboard()
                 'Description' => $data['Description'] ?? null,
                 'status' => $data['status'] ?? null,
                 'priorite' => $data['priorite'] ?? null,
+                'TypeTache' => $data['TypeTache'] ?? null,
+                'StatusTypeTache' => $data['StatusTypeTache'] ?? null,
                 'start_date' => $start,
                 'end_date' => $end,
                 'userTask' => $data['user_id'] ?? $userId,
@@ -424,6 +519,8 @@ public function getYesterdayUserTasks()
                         'Audio_Attache' => $task->Audio_Attache,
                         'userTask' => $task->userTask,
                         'priorite' => $task->priorite,
+                        'TypeTache' => $task->TypeTache,
+                         'StatusTypeTache' => $task->StatusTypeTache,
                         'status' => $task->status,
                           'AdvancementDoc_Attache' => $task->AdvancementDoc_Attache,
                                 'AdvancementAudio_Attache' => $task->AdvancementAudio_Attache,

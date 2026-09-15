@@ -298,11 +298,15 @@ Route::get('/GetAllIrSalaire', [SalarieePaieController::class, 'getAllIrSalaires
 Route::post('/tasks', [AgendaController::class, 'addTask']);
 Route::post('/AddTaskForAuthUser', [AgendaController::class, 'addTaskForAuthUser']);
 Route::get('/tasks/my-tasks', [AgendaController::class, 'getMyTasks']);
+Route::get('/tasks/my-long-term-tasks', [AgendaController::class, 'getMyLongTermTasks']);
+
 Route::get('/tasks/my-tasks-dashboard', [AgendaController::class, 'getMyTasksForDashboard']);
 Route::get('/tasks/allDashboard', [AgendaController::class, 'getAllEmployeeTasksForDashboard']);
 
 Route::get('/tasks/all', [AgendaController::class, 'getAllTasks']);
 Route::get('/tasks/user/{userId}', [AgendaController::class, 'getUserTasks']);
+Route::get('/tasks/user/{userId}/long-term', [AgendaController::class, 'getUserLongTermTasks']);
+
 Route::delete('/task/delete/{id}', [AgendaController::class, 'deleteTask']);
 Route::put('/task/updateStatus/{id}', [AgendaController::class, 'updateStatus']);
 Route::get('/Yesterdaytasks/all', [AgendaController::class, 'getYesterdayAllTasks']);

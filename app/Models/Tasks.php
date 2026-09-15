@@ -11,6 +11,7 @@ class Tasks extends Model
             'project_id',
             'status',
             'priorite',
+            'TypeTache',
             'Description',
             'Doc_Attache',
             'Audio_Attache',
@@ -21,6 +22,7 @@ class Tasks extends Model
             'Created_by_user',
             'start_date',
             'end_date',
+            'StatusTypeTache',//this to separate the task long terme and task court term 
     ];
      public function User()
     {

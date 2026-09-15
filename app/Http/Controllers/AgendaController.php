@@ -27,11 +27,13 @@ class AgendaController extends Controller
             'Description' => 'nullable|string',
             'status' => 'nullable|string',
             'priorite' => 'nullable|string',
+            'TypeTache' => 'nullable|string',
             'Doc_Attache' => 'nullable|file',
             'Audio_Attache' => 'nullable|file',
             'start_date' => 'nullable|date_format:Y-m-d\TH:i',
             'end_date' => 'nullable|date_format:Y-m-d\TH:i',
             'user_id' => 'required|exists:users,id',
+            'StatusTypeTache' => 'nullable|string', // New validation rule for StatusTypeTache
         ]);
 
         $result = $this->agendaService->addNewTask($request->all());
@@ -50,10 +52,12 @@ class AgendaController extends Controller
             'Description' => 'nullable|string',
             'status' => 'nullable|string',
             'priorite' => 'nullable|string',
+            'TypeTache' => 'nullable|string',
             'Doc_Attache' => 'nullable|file',
             'Audio_Attache' => 'nullable|file',
             'start_date' => 'nullable|date_format:Y-m-d\TH:i',
             'end_date' => 'nullable|date_format:Y-m-d\TH:i',
+            'StatusTypeTache' => 'nullable|string', // New validation rule for StatusTypeTache
         ]);
 
         $data = $request->all();
@@ -102,6 +106,13 @@ public function UpdateFieldsForAdvancement(Request $request, $id)
         $result = $this->agendaService->getAllAuthUserTasks();
 
         return response()->json($result, $result['success'] ? 200 : 500);
+    }   
+    
+    public function getMyLongTermTasks()
+    {
+        $result = $this->agendaService->getAllAuthUserLongTermTasks();
+
+        return response()->json($result, $result['success'] ? 200 : 500);
     }
  public function getMyTasksForDashboard()
     {
@@ -139,7 +150,12 @@ public function UpdateFieldsForAdvancement(Request $request, $id)
 
         return response()->json($result, $result['success'] ? 200 : 404);
     }
+ public function getUserLongTermTasks($userId)
+    {
+        $result = $this->agendaService->getUserLongTermTasks($userId);
 
+        return response()->json($result, $result['success'] ? 200 : 404);
+    }
     /**
      * Delete a task by its ID
      */
