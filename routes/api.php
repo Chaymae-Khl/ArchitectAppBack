@@ -242,6 +242,8 @@ Route::get('/offices', [OfficeController::class, 'index']);
 Route::delete('/office/delete/{id}', [OfficeController::class, 'destroy']);
 Route::get('/offices/contract', [OfficeController::class, 'getContract']);
 Route::get('/offices/InfosTaux', [OfficeController::class, 'getTauxInfos']);
+Route::get('/offices/office-hour-work', [OfficeController::class, 'getOfficeHourWork']);
+
  //BankAccount Routes
 Route::post('/office/bank-account-create', [OfficeController::class, 'CreateBankAccount']);
 Route::get('/bankAccounts', [OfficeController::class, 'GetAllBankAccounts']);
@@ -312,6 +314,11 @@ Route::put('/task/updateStatus/{id}', [AgendaController::class, 'updateStatus'])
 Route::get('/Yesterdaytasks/all', [AgendaController::class, 'getYesterdayAllTasks']);
 Route::post('/task/updateAdvancement/{id}', [AgendaController::class, 'UpdateFieldsForAdvancement']);
 
+
+Route::get('/agenda/my-task-evaluation',[AgendaController::class, 'getMyEvaluation']);
+ 
+
+   
 //Document Managemenet routes
 Route::get('/documentsPhaseEtude/{id}', [DocumentManagementModuleController::class, 'getProjectDocuments']);
 Route::get('/documentsAutorisation/{id}', [DocumentManagementModuleController::class, 'getProjectAutorisationDocuments']);

@@ -129,4 +129,16 @@ private function attachTierToAccount($planComptableId, $entity)
         'tierable_type' => get_class($entity), // MaitreOuvrageSection or Fournisseur
     ]);
 }
+
+public function getOfficeHourWork(): ?array
+{
+    $office = $this->getFirstOffice();
+    if ($office) {
+        return [
+            'workstartTime' => $office->workstartTime,
+            'workendTime' => $office->workendTime,
+        ];
+    }
+    return null;
+}
 }

@@ -218,4 +218,25 @@ class OfficeController extends Controller
             ], 500);
         }
     }
+
+    public function getOfficeHourWork()
+    {
+        try {
+            $office = $this->officeInterface->getOfficeHourWork();
+
+            if (!$office) {
+                return response()->json(['error' => 'Office not found'], 404);
+            }
+            return response()->json($office);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Failed to retrieve office hour work',
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+               
+
+
+    
 }

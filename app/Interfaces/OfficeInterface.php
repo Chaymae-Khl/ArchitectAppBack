@@ -15,5 +15,5 @@ interface OfficeInterface
 
     public function createMultipleBankAccounts(array $bankAccountsData): Collection;  
     public function getallBankAccounts(): Collection;
-
+    public function getOfficeHourWork(): ?array;
 }

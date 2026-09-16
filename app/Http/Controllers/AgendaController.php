@@ -165,4 +165,13 @@ public function UpdateFieldsForAdvancement(Request $request, $id)
 
         return response()->json($result, $result['success'] ? 200 : 404);
     }
-}
+
+public function getMyEvaluation()
+{
+    $result = $this->agendaService->getMyTaskEvaluation();
+
+    return response()->json(
+        $result,
+        $result['success'] ? 200 : 500
+    );
+}    }

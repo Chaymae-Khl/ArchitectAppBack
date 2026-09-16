@@ -22,6 +22,7 @@ class Tasks extends Model
             'Created_by_user',
             'start_date',
             'end_date',
+            'completed_at',
             'StatusTypeTache',//this to separate the task long terme and task court term 
     ];
      public function User()

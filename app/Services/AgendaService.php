@@ -441,8 +441,14 @@ public function UpdateAdvancementFields(array $data)
         try {
             $task = Tasks::findOrFail($id);
             $task->status = $data['status'];
-            $task->save();
+           
+    if ( $data['status']  === 'done' || $data['status']  === 'Terminée' )
+       
+     {
+        $task->completed_at = now();
+    }
 
+    $task->save();
             return [
                 'success' => true,
                 'message' => 'Task status updated successfully',
@@ -555,7 +561,88 @@ public function getYesterdayUserTasks()
         ];
     }
 }
+public function getMyTaskEvaluation()
+{
+    $userId = Auth::id();
 
+    $tasks = Tasks::where('userTask', $userId)
+        ->whereNotNull('end_date')
+        ->get();
 
+    $totalTasks = $tasks->count();
+
+    if ($totalTasks === 0) {
+        return [
+            'success' => true,
+            'data' => [
+                'total_tasks' => 0,
+                'completed_tasks' => 0,
+                'on_time_tasks' => 0,
+                'late_tasks' => 0,
+                'pending_tasks' => 0,
+                'respect_rate' => 0,
+            ]
+        ];
+    }
+
+    $completedTasks = 0;
+    $onTimeTasks = 0;
+    $lateTasks = 0;
+    $pendingTasks = 0;
+
+    // Grace period: 5 minutes
+    $graceMinutes = 5;
+
+    foreach ($tasks as $task) {
+
+        $isCompleted = strtolower($task->status) === 'done';
+
+        if ($isCompleted && $task->completed_at) {
+
+            $completedTasks++;
+
+            $endDate = \Carbon\Carbon::parse($task->end_date);
+            $completedAt = \Carbon\Carbon::parse($task->completed_at);
+
+            // Accept completion up to 5 minutes after the deadline
+            $deadlineWithGrace = $endDate->copy()->addMinutes($graceMinutes);
+
+            if ($completedAt->lte($deadlineWithGrace)) {
+                $onTimeTasks++;
+            } else {
+                $lateTasks++;
+            }
+
+        } else {
+
+            // Task not completed yet
+            $endDate = \Carbon\Carbon::parse($task->end_date);
+
+            if (now()->gt($endDate)) {
+                $lateTasks++;
+            } else {
+                $pendingTasks++;
+            }
+        }
+    }
+
+    $evaluatedTasks = $onTimeTasks + $lateTasks;
+
+    $respectRate = $evaluatedTasks > 0
+        ? round(($onTimeTasks / $evaluatedTasks) * 100, 1)
+        : 0;
+
+    return [
+        'success' => true,
+        'data' => [
+            'total_tasks' => $totalTasks,
+            'completed_tasks' => $completedTasks,
+            'on_time_tasks' => $onTimeTasks,
+            'late_tasks' => $lateTasks,
+            'pending_tasks' => $pendingTasks,
+            'respect_rate' => $respectRate,
+        ]
+    ];
+}
 
 }
