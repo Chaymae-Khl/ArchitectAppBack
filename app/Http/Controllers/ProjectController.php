@@ -3510,8 +3510,11 @@ public function getProjectsTimelineInfo(): JsonResponse
         foreach ($projects as $project) {
             $timelineInfo = [
                 'project_id' => $project->id, 
+                'project_id_Format'=>$project->project_id_Format, 
                 'project_uuid' => $project->project_id, 
-                'project_name' => $project->offer->project_title_prov ?? 'Unnamed Project', 
+                'project_name' => $project->offer->project_title_prov ?? 'Unnamed Project',
+                'offerPub_id' => $project->offerPub_id, 
+                'uuid'=>$project->uuid, 
                 'offer_info' => [
                     'dateImportationOffreLegalise' => $project->offer->dateImportationOffreLegalise ?? null,
                     'IsOffreLegaliseImported' => $project->offer->IsOffreLegaliseImported ?? false,
