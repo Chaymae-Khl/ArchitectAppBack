@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('Tasks', function (Blueprint $table) {
+        Schema::table('tasks', function (Blueprint $table) {
         $table->string('StatusTypeTache')->nullable();
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('Tasks', function (Blueprint $table) {
+        Schema::table('tasks', function (Blueprint $table) {
                       $table->dropColumn('StatusTypeTache');
   
 
