@@ -174,4 +174,21 @@ public function getMyEvaluation()
         $result,
         $result['success'] ? 200 : 500
     );
-}    }
+}  
+
+
+
+public function updateToAddCalendar(Request $request, $id)
+{
+    $data = $request->all();
+    $data['task_id'] = $id;
+
+    $result = $this->agendaService->updateToAddCalendar($data);
+
+    if (!$result['success']) {
+        return response()->json($result, 400);
+    }
+
+    return response()->json($result, 200);
+}
+}

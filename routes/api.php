@@ -317,6 +317,7 @@ Route::post('/task/updateAdvancement/{id}', [AgendaController::class, 'UpdateFie
 
 Route::get('/agenda/my-task-evaluation',[AgendaController::class, 'getMyEvaluation']);
  
+Route::post('/task/updateToAddCalendar/{id}', [AgendaController::class, 'updateToAddCalendar']);
 
    
 //Document Managemenet routes

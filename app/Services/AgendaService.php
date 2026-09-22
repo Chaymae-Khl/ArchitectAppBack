@@ -590,21 +590,25 @@ public function getMyTaskEvaluation()
     $lateTasks = 0;
     $pendingTasks = 0;
 
-    // Grace period: 5 minutes
+    // Grace period for completed tasks: 5 minutes
     $graceMinutes = 5;
+
+    // Task becomes "late" only 1 full day after the deadline
+    $lateAfterDays = 1;
 
     foreach ($tasks as $task) {
 
-        $isCompleted = strtolower($task->status) === 'done';
+        $endDate = \Carbon\Carbon::parse($task->end_date);
+
+        $isCompleted = strtolower($task->status) === 'Terminée';
 
         if ($isCompleted && $task->completed_at) {
 
             $completedTasks++;
 
-            $endDate = \Carbon\Carbon::parse($task->end_date);
             $completedAt = \Carbon\Carbon::parse($task->completed_at);
 
-            // Accept completion up to 5 minutes after the deadline
+            // 5-minute grace period for completion
             $deadlineWithGrace = $endDate->copy()->addMinutes($graceMinutes);
 
             if ($completedAt->lte($deadlineWithGrace)) {
@@ -615,10 +619,12 @@ public function getMyTaskEvaluation()
 
         } else {
 
-            // Task not completed yet
-            $endDate = \Carbon\Carbon::parse($task->end_date);
+            // Task is not completed yet
 
-            if (now()->gt($endDate)) {
+            // It becomes late only after 1 full day has passed
+            $lateDate = $endDate->copy()->addDays($lateAfterDays);
+
+            if (now()->gt($lateDate)) {
                 $lateTasks++;
             } else {
                 $pendingTasks++;
@@ -644,5 +650,85 @@ public function getMyTaskEvaluation()
         ]
     ];
 }
+public function updateToAddCalendar(array $data)
+{
+    try {
+        // Validate task ID
+        if (!isset($data['task_id']) || empty($data['task_id'])) {
+            return [
+                'success' => false,
+                'message' => '❌ Task ID is required for update'
+            ];
+        }
 
+        $taskId = $data['task_id'];
+
+        // Find the existing task
+        $task = Tasks::find($taskId);
+
+        if (!$task) {
+            return [
+                'success' => false,
+                'message' => '❌ Task not found'
+            ];
+        }
+
+        // Validate dates
+        if (empty($data['start_date']) || empty($data['end_date'])) {
+            return [
+                'success' => false,
+                'message' => '❌ Start date and end date are required'
+            ];
+        }
+
+        $startDate = Carbon::parse($data['start_date']);
+        $endDate   = Carbon::parse($data['end_date']);
+        $StatusTypeTache=$data['StatusTypeTache'];
+        if ($endDate->lessThan($startDate)) {
+            return [
+                'success' => false,
+                'message' => '❌ End date must be after start date'
+            ];
+        }
+
+        // Update only the calendar-related fields
+        $task->start_date = $startDate;
+        $task->end_date   = $endDate;
+        $task->StatusTypeTache=$StatusTypeTache;
+        $task->save();
+
+        $task->refresh();
+
+        return [
+            'success' => true,
+            'message' => '✅ Task dates updated successfully',
+            'task'    => [
+                'id'         => $task->id,
+                'Task'       => $task->Task,
+                'Description'=> $task->Description,
+                'status'     => $task->status,
+                'priorite'   => $task->priorite,
+                'TypeTache'  => $task->TypeTache,
+                'StatusTypeTache' => $task->StatusTypeTache,
+                'userTask'   => $task->userTask,
+                'start_date' => $task->start_date
+                    ? Carbon::parse($task->start_date)->format('Y-m-d\TH:i:s')
+                    : null,
+                'end_date'   => $task->end_date
+                    ? Carbon::parse($task->end_date)->format('Y-m-d\TH:i:s')
+                    : null,
+                'updated_at' => $task->updated_at
+                    ? Carbon::parse($task->updated_at)->format('Y-m-d\TH:i:s')
+                    : null,
+            ]
+        ];
+
+    } catch (\Exception $e) {
+        return [
+            'success' => false,
+            'message' => '❌ Error updating task dates',
+            'error'   => $e->getMessage()
+        ];
+    }
+}
 }
