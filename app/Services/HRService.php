@@ -8,7 +8,8 @@ use \Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use App\Models\attendances;
-
+use App\Models\Conge;
+use App\Models\DemandeDoc;
 
 class HRService implements HRServiceInterface
 {
@@ -228,5 +229,105 @@ public function getBithdays()
         });
    }
 
+   public function getNUmber_Users_Employee()
+   {
+       $numberOfEmployee = Employee::count();
+       $numberOfUser = User::count();
 
+       return [
+           'employees' => $numberOfEmployee,
+           'users' => $numberOfUser,
+       ];
+   }
+
+
+   public function getAllDemandes()
+{
+    // =========================
+    // DEMANDES DE CONGÉ
+    // =========================
+    $conges = Conge::with('user:id,name')
+        ->get()
+        ->map(function ($conge) {
+
+            return [
+                'identif' => 'D-Cong-' . $conge->id,
+
+                'id' => $conge->id,
+                'user_id' => $conge->user_id,
+                'user_name' => $conge->user?->name,
+
+                // Identifie le type de demande
+                'demande_type' => 'Demande de congé',
+
+                // Informations communes
+                'status' => $conge->status,
+                'created_at' => $conge->created_at,
+
+                // Informations spécifiques au congé
+                'type_conge' => $conge->type_conge,
+                'date_debut' => $conge->date_debut,
+                'date_fin' => $conge->date_fin,
+                'nombre_jours' => $conge->nombre_jours,
+                'description' => $conge->Description,
+
+                // Document éventuellement associé
+                'document' => $conge->CongeDocument,
+                'justificatif' => $conge->JustifMaladie,
+
+                // Champs document
+                'type_document' => null,
+                'autre_type' => null,
+                'raison' => null,
+            ];
+        });
+
+
+    // =========================
+    // DEMANDES DE DOCUMENT
+    // =========================
+    $documents = DemandeDoc::with('user:id,name')
+        ->get()
+        ->map(function ($demande) {
+
+            return [
+                'identif'=>'D-Doc-'.$demande->id,
+                'id' => $demande->id,
+                'user_id' => $demande->user_id,
+                'user_name' => $demande->user?->name,
+
+                // Identifie le type de demande
+                'demande_type' => 'Demande de document',
+
+                // Informations communes
+                'status' => $demande->status,
+                'created_at' => $demande->created_at,
+
+                // Informations spécifiques au document
+                'type_document' => $demande->type,
+                'autre_type' => $demande->autre_type,
+                'raison' => $demande->raison,
+
+                // Pas de données congé
+                'type_conge' => null,
+                'date_debut' => null,
+                'date_fin' => null,
+                'nombre_jours' => null,
+                'description' => null,
+
+                // Document
+                'document' => $demande->Document,
+                'justificatif' => null,
+            ];
+        });
+
+
+    // =========================
+    // COMBINAISON + TRI
+    // =========================
+    return $conges
+        ->concat($documents)
+        ->sortByDesc('created_at')
+        ->values();
+}
 }

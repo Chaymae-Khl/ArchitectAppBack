@@ -345,4 +345,18 @@ try {
                 'employeesDocs' => $employeesDocs
             ]);
 }
+ public function getNumberofUSersEmployee(){
+    $counts=$this->hrService->getNUmber_Users_Employee();
+      return response()->json([
+                'NumberOFUsersEmployees' => $counts
+            ]);
+ }
+ public function getAllDemandes()
+{
+    $demandes = $this->hrService->getAllDemandes();
+
+    return response()->json([
+        'demandes' => $demandes
+    ]);
+}
 }

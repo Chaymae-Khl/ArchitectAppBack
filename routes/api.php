@@ -50,8 +50,11 @@ Route::get('/attendance/today', [AttendancerController::class, 'today']);
 Route::post('/attendance/check-in', [AttendancerController::class, 'checkIn']);
 Route::get('/attendance/today/ListeOfPresentsAndAbsenceForEmployee', [AttendancerController::class, 'ListeOfPresentsAndAbsenceForEmployee']);
 Route::get('/attendance/today-checkin-time', [AttendancerController::class, 'getTodayCheckInTime'])->middleware('auth');
- Route::post('/attendance/checkout',[AttendancerController::class, 'checkout']);
-    
+Route::post('/attendance/checkout',[AttendancerController::class, 'checkout']);
+Route::get(
+        '/attendance/asiduite',
+        [AttendancerController::class, 'getMyAsiduite']
+    );    
         
        
 //Conge routes
@@ -274,6 +277,8 @@ Route::get('/hr/Attendances', [HRController::class, 'GetUsersAttendances']);
 Route::get('/hr/BirthDaysEmployee', [HRController::class, 'GetBirthDaysEmployee']);
 Route::get('/hr/getAllEmployeesDocs', [HRController::class, 'GetAllEmployeesDocs']);
 
+Route::get('/hr/getNumberofUSersEmployee', [HRController::class, 'getNumberofUSersEmployee']);
+Route::get('/hr/Alldemandes-conge-docs', [HRController::class, 'getAllDemandes']);
 
 //Paie salariee routes 
 Route::post('/createMasseSalariale', [SalarieePaieController::class, 'createMasseSalarialeFunction']);

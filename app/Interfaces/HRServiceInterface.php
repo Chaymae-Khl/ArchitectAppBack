@@ -32,4 +32,6 @@ interface HRServiceInterface
     //Attendance Management interfaces
     public function getUsersAttendances();
     public function getBithdays();
+    public function getNUmber_Users_Employee();
+    public function getAllDemandes();
 }

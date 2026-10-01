@@ -6,9 +6,20 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\attendances;
 use App\Models\User;
+use App\Interfaces\OfficeInterface;
 
 class AttendancerController extends Controller
 {
+
+
+
+protected $officeInterface;
+
+    public function __construct(OfficeInterface $officeInterface)
+    {
+        $this->officeInterface = $officeInterface;
+    }
+
    public function today(Request $request)
 {
     $attendance = attendances::where('user_id', auth()->id())
@@ -22,17 +33,142 @@ class AttendancerController extends Controller
 }
 public function checkIn(Request $request)
 {
+    $userId = auth()->id();
+  // Heure réelle
+    $checkIn = now();
+    // ==========================================================
+    // HORAIRES DU BUREAU
+    // ==========================================================
+   $officeWorkHours = $this->officeInterface->getOfficeHourWork(); if (!$officeWorkHours) { 
+    return response()->json(
+        [ 'message' => 'Les horaires du bureau ne sont pas configurés.' ], 422); } 
+        // IMPORTANT : // Le retour est un array, donc on utilise ['...'] 
+        $officeStart = $officeWorkHours['workstartTime']; 
+        $officeEnd = $officeWorkHours['workendTime']; 
+        if (!$officeStart || !$officeEnd) { 
+            return response()->json([ 'message' => 'L\'heure de début ou de fin du bureau n\'est pas configurée.' ], 422);
+             }
+
+  
+
+    // ==========================================================
+    // VÉRIFIER SI DÉJÀ PRÉSENT AUJOURD'HUI
+    // ==========================================================
+    $attendance = attendances::where('user_id', $userId)
+        ->whereDate('date', $checkIn->toDateString())
+        ->first();
+
+    if ($attendance) {
+
+        $lateMinutes = (int) ($attendance->late_minutes ?? 0);
+
+        return response()->json([
+            'message' => 'Vous êtes déjà enregistré(e) aujourd\'hui.',
+            'attendance' => $attendance,
+
+            // Valeur enregistrée en minutes
+            // Exemple : 15, 30, 60, 75
+            'late_minutes' => $lateMinutes,
+
+            // Valeur formatée
+            // Exemple : 00:15, 00:30, 01:00, 01:15
+            'late_time' => sprintf(
+                '%02d:%02d',
+                floor($lateMinutes / 60),
+                $lateMinutes % 60
+            ),
+        ], 200);
+    }
+
+    // ==========================================================
+    // HEURE DE DÉBUT DU BUREAU
+    // ==========================================================
+    $officeStartDateTime = $checkIn->copy()
+        ->setTimeFromTimeString($officeStart);
+
+    // ==========================================================
+    // CALCUL DU RETARD
+    // ==========================================================
+
+        // heeeeere we removed the -60 to calculate th elate correctlyyyy
+
+   $lateMinutes = 0;
+
+if ($checkIn->greaterThan($officeStartDateTime)) {
+
+    $lateSeconds = $officeStartDateTime->diffInSeconds($checkIn);
+
+    // Convert to minutes, then remove 1 hour (60 minutes)
+    $lateMinutes = (int) floor($lateSeconds / 60) - 60;
+
+    // Avoid negative values
+    $lateMinutes = max(0, $lateMinutes);
+}
+ $lateTime = sprintf(
+        '%02d:%02d',
+        floor($lateMinutes / 60),
+        $lateMinutes % 60
+    );
+    // ==========================================================
+    // CRÉATION DE LA PRÉSENCE
+    // ==========================================================
     $attendance = attendances::create([
-        'user_id' => auth()->id(),
-        'date' => now()->toDateString(),
+
+        'user_id' => $userId,
+
+        'date' => $checkIn->toDateString(),
+
         'status' => 'present',
-        'check_in_at' => now(),
+
+        'check_in_at' => $checkIn,
+
+        // Retard stocké en MINUTES
+        'late_minutes' => $lateMinutes,
+        'late_hours'=> $lateTime,
+        // Horaire prévu de sortie
+        'scheduled_checkout' => $officeEnd,
+
+        // Initialisation
+        'extra_minutes' => 0,
+
+        'status_checkout' => null,
+
+        'heuresTravail' => null,
     ]);
 
+    // ==========================================================
+    // FORMATAGE DU RETARD POUR L'AFFICHAGE
+    // ==========================================================
+   
+
+    // ==========================================================
+    // RÉPONSE API
+    // ==========================================================
     return response()->json([
-        'message' => 'Attendance marked as present',
-        'attendance' => $attendance
-    ]);
+
+        'message' => 'Présence enregistrée avec succès.',
+
+        'attendance' => $attendance,
+
+        'check_in_at' => $attendance->check_in_at,
+
+        'check_in_hour' => $checkIn->format('H:i:s'),
+
+        'office_start' => $officeStart,
+
+        'scheduled_checkout' => $officeEnd,
+
+        // Valeur numérique enregistrée en base
+        // Exemple : 15
+        'late_minutes' => $lateMinutes,
+
+        // Valeur formatée pour l'affichage
+        // Exemple : "00:15"
+        'late_time' => $lateTime,
+
+        'status' => 'present',
+
+    ], 201);
 }
  public function ListeOfPresentsAndAbsenceForEmployee(Request $request)
 {
@@ -54,6 +190,10 @@ public function checkIn(Request $request)
             'check_out_at' => $attendance->check_out_at ?? null,
             'extra_minutes' => $attendance->extra_minutes ?? null,
             'heuresTravail' => $attendance->heuresTravail ?? null,
+            'late_hours' => $attendance->late_hours?? null ,
+            'late_minutes' => $attendance->late_minutes?? null ,
+            'extra_minutes' => $attendance->extra_minutes?? null ,
+            'extra_hours' => $attendance->extra_hours ?? null,
         ];
     });
 
@@ -62,45 +202,83 @@ public function checkIn(Request $request)
 public function getTodayCheckInTime(Request $request)
 {
     $attendance = attendances::where('user_id', auth()->id())
-        ->whereDate('date', now())
+        ->whereDate('date', now()->toDateString())
         ->first();
 
-    if (!$attendance || !$attendance->check_in_at) {
+    if (!$attendance) {
+
         return response()->json([
-            'message' => 'No check-in found for today',
+            'message' => 'Aucun check-in pour aujourd\'hui',
+
             'check_in_time' => null,
+            'check_in_hour' => null,
+
             'check_out_at' => null,
-            'heuresTravail' => null,
+
+            'heuresTravail' => '00:00:00',
+
             'extra_minutes' => 0,
-            'date' => now()->toDateString()
-        ], 404);
+
+            'late_minutes' => 0,
+
+            'late_time' => '00:00',
+
+            'status_checkout' => null,
+
+            'date' => now()->toDateString(),
+
+            'hasCheckedIn' => false
+        ], 200);
     }
 
+    $lateMinutes = $attendance->late_minutes ?? 0;
+    $extraMinutes = $attendance->extra_minutes ?? 0;
+
     return response()->json([
+
         'message' => 'Check-in time retrieved successfully',
+
+        'hasCheckedIn' => true,
 
         'check_in_time' => $attendance->check_in_at,
 
-        'check_in_hour' => date(
-            'H:i:s',
-            strtotime($attendance->check_in_at)
-        ),
+        'check_in_hour' => $attendance->check_in_at
+            ? $attendance->check_in_at->format('H:i:s')
+            : null,
 
         'check_out_at' => $attendance->check_out_at,
 
-        // IMPORTANT
-        'heuresTravail' => $attendance->heuresTravail,
+        'heuresTravail' =>
+            $attendance->heuresTravail ?? '00:00:00',
 
-        'extra_minutes' => $attendance->extra_minutes ?? 0,
+        'extra_minutes' => $extraMinutes,
 
-        'status_checkout' => $attendance->status_checkout,
+        'overtime_time' => sprintf(
+            '%02d:%02d',
+            floor($extraMinutes / 60),
+            $extraMinutes % 60
+        ),
+
+        'late_minutes'=> sprintf(
+            '%02d:%02d',
+            floor($lateMinutes / 60),
+            $lateMinutes % 60
+        ),
+ 
+        'status_checkout' =>
+            $attendance->status_checkout,
+
+        'scheduled_checkout' =>
+            $attendance->scheduled_checkout,
 
         'date' => $attendance->date
-    ]);
+    ], 200);
 }
-
 public function checkout(Request $request)
 {
+    // ==========================================================
+    // RECHERCHER LE CHECK-IN DU JOUR
+    // ==========================================================
     $attendance = attendances::where('user_id', auth()->id())
         ->whereDate('date', now()->toDateString())
         ->whereNull('check_out_at')
@@ -112,117 +290,509 @@ public function checkout(Request $request)
         ], 404);
     }
 
-    // Heure actuelle = heure de checkout
+    // ==========================================================
+    // HEURE ACTUELLE
+    // ==========================================================
     $checkOut = now();
 
-    // Enregistrer l'heure de checkout
+    // ==========================================================
+    // ENREGISTRER LE CHECKOUT
+    // ==========================================================
     $attendance->check_out_at = $checkOut;
 
-    /*
-    |--------------------------------------------------------------------------
-    | Heure de sortie prévue
-    |--------------------------------------------------------------------------
-    |
-    | Exemple :
-    | scheduled_checkout = 17:00:00
-    |
-    | Si l'employé sort à 18:15:00
-    | extra_minutes = 75
-    |
-    */
+
+    // ==========================================================
+    // CALCUL DES HEURES SUPPLÉMENTAIRES
+    // ==========================================================
 
     $extraMinutes = 0;
 
     if ($attendance->scheduled_checkout) {
 
-        $scheduledCheckout = \Carbon\Carbon::parse(
-            $attendance->date . ' ' . $attendance->scheduled_checkout
-        );
+        /*
+        |--------------------------------------------------------------------------
+        | scheduled_checkout peut être :
+        |  - DATETIME : 2026-09-30 17:00:00
+        |  - TIME     : 17:00:00
+        |--------------------------------------------------------------------------
+        */
 
+        $scheduledCheckoutValue = $attendance->scheduled_checkout;
+
+        if (strlen($scheduledCheckoutValue) <= 8) {
+
+            // Si la DB contient seulement "17:00:00"
+            $scheduledCheckout = \Carbon\Carbon::createFromFormat(
+                'Y-m-d H:i:s',
+                $attendance->date . ' ' . $scheduledCheckoutValue
+            );
+
+        } else {
+
+            // Si la DB contient un DATETIME complet
+            $scheduledCheckout = \Carbon\Carbon::parse(
+                $scheduledCheckoutValue
+            );
+        }
+
+        // ======================================================
+        // SI CHECKOUT APRÈS L'HEURE PRÉVUE
+        // ======================================================
         if ($checkOut->greaterThan($scheduledCheckout)) {
 
-            $extraMinutes = $scheduledCheckout->diffInMinutes($checkOut);
+            $extraSeconds = $scheduledCheckout->diffInSeconds($checkOut);
 
+            // Même logique que pour le retard :
+            // conversion secondes -> minutes
+            $extraMinutes = (int) floor($extraSeconds / 60)-60;
+
+            // Évite toute valeur négative
+            $extraMinutes = max(0, $extraMinutes);
         }
     }
 
+
+    // ==========================================================
+    // FORMATAGE DES HEURES SUPPLÉMENTAIRES
+    // ==========================================================
+
+    $extraHours = sprintf(
+        '%02d:%02d',
+        floor($extraMinutes / 60),
+        $extraMinutes % 60
+    );
+
+
+    // ==========================================================
+    // ENREGISTRER LES HEURES SUPPLÉMENTAIRES
+    // ==========================================================
+
     $attendance->extra_minutes = $extraMinutes;
 
-    /*
-    |--------------------------------------------------------------------------
-    | Status checkout
-    |--------------------------------------------------------------------------
-    */
+    // IMPORTANT :
+    // si ta colonne extra_hours existe dans la table
+    $attendance->extra_hours = $extraHours;
 
-    if ($extraMinutes > 0) {
-        $attendance->status_checkout = 'overtime';
-    } else {
-        $attendance->status_checkout = 'normal';
-    }
+
+    // ==========================================================
+    // STATUS CHECKOUT
+    // ==========================================================
+
+    $attendance->status_checkout =
+        $extraMinutes > 0
+            ? 'overtime'
+            : 'normal';
+
+
+    // ==========================================================
+    // CALCUL DU TEMPS TOTAL TRAVAILLÉ
+    // ==========================================================
+
+    $checkIn = \Carbon\Carbon::parse(
+        $attendance->check_in_at
+    );
+
+    $workedSeconds = $checkIn->diffInSeconds($checkOut);
+
+    $workedHours = floor($workedSeconds / 3600);
+
+    $workedMinutes = floor(
+        ($workedSeconds % 3600) / 60
+    );
+
+    $workedRemainingSeconds = $workedSeconds % 60;
+
+    $attendance->heuresTravail = sprintf(
+        '%02d:%02d:%02d',
+        $workedHours,
+        $workedMinutes,
+        $workedRemainingSeconds
+    );
+
+
+    // ==========================================================
+    // SAUVEGARDE
+    // ==========================================================
 
     $attendance->save();
 
-    /*
-    |--------------------------------------------------------------------------
-    | Temps travaillé
-    |--------------------------------------------------------------------------
-    */
 
-$checkIn = \Carbon\Carbon::parse($attendance->check_in_at);
+    // ==========================================================
+    // RÉPONSE API
+    // ==========================================================
 
-$workedSeconds = $checkIn->diffInSeconds($checkOut);
+    return response()->json([
 
-$workedHours = floor($workedSeconds / 3600);
+        'message' => 'Checkout effectué avec succès',
 
-$workedMinutes = floor(
-    ($workedSeconds % 3600) / 60
-);
+        'attendance' => $attendance,
 
-$workedRemainingSeconds = $workedSeconds % 60;
+        'check_in_at' =>
+            $attendance->check_in_at,
+
+        'check_out_at' =>
+            $attendance->check_out_at,
+
+        'scheduled_checkout' =>
+            $attendance->scheduled_checkout,
+
+        // Temps total travaillé
+        'heuresTravail' =>
+            $attendance->heuresTravail,
+
+        // Valeur numérique
+        // Exemple : 75
+        'extra_minutes' =>
+            $extraMinutes,
+
+        // Valeur formatée
+        // Exemple : "01:15"
+        'extra_hours' =>
+            $extraHours,
+
+        // Pour Angular
+        'overtime_time' =>
+            $extraHours,
+
+        'status_checkout' =>
+            $attendance->status_checkout
+
+    ], 200);
+}
+
+public function getMyAsiduite(Request $request)
+{
+    $userId = auth()->id();
+
+    // ==========================================================
+    // MOIS
+    // Format attendu : 2026-10
+    // Si aucun mois n'est envoyé -> mois actuel
+    // ==========================================================
+
+    $month = $request->month
+        ? \Carbon\Carbon::createFromFormat('Y-m', $request->month)
+        : now();
+
+    $startDate = $month->copy()->startOfMonth();
+    $endDate   = $month->copy()->endOfMonth();
 
 
-// Save worked time in database
-$attendance->heuresTravail = sprintf(
-    '%02d:%02d:%02d',
-    $workedHours,
-    $workedMinutes,
-    $workedRemainingSeconds
-);
+    // ==========================================================
+    // JOURS OUVRÉS DU MOIS
+    // Lundi -> Vendredi
+    // ==========================================================
 
-$attendance->save();
+    $expectedWorkingDays = 0;
 
-    /*
-    |--------------------------------------------------------------------------
-    | Format overtime
-    |--------------------------------------------------------------------------
-    */
+    $currentDate = $startDate->copy();
 
-    $overtimeHours = floor($extraMinutes / 60);
+    while ($currentDate->lte($endDate)) {
 
-    $overtimeRemainingMinutes = $extraMinutes % 60;
+        if ($currentDate->dayOfWeekIso <= 5) {
+            $expectedWorkingDays++;
+        }
 
- return response()->json([
+        $currentDate->addDay();
+    }
 
-    'message' => 'Checkout effectué avec succès',
 
-    'attendance' => $attendance,
+    // ==========================================================
+    // RÉCUPÉRER LES PRÉSENCES DU MOIS
+    // ==========================================================
 
-    'check_in_at' => $attendance->check_in_at,
+    $attendances = attendances::where('user_id', $userId)
+        ->whereBetween('date', [
+            $startDate->toDateString(),
+            $endDate->toDateString()
+        ])
+        ->get();
 
-    'check_out_at' => $attendance->check_out_at,
 
-    'heuresTravail' => $attendance->heuresTravail,
+    // ==========================================================
+    // JOURS PRÉSENTS
+    // ==========================================================
 
-    'extra_minutes' => $extraMinutes,
+    $presentDays = $attendances
+        ->where('status', 'present')
+        ->count();
 
-    'overtime_time' => sprintf(
+
+    // ==========================================================
+    // JOURS ABSENTS
+    // ==========================================================
+
+    $absentDays = max(
+        0,
+        $expectedWorkingDays - $presentDays
+    );
+
+
+    // ==========================================================
+    // RETARDS
+    // ==========================================================
+
+    $lateDays = $attendances
+        ->filter(function ($attendance) {
+
+            return $attendance->status === 'present'
+                && (int) ($attendance->late_minutes ?? 0) > 0;
+        })
+        ->count();
+
+
+    // ==========================================================
+    // JOURS À L'HEURE
+    // ==========================================================
+
+    $onTimeDays = $attendances
+        ->filter(function ($attendance) {
+
+            return $attendance->status === 'present'
+                && (int) ($attendance->late_minutes ?? 0) <= 0;
+        })
+        ->count();
+
+
+    // ==========================================================
+    // TOTAL RETARD
+    // ==========================================================
+
+    $totalLateMinutes = $attendances->sum(function ($attendance) {
+
+        return max(
+            0,
+            (int) ($attendance->late_minutes ?? 0)
+        );
+    });
+
+
+    // ==========================================================
+    // TOTAL HEURES SUPPLÉMENTAIRES
+    //
+    // On utilise extra_minutes comme valeur fiable.
+    // ==========================================================
+
+    $totalExtraMinutes = $attendances->sum(function ($attendance) {
+
+        return max(
+            0,
+            (int) ($attendance->extra_minutes ?? 0)
+        );
+    });
+
+
+    // ==========================================================
+    // FORMAT RETARD
+    // Exemple : 125 minutes -> 02:05
+    // ==========================================================
+
+    $lateHours = floor($totalLateMinutes / 60);
+
+    $lateMinutes = $totalLateMinutes % 60;
+
+    $totalLateTime = sprintf(
         '%02d:%02d',
-        $overtimeHours,
-        $overtimeRemainingMinutes
-    ),
+        $lateHours,
+        $lateMinutes
+    );
 
-    'status_checkout' => $attendance->status_checkout
 
-]);
+    // ==========================================================
+    // FORMAT HEURES SUPPLÉMENTAIRES
+    // Exemple : 180 minutes -> 03:00
+    // ==========================================================
+
+    $extraHours = floor($totalExtraMinutes / 60);
+
+    $extraMinutes = $totalExtraMinutes % 60;
+
+    $totalExtraTime = sprintf(
+        '%02d:%02d',
+        $extraHours,
+        $extraMinutes
+    );
+
+
+    // ==========================================================
+    // TAUX DE PRÉSENCE
+    // ==========================================================
+
+    $presenceRate = $expectedWorkingDays > 0
+        ? ($presentDays / $expectedWorkingDays) * 100
+        : 0;
+
+
+    // ==========================================================
+    // TAUX DE PONCTUALITÉ
+    // ==========================================================
+
+    $punctualityRate = $presentDays > 0
+        ? ($onTimeDays / $presentDays) * 100
+        : 0;
+
+
+    // ==========================================================
+    // TAUX DE RETARD
+    // ==========================================================
+
+    $lateRate = $presentDays > 0
+        ? ($lateDays / $presentDays) * 100
+        : 0;
+
+
+    // ==========================================================
+    // NOTE D'ASSIDUITÉ
+    //
+    // Présence       = 60%
+    // Ponctualité    = 40%
+    //
+    // Les heures supplémentaires ne donnent PAS de bonus
+    // à la note d'assiduité.
+    //
+    // Elles sont affichées séparément.
+    // ==========================================================
+
+    $asiduiteScore =
+        ($presenceRate * 0.60)
+        +
+        ($punctualityRate * 0.40);
+
+
+    // Sécurité : entre 0 et 100
+
+    $asiduiteScore = min(
+        100,
+        max(0, $asiduiteScore)
+    );
+
+
+    // ==========================================================
+    // ÉVALUATION
+    // ==========================================================
+
+    if ($asiduiteScore >= 95) {
+
+        $level = 'Excellent';
+
+    } elseif ($asiduiteScore >= 85) {
+
+        $level = 'Très bonne';
+
+    } elseif ($asiduiteScore >= 75) {
+
+        $level = 'Bonne';
+
+    } elseif ($asiduiteScore >= 60) {
+
+        $level = 'Moyenne';
+
+    } else {
+
+        $level = 'À améliorer';
+    }
+
+
+    // ==========================================================
+    // RETOUR API
+    // ==========================================================
+
+    return response()->json([
+
+        'success' => true,
+
+        'data' => [
+
+            // --------------------------------------------------
+            // EMPLOYÉ
+            // --------------------------------------------------
+
+            'user_id' => $userId,
+
+            // --------------------------------------------------
+            // MOIS
+            // --------------------------------------------------
+
+            'month' => $month->format('Y-m'),
+
+            'month_label' => $month->translatedFormat('F Y'),
+
+            // --------------------------------------------------
+            // JOURS
+            // --------------------------------------------------
+
+            'expected_working_days' =>
+                $expectedWorkingDays,
+
+            'present_days' =>
+                $presentDays,
+
+            'absent_days' =>
+                $absentDays,
+
+            // --------------------------------------------------
+            // PONCTUALITÉ
+            // --------------------------------------------------
+
+            'on_time_days' =>
+                $onTimeDays,
+
+            'late_days' =>
+                $lateDays,
+
+            'late_rate' =>
+                round($lateRate, 2),
+
+            // --------------------------------------------------
+            // RETARD
+            // --------------------------------------------------
+
+            'total_late_minutes' =>
+                $totalLateMinutes,
+
+            'total_late_hours' =>
+                $totalLateMinutes / 60,
+
+            'total_late_time' =>
+                $totalLateTime,
+
+            // --------------------------------------------------
+            // HEURES SUPPLÉMENTAIRES
+            // --------------------------------------------------
+
+            'total_extra_minutes' =>
+                $totalExtraMinutes,
+
+            'total_extra_hours' =>
+                round($totalExtraMinutes / 60, 2),
+
+            'total_extra_time' =>
+                $totalExtraTime,
+
+            // --------------------------------------------------
+            // TAUX
+            // --------------------------------------------------
+
+            'presence_rate' =>
+                round($presenceRate, 2),
+
+            'punctuality_rate' =>
+                round($punctualityRate, 2),
+
+            // --------------------------------------------------
+            // ÉVALUATION
+            // --------------------------------------------------
+
+            'asiduite_score' =>
+                round($asiduiteScore, 2),
+
+            'asiduite_note' =>
+                round($asiduiteScore),
+
+            'asiduite_level' =>
+                $level
+        ]
+
+    ], 200);
 }
 }

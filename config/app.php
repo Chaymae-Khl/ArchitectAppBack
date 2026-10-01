@@ -65,7 +65,7 @@ return [
     |
     */
 
-'timezone' => env('APP_TIMEZONE', 'Africa/Casablanca'),
+'timezone' => 'Africa/Casablanca',
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
