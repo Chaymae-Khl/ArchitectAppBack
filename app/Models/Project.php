@@ -34,7 +34,8 @@ class Project extends Model
         'Architectcontractfilepath',
         'contratSigne',
         'dateSignatureContrat',
-        'IsContractSigned'
+        'IsContractSigned',
+        'status'
     ];
  
     protected $casts = [

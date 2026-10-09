@@ -22,8 +22,7 @@ class attendances extends Model
     ];
 
     protected $casts = [
-        'date' => 'date',
-        'check_in_at' => 'datetime',
+         'check_in_at' => 'datetime',
         'check_out_at' => 'datetime',
         'scheduled_checkout' => 'datetime',
         'extra_minutes' => 'integer',

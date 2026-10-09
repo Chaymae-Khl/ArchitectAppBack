@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use App\Models\attendances;
 use App\Models\User;
 use App\Interfaces\OfficeInterface;
+use Carbon\Carbon;
+use App\Models\Tasks;
 
 class AttendancerController extends Controller
 {
@@ -794,5 +796,211 @@ public function getMyAsiduite(Request $request)
         ]
 
     ], 200);
+}
+
+//this is the generale emplyee evaluation that take 50% attendence and 50% task evaluation
+public function getAllEmployeesEvaluation(Request $request)
+{
+    try {
+
+        $month = $request->month ?? now()->format('Y-m');
+
+        $monthDate = Carbon::createFromFormat('Y-m', $month);
+
+        $startDate = $monthDate->copy()->startOfMonth();
+        $endDate   = $monthDate->copy()->endOfMonth();
+
+
+        // ==========================================================
+        // EXPECTED WORKING DAYS
+        // ==========================================================
+
+        $expectedWorkingDays = 0;
+
+        $date = $startDate->copy();
+
+        while ($date->lte($endDate)) {
+
+            if ($date->dayOfWeekIso <= 5) {
+                $expectedWorkingDays++;
+            }
+
+            $date->addDay();
+        }
+
+
+        // ==========================================================
+        // EMPLOYEES
+        // ==========================================================
+
+        $users = User::orderBy('name')->get();
+
+
+        // ==========================================================
+        // ATTENDANCES
+        // ==========================================================
+
+        $allAttendances = attendances::whereBetween('date', [
+            $startDate->toDateString(),
+            $endDate->toDateString()
+        ])
+        ->get()
+        ->groupBy('user_id');
+
+
+        // ==========================================================
+        // TASKS
+        // ==========================================================
+
+        $allTasks = Tasks::whereNotNull('end_date')
+            ->get()
+            ->groupBy('userTask');
+
+
+        // ==========================================================
+        // EVALUATION
+        // ==========================================================
+
+        $employees = $users->map(function ($user) use (
+            $allAttendances,
+            $allTasks,
+            $expectedWorkingDays
+        ) {
+
+            /*
+             * ASSIDUITÉ
+             */
+
+            $attendances = $allAttendances->get(
+                $user->id,
+                collect()
+            );
+
+            $presentDays = $attendances
+                ->where('status', 'present')
+                ->count();
+
+            $onTimeDays = $attendances
+                ->where('status', 'present')
+                ->filter(function ($attendance) {
+                    return (int) $attendance->late_minutes <= 0;
+                })
+                ->count();
+
+            $presenceRate = $expectedWorkingDays > 0
+                ? ($presentDays / $expectedWorkingDays) * 100
+                : 0;
+
+            $punctualityRate = $presentDays > 0
+                ? ($onTimeDays / $presentDays) * 100
+                : 0;
+
+            $assiduiteNote = round(
+                ($presenceRate * 0.60) +
+                ($punctualityRate * 0.40),
+                2
+            );
+
+
+            /*
+             * TASK EVALUATION
+             */
+
+            $tasks = $allTasks->get(
+                $user->id,
+                collect()
+            );
+
+            $onTimeTasks = 0;
+            $lateTasks   = 0;
+
+            foreach ($tasks as $task) {
+
+                $endDate = Carbon::parse($task->end_date);
+
+                $status = mb_strtolower(
+                    trim((string) $task->status)
+                );
+
+                $completed = in_array($status, [
+                    'Terminée',
+                   
+                    'done'
+                ]);
+
+                if ($completed && $task->completed_at) {
+
+                    $completedAt = Carbon::parse(
+                        $task->completed_at
+                    );
+
+                    if (
+                        $completedAt->lte(
+                            $endDate->copy()->addMinutes(5)
+                        )
+                    ) {
+                        $onTimeTasks++;
+                    } else {
+                        $lateTasks++;
+                    }
+
+                } elseif (!$completed) {
+
+                    if (now()->gt($endDate->copy()->addDay())) {
+                        $lateTasks++;
+                    }
+                }
+            }
+
+            $evaluatedTasks = $onTimeTasks + $lateTasks;
+
+            $taskNote = $evaluatedTasks > 0
+                ? round(
+                    ($onTimeTasks / $evaluatedTasks) * 100,
+                    2
+                )
+                : 0;
+
+
+            /*
+             * GENERAL NOTE
+             */
+
+            $generalNote = round(
+                ($assiduiteNote * 0.50) +
+                ($taskNote * 0.50),
+                2
+            );
+
+
+            return [
+
+                'user_id' => $user->id,
+
+                'employee_name' => $user->name,
+
+                'assiduite_note' => $assiduiteNote,
+
+                'task_note' => $taskNote,
+
+                'general_note' => $generalNote,
+
+            ];
+        });
+
+
+        return response()->json([
+            'success' => true,
+            'month' => $month,
+            'employees' => $employees->values()
+        ]);
+
+    } catch (\Exception $e) {
+
+        return response()->json([
+            'success' => false,
+            'message' => $e->getMessage()
+        ], 500);
+    }
 }
 }

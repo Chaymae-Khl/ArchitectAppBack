@@ -121,6 +121,11 @@ class ProjectPublicController extends Controller
             'intervenants.*' => [
                 'exists:_intervenants,id'
             ],
+            'status' => [
+                'nullable',
+                'string',
+                'in:En cours,Realisé,Annulé'
+            ],
 
             /*
             |--------------------------------------------------------------------------

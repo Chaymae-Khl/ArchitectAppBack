@@ -51,11 +51,14 @@ Route::post('/attendance/check-in', [AttendancerController::class, 'checkIn']);
 Route::get('/attendance/today/ListeOfPresentsAndAbsenceForEmployee', [AttendancerController::class, 'ListeOfPresentsAndAbsenceForEmployee']);
 Route::get('/attendance/today-checkin-time', [AttendancerController::class, 'getTodayCheckInTime'])->middleware('auth');
 Route::post('/attendance/checkout',[AttendancerController::class, 'checkout']);
-Route::get(
-        '/attendance/asiduite',
-        [AttendancerController::class, 'getMyAsiduite']
-    );    
+Route::get('/attendance/asiduite', [AttendancerController::class, 'getMyAsiduite' ]);  
+Route::get('/employeeGeneraleEvaluation',[AttendancerController::class, 'getAllEmployeesEvaluation']);   
         
+        
+     
+       
+      
+         
        
 //Conge routes
 Route::post('/CreateConge', [CongeController::class, 'addConge']);
@@ -212,6 +215,10 @@ Route::post('/collaboration/{collaborationId}/comments', [ProjectController::cla
 Route::get('/projects/statistics', [ProjectController::class, 'getProjectStatistics']);
 
  
+ Route::get(
+    '/projects/project-invoicing-stats',
+    [ProjectController::class, 'getProjectInvoicingStats']
+);
 
 
     // Document management sub-routes

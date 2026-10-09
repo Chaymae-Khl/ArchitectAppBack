@@ -33,6 +33,7 @@ use App\Models\PhotosChantier;
 use App\Models\Collaboration;
 use App\Models\phaseEtudesubphaseSeance;
 use App\Models\CollaborationComment;
+use App\Models\Facture;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -80,7 +81,7 @@ class ProjectController extends Controller
             'delai_phase_etude' => 'nullable',
             'intervenants' => 'sometimes|array',
             'intervenants.*' => 'exists:_intervenants,id',
-
+             'status' => 'nullable|string|in:En cours,Realisé,Annulé',
         ]);
 
         $project = $this->service->create($validated);
@@ -187,6 +188,7 @@ public function update(Request $request, $uuid): JsonResponse
 
             'Architectcontractfilepath' => 'nullable',
 
+             'status' => 'nullable',
 
             /*
             |--------------------------------------------------------------------------
@@ -3606,8 +3608,20 @@ public function getProjectsTimelineInfo(): JsonResponse
 public function getProjectStatistics(): JsonResponse
 {
     try {
-        // Total projects
-        $totalProjects = Project::count();
+        // Total projects privee 
+        $totalProjects = Project::whereNull('offerPub_id')->count() ;
+         // Total projects public 
+        $totalProjectspublic = Project::whereNotNull('offerPub_id')->count() ;
+        //All projects count
+        $allProjectsCount = Project::count();
+
+        //the repartition by type of project
+        $privateProjectsPercentage = $allProjectsCount > 0
+            ? round(($totalProjects / $allProjectsCount) * 100, 2)
+            : 0;
+        $publicProjectsPercentage = $allProjectsCount > 0
+            ? round(($totalProjectspublic / $allProjectsCount) * 100, 2)
+            : 0;
         
         // Completed projects (DateFinTravaux is not null)
         $completedProjects = Project::whereHas('chantier.TimingChantier', function ($query) {
@@ -3618,6 +3632,16 @@ public function getProjectStatistics(): JsonResponse
         $inProgressProjects = Project::whereHas('chantier.TimingChantier', function ($query) {
             $query->whereNull('DateFinTravaux');
         })->count();
+
+
+        //Project Encours
+        $onGoingProjects = Project::where('status', 'En cours')->count();
+
+        //Project Completed
+        $completedProjects = Project::where('status', 'Terminé')->count();
+
+        //project Annule
+        $cancelledProjects = Project::where('status', 'Annulé')->count();
         
         // Alternative calculation for in progress (total - completed)
         // $inProgressProjects = $totalProjects - $completedProjects;
@@ -3626,11 +3650,23 @@ public function getProjectStatistics(): JsonResponse
             'status' => 'success',
             'data' => [
                 'total_projects' => $totalProjects,
+                'total_projects_public' => $totalProjectspublic,
+                'total_projects_all' => $allProjectsCount,
+                'private_projects_percentage' => $privateProjectsPercentage,
+                'public_projects_percentage' => $publicProjectsPercentage,
+                'topProjectTypeMessage'=>'Les projets publics représentent '
+      .$publicProjectsPercentage.'%'.
+      ' du portefeuille de projets, tandis que les projets privés représentent '
+      .$privateProjectsPercentage.'%'.
+      ' du portefeuille de projets.',
                 'in_progress_projects' => $inProgressProjects,
                 'completed_projects' => $completedProjects,
                 'completion_rate' => $totalProjects > 0 
                     ? round(($completedProjects / $totalProjects) * 100, 2) 
-                    : 0
+                    : 0,
+                'on_going_projects' => $onGoingProjects,
+                'completed_projects_status' => $completedProjects,
+                'cancelled_projects' => $cancelledProjects
             ]
         ], 200);
         
@@ -3644,4 +3680,22 @@ public function getProjectStatistics(): JsonResponse
         ], 500);
     }
 }
+
+ public function getProjectInvoicingStats(): JsonResponse
+    {
+        // Projects that have at least one paid invoice
+        $projectsFactures = Project::whereHas('offer.factures', function ($query) {
+            $query->where('statut', 'Payée');
+        })->count();
+
+        // Projects that have not yet been invoiced
+        $projectsAFacturer = Project::whereDoesntHave('offer.factures')
+            ->count();
+
+        return response()->json([
+            'projects_factures' => $projectsFactures,
+            'projects_a_facturer' => $projectsAFacturer,
+            'total_projects' => Project::count(),
+        ]);
+    }
 }
