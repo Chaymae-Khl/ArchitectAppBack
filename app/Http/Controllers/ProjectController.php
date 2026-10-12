@@ -3698,4 +3698,71 @@ public function getProjectStatistics(): JsonResponse
             'total_projects' => Project::count(),
         ]);
     }
+
+
+
+
+    public function getFinancialPerformance(): JsonResponse
+    {
+        $year = now()->year;
+
+        // Initialize all months to zero
+        $caProjets = array_fill(1, 12, 0);
+        $facture = array_fill(1, 12, 0);
+
+        /*
+         * CA projets:
+         * Sum of estimated TTC amounts for projects
+         * created during each month.
+         */
+        $projects = Project::with([
+            'offer:id,estimation_prov_TTC'
+        ])
+            ->whereYear('created_at', $year)
+            ->get();
+
+        foreach ($projects as $project) {
+            $month = (int) $project->created_at->format('n');
+
+            $caProjets[$month] += (float) (
+                $project->offer?->estimation_prov_TTC ?? 0
+            );
+        }
+
+        /*
+         * Facturé:
+         * Sum of invoice TTC amounts grouped by
+         * invoice date.
+         */
+        $invoices = Facture::whereYear('date_facturation', $year)
+            ->get(['date_facturation', 'montant_ttc']);
+
+        foreach ($invoices as $invoice) {
+            if (!$invoice->date_facturation) {
+                continue;
+            }
+
+            $month = (int) $invoice->date_facturation->format('n');
+
+            $facture[$month] += (float) $invoice->montant_ttc;
+        }
+
+        return response()->json([
+            'year' => $year,
+            'labels' => [
+                'Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin',
+                'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'
+            ],
+            'datasets' => [
+                [
+                    'label' => 'CA projets',
+                    'data' => array_values($caProjets),
+                ],
+                [
+                    'label' => 'Facturé',
+                    'data' => array_values($facture),
+                ],
+            ],
+        ]);
+    }
 }

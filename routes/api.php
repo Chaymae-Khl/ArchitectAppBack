@@ -214,6 +214,10 @@ Route::get('/projects/{projectId}/collaboration', [ProjectController::class, 'ge
 Route::post('/collaboration/{collaborationId}/comments', [ProjectController::class, 'addCollaborationComment']);
 Route::get('/projects/statistics', [ProjectController::class, 'getProjectStatistics']);
 
+Route::get(
+    '/project-statistics/financial-performance',
+    [ProjectController::class, 'getFinancialPerformance']
+);
  
  Route::get(
     '/projects/project-invoicing-stats',
