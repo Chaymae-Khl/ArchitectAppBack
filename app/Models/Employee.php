@@ -23,20 +23,37 @@ class Employee extends Model
         'Type_contract',
         'Salaire',
         'Photo',
-        // Diplôme
-        'Date_Obtention',
-        'etablissement',
-        'ville',
-        'Document_Diplome',
-        // Documents
-        'Document_CIN',
-        'Document_CNSS',
-        'Document_Contract',
+          
         'Situation',
         'TypeSalarie',
         'NbrEnfant',
         'masseSalarialeId',
-        'RIB'
+        'RIB',
+        // Documents
+        'Document_CIN',
+        'Document_CNSS',
+        'Document_Contract',
+        
+        'Document_CV',
+
+      // Diplôme
+        'Date_Obtention',
+        'etablissement',
+        'ville',
+        'Document_Diplome',
+
+        //CV
+        'formation',
+        'experience',
+        'competence',
+
+
+        //Attestation Assurance
+        'Num_police',
+        'dateDebut',
+        'dateFin',
+        'Assurance_Doc'
+
     ];
 
     /** 🔹 Relationships */

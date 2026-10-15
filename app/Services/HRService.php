@@ -188,7 +188,7 @@ public function getAllEmployeesWithPoste()
     return [
         'id' => $employee->id,
         'name' => $employee->user?->name,
-        'Salaire' => $employee->MasseSalariale?->Salaire,
+        'Salaire' => $employee->Salaire,
         'Avantage' => $employee->MasseSalariale?->Avantage,
         'ChargeSociale' => $employee->MasseSalariale?->ChargeSociale
     ];

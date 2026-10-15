@@ -127,6 +127,19 @@ class HRController extends Controller
             'Situation' => 'nullable|string|max:100',
             'TypeSalarie' => 'nullable|string|max:100',
             'NbrEnfant' => 'nullable|string|max:100',
+
+              'formation',
+        'experience',
+        'competence',
+
+
+        //Attestation Assurance
+        'Num_police'=> 'nullable',
+        'dateDebut'=> 'nullable|date',
+        'dateFin'=> 'nullable|date',
+        'Assurance_Doc'=> 'nullable', 
+        'Document_CV'=> 'nullable',
+
         ]);
 
         $employee = $this->hrService->updateEmployee($userId, $validated);
@@ -264,7 +277,14 @@ try {
             'Situation_Familiale', 'Date_Embauche', 'Fonction', 'N_cnss',
             'Type_contract', 'Salaire', 'Photo', 'Date_Obtention',
             'etablissement', 'ville', 'Document_Diplome', 'Document_CIN',
-            'Document_CNSS', 'Document_Contract', 'Situation','TypeSalarie','NbrEnfant','RIB'
+            'Document_CNSS', 'Document_Contract', 'Situation','TypeSalarie','NbrEnfant','RIB',  'formation',
+        'experience',
+        'competence','Num_police',
+        'dateDebut',
+        'dateFin',
+        'Assurance_Doc',
+          'Document_CV',
+
         ];
 
        foreach ($employeeAllowed as $field) {
