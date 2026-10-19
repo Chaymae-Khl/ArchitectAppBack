@@ -5,16 +5,21 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Interfaces\HRServiceInterface;
+use App\Interfaces\EmployeeSalaryHistoryInterface;
 use App\Models\Employee;
+use App\Models\EmployeeSalaryHistory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 class HRController extends Controller
 { 
    protected $hrService;
+   protected $SalaryHistoryService;
 
-    public function __construct(HRServiceInterface $hrService)
+    public function __construct(HRServiceInterface $hrService,EmployeeSalaryHistoryInterface $SalaryHistoryService )
     {
         $this->hrService = $hrService;
+        $this->SalaryHistoryService = $SalaryHistoryService;
+
     }
 
     // Users Management
@@ -127,24 +132,21 @@ class HRController extends Controller
             'Situation' => 'nullable|string|max:100',
             'TypeSalarie' => 'nullable|string|max:100',
             'NbrEnfant' => 'nullable|string|max:100',
-
-              'formation',
-        'experience',
-        'competence',
-
-
-        //Attestation Assurance
-        'Num_police'=> 'nullable',
-        'dateDebut'=> 'nullable|date',
-        'dateFin'=> 'nullable|date',
-        'Assurance_Doc'=> 'nullable', 
-        'Document_CV'=> 'nullable',
-
+            'formation',
+            'experience',
+            'competence',
+            //Attestation Assurance
+            'Num_police'=> 'nullable',
+            'dateDebut'=> 'nullable|date',
+            'dateFin'=> 'nullable|date',
+            'Assurance_Doc'=> 'nullable|file|mimes:pdf,jpeg,png,jpg|max:5120', 
+            'Document_CV'=> 'nullable|file|mimes:pdf,jpeg,png,jpg|max:5120',
+             
+              
         ]);
-
+ 
         $employee = $this->hrService->updateEmployee($userId, $validated);
-
-        return response()->json([
+         return response()->json([
             'message' => 'Employee and user information updated successfully',
             'employee' => $employee
         ]);
@@ -193,7 +195,9 @@ $employee = Employee::where('user_id', $userId)->first();
         'Document_Diplome' => 'employees/documents/diplomas',
         'Document_CIN' => 'employees/documents/cin',
         'Document_CNSS' => 'employees/documents/cnss',
-        'Document_Contract' => 'employees/documents/contracts'
+        'Document_Contract' => 'employees/documents/contracts',
+          'Assurance_Doc' => 'employees/documents/assurance',
+    'Document_CV' => 'employees/documents/cv',
     ];
 
     if (!array_key_exists($fieldName, $fileFields)) {
@@ -263,13 +267,15 @@ try {
         }
 
         // Handle file uploads
-        $fileFields = [
-            'Photo' => 'employees/photos',
-            'Document_Diplome' => 'employees/documents/diplomas',
-            'Document_CIN' => 'employees/documents/cin',
-            'Document_CNSS' => 'employees/documents/cnss',
-            'Document_Contract' => 'employees/documents/contracts'
-        ];
+       $fileFields = [
+    'Photo'            => 'employees/photos',
+    'Document_Diplome' => 'employees/documents/diplomas',
+    'Document_CIN'     => 'employees/documents/cin',
+    'Document_CNSS'    => 'employees/documents/cnss',
+    'Document_Contract'=> 'employees/documents/contracts',
+    'Assurance_Doc'    => 'employees/documents/assurance',
+    'Document_CV'      => 'employees/documents/cv',
+];
 
         $employeeData = [];
         $employeeAllowed = [
@@ -292,40 +298,87 @@ try {
                     $employeeData[$field] = $data[$field];
                 }
             }
-
+$filesToDelete = [];
             // Handle file uploads from request
-            foreach ($fileFields as $field => $path) {
-                if ($request->hasFile($field)) {
-                    \Log::info("Processing file upload for field: {$field}");
+           foreach ($fileFields as $field => $path) {
+    if (!$request->hasFile($field)) {
+        continue;
+    }
 
-                    // Create the target directory if it doesn't exist
-                    $targetDir = public_path("documents/employees/{$employee->id}/{$path}/");
-                    if (!File::exists($targetDir)) {
-                        File::makeDirectory($targetDir, 0755, true);
-                    }
+    $file = $request->file($field);
 
-                    // Delete old file if exists
-                    if ($employee->$field && File::exists(public_path($employee->$field))) {
-                        File::delete(public_path($employee->$field));
-                    }
+    $targetDir = public_path(
+        "documents/employees/{$employee->id}/{$path}"
+    );
 
-                    $file = $request->file($field);
-                    // Generate a unique filename
-                    $filename = time() . '_' . uniqid() . '_' . $file->getClientOriginalName();
-                    
-                    // Move the file to the public directory
-                    $file->move($targetDir, $filename);
-                    
-                    // The relative path to store in database
-                    $relativePath = "documents/employees/{$employee->id}/{$path}/{$filename}";
-                    $employeeData[$field] = $relativePath;
+    if (!File::exists($targetDir)) {
+        File::makeDirectory($targetDir, 0755, true);
+    }
 
-                    \Log::info("File stored at: {$relativePath}");
-                }
-            }
+    $filename = time() . '_' . uniqid() . '_' .
+        preg_replace(
+            '/[^A-Za-z0-9._-]/',
+            '_',
+            $file->getClientOriginalName()
+        );
 
-            $employee->update($employeeData);
+    $file->move($targetDir, $filename);
 
+    $relativePath = "documents/employees/{$employee->id}/{$path}/{$filename}";
+
+    // Keep the previous path for replacement.
+    $oldPath = $employee->$field;
+
+    $employeeData[$field] = $relativePath;
+
+    // Delete the old file only after the database update succeeds.
+    // The deletion is performed below, after $employee->update().
+    $filesToDelete[$field] = $oldPath;
+}
+
+   // Capture the current salary BEFORE updating the employee
+            $oldSalary = $employee->Salaire;
+
+            // Determine the salary submitted by the form
+            $newSalary = array_key_exists('Salaire', $employeeData)
+                ? $employeeData['Salaire']
+                : $oldSalary;
+
+            // Check whether the salary has actually changed
+            $salaryChanged = $newSalary !== null
+                && $oldSalary !== null
+                && (float) $oldSalary !== (float) $newSalary;
+
+            // Update employee information
+           $oldSalary = (float) $employee->Salaire;
+
+$newSalary = array_key_exists('Salaire', $employeeData)
+    ? (float) $employeeData['Salaire']
+    : $oldSalary;
+
+$salaryChanged = $oldSalary !== $newSalary;
+
+if ($salaryChanged) {
+    $effectiveDate = $data['startDate'] ?? now()->toDateString();
+
+    // Close the currently active salary history record, if one exists.
+    EmployeeSalaryHistory::where('empoyee_id', $employee->id)
+        ->whereNull('endPeriod')
+        ->update([
+            'endPeriod' => $effectiveDate,
+        ]);
+
+    // Register the new salary as the active salary history record.
+    EmployeeSalaryHistory::create([
+        'empoyee_id' => $employee->id,
+        'salaire' => $newSalary,
+        'startPeriod' => $effectiveDate,
+        'endPeriod' => null,
+    ]);
+}
+
+// Update the employee's current salary and other information.
+$employee->update($employeeData);
             \Log::info('Employee updated successfully with files');
 
             return response()->json([
@@ -378,5 +431,10 @@ try {
     return response()->json([
         'demandes' => $demandes
     ]);
+}
+
+
+public function deleteHistorySalaryOfEmployee($id){
+return response()->json(['deleted' => $this->SalaryHistoryService->DeleteHistory($id)]);
 }
 }

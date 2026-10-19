@@ -16,7 +16,7 @@ class HRService implements HRServiceInterface
     // Users Management
     public function getAllUsers()
     {
-        return User::with('roles','employee.MasseSalariale')->orderBy('created_at', 'desc')->get();
+        return User::with('roles','employee.MasseSalariale','employee.salaireHistory')->orderBy('created_at', 'desc')->get();
     }
 
     public function assignRoleToUser(int $userId, string $role)
@@ -83,13 +83,15 @@ class HRService implements HRServiceInterface
             }
 
             // Handle file uploads
-            $fileFields = [
-                'Photo' => 'employees/photos',
-                'Document_Diplome' => 'employees/documents/diplomas',
-                'Document_CIN' => 'employees/documents/cin',
-                'Document_CNSS' => 'employees/documents/cnss',
-                'Document_Contract' => 'employees/documents/contracts'
-            ];
+        $fileFields = [
+    'Photo'           => 'employees/photos',
+    'Document_Diplome' => 'employees/documents/diplomas',
+    'Document_CIN'     => 'employees/documents/cin',
+    'Document_CNSS'    => 'employees/documents/cnss',
+    'Document_Contract'=> 'employees/documents/contracts',
+    'Assurance_Doc'    => 'employees/documents/assurance',
+    'Document_CV'      => 'employees/documents/cv',
+];
 
             $employeeData = [];
             $employeeAllowed = [

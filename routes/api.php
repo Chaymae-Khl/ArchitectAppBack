@@ -291,6 +291,13 @@ Route::get('/hr/getAllEmployeesDocs', [HRController::class, 'GetAllEmployeesDocs
 Route::get('/hr/getNumberofUSersEmployee', [HRController::class, 'getNumberofUSersEmployee']);
 Route::get('/hr/Alldemandes-conge-docs', [HRController::class, 'getAllDemandes']);
 
+
+
+
+// Employee salary history routes 
+Route::delete('/salaryHistory/delete/{id}', [HRController::class, 'deleteHistorySalaryOfEmployee']);
+
+
 //Paie salariee routes 
 Route::post('/createMasseSalariale', [SalarieePaieController::class, 'createMasseSalarialeFunction']);
 Route::get('/GetAllMasseSalariale', [SalarieePaieController::class, 'GetAllMasseSalariale']);

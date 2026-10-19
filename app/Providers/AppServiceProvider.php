@@ -56,6 +56,8 @@ use App\Interfaces\DashboardInterface;
 use App\Services\DashboardService;
 use App\Interfaces\OfferPublicInterface;
 use App\Services\OfferPublicService;
+use App\Interfaces\EmployeeSalaryHistoryInterface;
+use App\Services\EmployeeSalaryHistoryService;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -88,6 +90,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(DemandeDocInterface::class, DemandeDocService::class);
         $this->app->bind(DashboardInterface::class, DashboardService::class);
         $this->app->bind(OfferPublicInterface::class, OfferPublicService::class);
+        $this->app->bind(EmployeeSalaryHistoryInterface::class, EmployeeSalaryHistoryService::class);
 
 
         }
