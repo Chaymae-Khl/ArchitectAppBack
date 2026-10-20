@@ -116,12 +116,12 @@ public function uploadSignedCongeDocument($file, $userId, $congeId)
     $conge->delete();
     }
 
-       public function validateConge($congeId)
+       public function validateConge($congeId,$status)
 {
     $conge = Conge::findOrFail($congeId);
 
     $conge->update([
-        'status' => 'Validé'
+        'status' => $status
     ]);
 
     return $conge;

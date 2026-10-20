@@ -74,11 +74,7 @@ class Employee extends Model
     {
         return $this->hasMany(Employee::class, 'manager_id');
     }
-
-     public function SalaryHistory()
-    {
-        return $this->hasMany(EmployeeSalaryHistory::class, 'empoyee_id');
-    }
+ 
     public function payments()
 {
     return $this->hasMany(SalariePaie::class, 'employe_id');

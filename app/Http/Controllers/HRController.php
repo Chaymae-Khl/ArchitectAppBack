@@ -437,4 +437,17 @@ $employee->update($employeeData);
 public function deleteHistorySalaryOfEmployee($id){
 return response()->json(['deleted' => $this->SalaryHistoryService->DeleteHistory($id)]);
 }
+
+
+
+//masse salariale
+ public function getMasseSalariale()
+{
+    $massesalariale = $this->hrService->getMasseSalariale();
+
+    return response()->json([
+        'massesalariale' => $massesalariale
+    ]);
+}
+
 }

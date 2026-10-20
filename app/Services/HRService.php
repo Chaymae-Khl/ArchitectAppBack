@@ -332,4 +332,30 @@ public function getBithdays()
         ->sortByDesc('created_at')
         ->values();
 }
+
+     public function getMasseSalariale()
+    {
+        $employees = Employee::with('user')
+            ->whereNotNull('Salaire')
+            ->get()
+            ->map(function ($employee) {
+                return [
+                    'id' => $employee->id,
+                    'nom' => $employee->user
+                        ? $employee->user->name
+                        : 'N/A',
+                    'poste' => $employee->MasseSalariale?->Rubrique,
+                    'salaire' => (float) $employee->Salaire,
+                ];
+            });
+
+        $totalSalaires = $employees->sum('salaire');
+
+        return response()->json([
+            'employees' => $employees,
+            'total_salaries' => $totalSalaires,
+            'total_employees' => $employees->count(),
+        ]);
+    }
+
 }

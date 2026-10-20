@@ -71,9 +71,12 @@ class CongeController extends Controller
             'message' => 'Conge deleted successfully'
         ]);
     }
-        public function validateCongeRequest($id)
+        public function validateCongeRequest(Request $request,$id)
     {
-        $this->CongeService->validateConge($id);
+         $validated = $request->validate([
+            'status' => 'required|string|max:255',
+        ]);
+        $this->CongeService->validateConge($id,$validated['status']);
         return response()->json([
             'message' => 'Conge Validated successfully'
         ]);

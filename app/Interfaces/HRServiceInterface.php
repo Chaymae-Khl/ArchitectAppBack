@@ -34,4 +34,9 @@ interface HRServiceInterface
     public function getBithdays();
     public function getNUmber_Users_Employee();
     public function getAllDemandes();
+
+
+    //get masse saalriale
+
+    public function getMasseSalariale();
 }
