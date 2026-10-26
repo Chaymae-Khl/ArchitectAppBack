@@ -3765,4 +3765,125 @@ public function getProjectStatistics(): JsonResponse
             ],
         ]);
     }
+
+
+    public function getProjectStatisticsByid($projectId): JsonResponse
+    {
+        $project = Project::where('uuid', $projectId)->with([
+            'chantier.VisiteChantier',
+            'chantier.TimingChantier.ArretChantier',
+            'phaseEtude.moMeetings',
+            'phaseEtude.subphases.seances',
+            'offer',
+            'offerPublic'
+        ])->firstOrFail();
+
+        // Statistics for the construction site
+        $chantier = $project->chantier;
+
+        $nombreVisites = $chantier
+            ? $chantier->VisiteChantier->count()
+            : 0;
+
+        $nombreArrets = $chantier
+            ? ($chantier->TimingChantier?->ArretChantier->count() ?? 0)
+            : 0;
+
+        // Statistics for meetings with the project owner (MO)
+        $phaseEtude = $project->phaseEtude;
+
+        $nombreReunions = $phaseEtude
+            ? $phaseEtude->moMeetings->count()
+            : 0;
+
+        // Initialize the four study phases
+        $phases = [
+            'APS' => [
+                'nombre_seances' => 0,
+                'heures_passees' => 0,
+            ],
+            'APD' => [
+                'nombre_seances' => 0,
+                'heures_passees' => 0,
+            ],
+            'DCE' => [
+                'nombre_seances' => 0,
+                'heures_passees' => 0,
+            ],
+            'PE' => [
+                'nombre_seances' => 0,
+                'heures_passees' => 0,
+            ],
+        ];
+
+        $totalHeures = 0;
+
+        if ($phaseEtude) {
+            foreach ($phaseEtude->subphases as $subphase) {
+                $type = strtoupper(trim($subphase->name));
+
+                // Ignore subphases other than APS, APD, DCE and PE
+                if (!array_key_exists($type, $phases)) {
+                    continue;
+                }
+
+                $seances = $subphase->seances;
+
+                $nombreSeances = $seances->count();
+
+                // Assumes duree is stored as a numeric number of hours
+                $heures = $seances->sum(
+                    fn ($seance) => (float) ($seance->duree ?? 0)
+                );
+
+                $phases[$type]['nombre_seances'] += $nombreSeances;
+
+                $phases[$type]['heures_passees'] += $heures;
+
+                $totalHeures += $heures;
+            }
+        }
+
+        // Format the values for the API response
+        foreach ($phases as &$phase) {
+            $phase['heures_passees'] = round(
+                $phase['heures_passees'],
+                2
+            );
+        }
+        unset($phase);
+$resume = "Ce projet compte {$nombreVisites} visite(s) de chantier, "
+    . "{$nombreReunions} réunion(s) avec le maître d’ouvrage et "
+    . "{$nombreArrets} arrêt(s) de chantier. "
+    . "Concernant les phases d’étude, "
+    . "l’APS totalise {$phases['APS']['nombre_seances']} séance(s) "
+    . "pour {$phases['APS']['heures_passees']} heure(s), "
+    . "l’APD {$phases['APD']['nombre_seances']} séance(s) "
+    . "pour {$phases['APD']['heures_passees']} heure(s), "
+    . "le DCE {$phases['DCE']['nombre_seances']} séance(s) "
+    . "pour {$phases['DCE']['heures_passees']} heure(s) et "
+    . "la phase PE {$phases['PE']['nombre_seances']} séance(s) "
+    . "pour {$phases['PE']['heures_passees']} heure(s). "
+    . "Au total, {$totalHeures} heure(s) ont été consacrées aux phases d’étude.";
+        return response()->json([
+            'success' => true,
+            'project_id' =>  $project->project_id_Format,
+            'title' => $project->offer?->project_title_prov ?? $project->offerPublic?->project_title_prov,
+            'chantier' => [
+                'nombre_visites' => $nombreVisites,
+                'nombre_arrets' => $nombreArrets,
+            ],
+
+            'reunions' => [
+                'nombre_reunions_mo' => $nombreReunions,
+            ],
+
+            'phases_etude' => $phases,
+
+            'total_heures_passees' => round($totalHeures, 2),
+            'resume' => $resume,
+
+        ]);
+          
+    }
 }

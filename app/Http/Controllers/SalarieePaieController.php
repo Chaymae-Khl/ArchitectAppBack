@@ -150,8 +150,9 @@ $data = $request->except('fiche_paie');
         $paie = $this->service->createSalariePaie($data);
 
         // get employee name
-        $employee = Employee::find($request->employe_id)->with('user')->first();
-        $employeeName = $employee->user->name;
+     $employee = Employee::with('user')->findOrFail($request->employe_id);
+
+$employeeName = $employee->user?->name ?? 'Employé inconnu';
 // calculate the charge patronale CNSS (DO NOT CHANGE)
 $salaire_brut= $paie->salaire_brut;
 $plafond = min($salaire_brut, 6000);
@@ -165,12 +166,35 @@ $cnss_patronal = $cnss + $amo + $alloc + $tfp;
 // ===============================
 // ACCOUNTS IDS
 // ===============================
-$Idcompt1 = PlanComptable::where('numero', '61710000')->first()->id; // Salary expense
-$Idcompt2 = PlanComptable::where('numero', '44320000')->first()->id; // Net payable
-$Idcompt3 = PlanComptable::where('numero', '44410000')->first()->id; // CNSS payable
-$Idcompt4 = PlanComptable::where('numero', '44520000')->first()->id; // IR
-$Idcompt5 = PlanComptable::where('numero', '61740000')->first()->id; // Employer charges
-$Idcompt6 = PlanComptable::where('numero', '51410000')->first()->id; // Employer charges
+$accounts = [
+    '61710000' => 'Compte de charge de salaire',
+    '44320000' => 'Compte salaire net à payer',
+    '44410000' => 'Compte CNSS à payer',
+    '44520000' => 'Compte IR',
+    '61740000' => 'Compte charges patronales',
+    '51410000' => 'Compte bancaire',
+];
+
+$accountIds = [];
+
+foreach ($accounts as $numero => $description) {
+    $account = PlanComptable::where('numero', $numero)->first();
+
+    if (!$account) {
+        throw new \RuntimeException(
+            "Compte comptable introuvable : {$numero} ({$description})"
+        );
+    }
+
+    $accountIds[$numero] = $account->id;
+}
+
+$Idcompt1 = $accountIds['61710000'];
+$Idcompt2 = $accountIds['44320000'];
+$Idcompt3 = $accountIds['44410000'];
+$Idcompt4 = $accountIds['44520000'];
+$Idcompt5 = $accountIds['61740000'];
+$Idcompt6 = $accountIds['51410000'];
 
 
  

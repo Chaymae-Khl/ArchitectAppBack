@@ -118,7 +118,7 @@ public function DeleteEntriesForFact($id){
  //journal Banque
  public function createEntriesForSalarieePayement(array $entries)
 {
-    $journal = journals::find(6);
+    $journal = journals::find(5);
     $savedEntries = [];
 
   foreach ($entries as $data) {

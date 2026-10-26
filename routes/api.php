@@ -138,7 +138,10 @@ Route::post('/projects/{projectUuid}/upload-contrat-signe', [ProjectController::
 Route::get('/projects/{projectUuid}/getAdvancementInfos', [ProjectController::class, 'getProjectTimelineInfo']);
 Route::get('/projects/getProjectsAdvancementInfos', [ProjectController::class, 'getProjectsTimelineInfo']);
 Route::get('/projects/getProjectsInfosForSelect', [ProjectController::class, 'getAllProjectsinfoForSelect']);
-  
+Route::get(
+    '/projects/{projectId}/statisticsById',
+    [ProjectController::class, 'getProjectStatisticsByid']
+);
   //Projrct public routes
 Route::post('/projectPublic-create', [ProjectPublicController::class, 'store']);
 Route::get('/projectsPublics', [ProjectPublicController::class, 'index']);
