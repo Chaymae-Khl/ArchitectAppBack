@@ -115,6 +115,8 @@ class ProjectController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+
+        
     }
     public function ProjectMapInfo(): JsonResponse
 {
