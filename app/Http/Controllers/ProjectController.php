@@ -884,6 +884,8 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
             'meetings.*.id' => 'nullable|exists:m_o__meetings,id',
             'meetings.*.Date_Reunion' => 'nullable|date',
             'meetings.*.Lieu_Reunion' => 'nullable|string',
+            'meetings.*.Object' => 'nullable|string',
+            'meetings.*.presents' => 'nullable',
             'meetings.*.Doc' => 'nullable',
             'meetings.*.Doc_url' => 'nullable|string',
 
@@ -949,6 +951,8 @@ public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonR
             $meetingDataToSave = [
                 'Date_Reunion' => $meetingData['Date_Reunion'] ?? null,
                 'Lieu_Reunion' => $meetingData['Lieu_Reunion'] ?? null,
+                'Object' => $meetingData['Object'] ?? null,
+                'presents' => $meetingData['presents'] ?? null,
                 'project_phase_etude_id' => $phaseEtude->id
             ];
 

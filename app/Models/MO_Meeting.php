@@ -14,6 +14,8 @@ class MO_Meeting extends Model
         'project_phase_etude_id',
         'Date_Reunion',
         'Lieu_Reunion',
+        'Object',
+        'presents',
         'Doc'
     ];
 
