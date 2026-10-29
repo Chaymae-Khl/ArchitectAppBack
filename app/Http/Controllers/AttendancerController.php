@@ -464,7 +464,7 @@ public function checkout(Request $request)
 
 public function getMyAsiduite(Request $request)
 {
-    $userId = auth()->id();
+    $userId = $request->id;
 
     // ==========================================================
     // MOIS

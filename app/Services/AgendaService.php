@@ -561,9 +561,9 @@ public function getYesterdayUserTasks()
         ];
     }
 }
-public function getMyTaskEvaluation()
+public function getMyTaskEvaluation($id)
 {
-    $userId = Auth::id();
+    $userId = $id;
 
     $tasks = Tasks::where('userTask', $userId)
         ->whereNotNull('end_date')

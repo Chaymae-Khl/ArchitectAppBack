@@ -166,9 +166,9 @@ public function UpdateFieldsForAdvancement(Request $request, $id)
         return response()->json($result, $result['success'] ? 200 : 404);
     }
 
-public function getMyEvaluation()
+public function getMyEvaluation(Request $request)
 {
-    $result = $this->agendaService->getMyTaskEvaluation();
+    $result = $this->agendaService->getMyTaskEvaluation($request->id);
 
     return response()->json(
         $result,
