@@ -145,8 +145,16 @@ class OfferPublicService {
             'Date_lancement',
             'Date_ouverture_plis',
             'Docs_appel_offre_zip',
+            'tableau_honoraires'
         ]);
-
+if ($request->filled('tableau_honoraires')) {
+    $data['tableau_honoraires'] = json_decode(
+        $request->input('tableau_honoraires'),
+        true
+    );
+} else {
+    $data['tableau_honoraires'] = [];
+}
         // Ensure numeric values are properly formatted
         $numericFields = [
              'surface_prov',

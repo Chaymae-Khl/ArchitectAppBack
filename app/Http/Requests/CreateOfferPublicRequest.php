@@ -71,6 +71,8 @@ class CreateOfferPublicRequest extends FormRequest
             'Docs_appel_offre_zip' => 'nullable|file|mimes:zip',
             // Relations (JSON)
             'documents' => 'nullable|json',
+            'tableau_honoraires' => 'nullable|json',
+
             'maitreOuvrageSections' => 'nullable|json',
             'foncierSections' => 'nullable|json',
             

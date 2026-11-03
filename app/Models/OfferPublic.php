@@ -39,9 +39,12 @@ class OfferPublic extends Model
         'Docs_appel_offre_zip',
         'documents',
         'statutOffer',
+        'tableau_honoraires'
+
     ];
  protected $casts = [ 
         'documents' => 'array', 
+        'tableau_honoraires' => 'array',
     ];
       public function maitreOuvrageSections()
 {
