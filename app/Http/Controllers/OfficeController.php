@@ -40,10 +40,9 @@ class OfficeController extends Controller
         'BankAccounts' => 'nullable', // Remove json validation
         'email' => 'nullable|email|max:255',
         'phone' => 'nullable|string|max:15',
-        'ras_PersoMorale'=> 'nullable|string|max:15',
-        'Rtva_PersoMorale'=> 'nullable|string|max:15',
-        'ras_PersoPhysiq'=> 'nullable|string|max:15',
-        'Rtva_PersoPhysiq'=> 'nullable|string|max:15',
+         'StatutJuridq'=> 'nullable|string',
+        'RasTva'=> 'nullable|string|max:15',
+        'RasIr'=> 'nullable|string|max:15',
         'chiffreAffaire'=> 'nullable',
         'x'=> 'nullable',
         'y'=> 'nullable',

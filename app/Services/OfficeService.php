@@ -49,7 +49,7 @@ class OfficeService implements OfficeInterface
 
     public function getTauxInfos()
     {
-        return Office::first()->only(['ras_PersoPhysiq', 'Rtva_PersoPhysiq', 'ras_PersoMorale', 'Rtva_PersoMorale']);
+        return Office::first()->only(['StatutJuridq', 'RasTva', 'RasIr']);
     }
     public function storeOrUpdate(array $data, $files = []): Office
     {
