@@ -121,7 +121,10 @@ public function OfferPubExtraInfos()
         'OfferPubExtraInfos_id'
     );
 }
-
+public function notesHonoraires()
+{
+    return $this->hasMany(NoteHonoraire::class);
+}
 
     public static function boot()
     {

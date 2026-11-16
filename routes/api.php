@@ -145,7 +145,8 @@ Route::get(
   //Projrct public routes
 Route::post('/projectPublic-create', [ProjectPublicController::class, 'store']);
 Route::get('/projectsPublics', [ProjectPublicController::class, 'index']);
-
+Route::get('/projects/{uuid}/notes-honoraires', [ProjectPublicController::class, 'GetAllNoteHonoraireByProject']);
+Route::post('/projects/{uuid}/notes-honoraires', [ProjectPublicController::class, 'storeNoteHonoraire']);
 
 //Intervenants routes
 Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updateProjectIntervenants']);
