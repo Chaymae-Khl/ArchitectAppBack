@@ -59,7 +59,8 @@ public function ProjectInfoForMapInfo()
         'Tasks.TaskCreatedByUser:id,name',
         'AdminDocs',
         'offerPublic.maitreOuvrageSections',
-        'OfferPubExtraInfos'
+        'OfferPubExtraInfos',
+        'notesHonoraires',
     ])
     ->first();
 
