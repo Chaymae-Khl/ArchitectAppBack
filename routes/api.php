@@ -149,7 +149,10 @@ Route::get('/projects/{uuid}/notes-honoraires', [ProjectPublicController::class,
 Route::post('/projects/{uuid}/notes-honoraires', [ProjectPublicController::class, 'storeNoteHonoraire']);
 Route::get('/projects/{uuid}/notes-honoraires/next-numero', [ProjectPublicController::class, 'nextNumeroNote']);
 Route::post('/projects/{uuid}/facturation-infos', [ProjectPublicController::class, 'saveFacturationInfos']);
+Route::put('/projects-public/{uuid}/notes-honoraires/{noteUuid}', [ProjectPublicController::class, 'updateNoteHonoraire']);
+   
 
+   
 //Intervenants routes
 Route::put('/projects/{uuid}/intervenants', [ProjectController::class, 'updateProjectIntervenants']);
 Route::get('/projects/{uuid}/intervenants', [ProjectController::class, 'getProjectIntervenants']);
