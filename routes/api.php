@@ -32,9 +32,10 @@ use App\Http\Controllers\OfferPublicController;
 use App\Http\Controllers\ProjectPublicController;
 
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
-
-Route::middleware('auth:sanctum')->group(function () {
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+// routes/api.php
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+Route::middleware('auth:sanctum', 'active')->group(function () {
 Route::get('/AuthUser', [AuthController::class, 'user']);
 Route::get('/AuthUserInfos', [AuthController::class, 'GetAuthuserAllInfos']);
 Route::get('/auth/user/role', [AuthController::class, 'getAuthUserRole']);

@@ -866,254 +866,228 @@ public function deleteDocument($projectId, $docId)
 //add the phase etuse to the project inculding the meetings 
 public function storePhaseEtudeWithMeetings(Request $request, $projectId): JsonResponse
 {
-    try {
-        $validated = $request->validate([
-            'Agent_Projet' => 'nullable|string',
-            'Dessin_Tech' => 'nullable|string',
-            'Agent_Verification' => 'nullable|string',
-            'Date_Debut_phase' => 'nullable|date',
-            'Date_Fin_phase' => 'nullable|date',
-            'Agents_externes' => 'nullable',
-            'evaluation' => 'nullable',
-            'commentaire' => 'nullable',
-            'Numero_Marche' => 'nullable',
-            'Montant_Marche' => 'nullable',
+    // Validation HORS du try : une erreur de validation renvoie un 422 (et non un 500)
+    $validated = $request->validate([
+        'Agent_Projet'       => 'nullable|string',
+        'Dessin_Tech'        => 'nullable|string',
+        'Agent_Verification' => 'nullable|string',
+        'Date_Debut_phase'   => 'nullable|date',
+        'Date_Fin_phase'     => 'nullable|date',
+        'Agents_externes'    => 'nullable',
+        'evaluation'         => 'nullable',
+        'commentaire'        => 'nullable',
+        'Numero_Marche'      => 'nullable',
+        'Montant_Marche'     => 'nullable',
 
-            // Meetings
-            'meetings' => 'nullable|array',
-            'meetings.*.id' => 'nullable|exists:m_o__meetings,id',
-            'meetings.*.Date_Reunion' => 'nullable|date',
-            'meetings.*.Lieu_Reunion' => 'nullable|string',
-            'meetings.*.Object' => 'nullable|string',
-            'meetings.*.presents' => 'nullable',
-            'meetings.*.Doc' => 'nullable',
-            'meetings.*.Doc_url' => 'nullable|string',
+        // Meetings
+        'meetings'                => 'nullable|array',
+        'meetings.*.id'           => 'nullable|integer',
+        'meetings.*.Date_Reunion' => 'nullable|date',
+        'meetings.*.Lieu_Reunion' => 'nullable|string',
+        'meetings.*.Object'       => 'nullable|string',
+        'meetings.*.presents'     => 'nullable',
+        'meetings.*.Doc'          => 'nullable',
+        'meetings.*.Doc_url'      => 'nullable|string',
 
-            // Subphases
-            'subphases' => 'nullable|array',
-            'subphases.*.id' => 'nullable|exists:projectphase_etude_subphases,id',
-            'subphases.*.name' => 'required|in:APS,APD,DCE,PE',
-            'subphases.*.date_debut' => 'nullable|date',
-            'subphases.*.date_fin' => 'nullable|date',
-            'subphases.*.checkList' => 'nullable',
-            'subphases.*.agents' => 'nullable',
-            'subphases.*.documents' => 'nullable',
+        // Subphases
+        'subphases'              => 'nullable|array',
+        'subphases.*.id'         => 'nullable|integer',
+        'subphases.*.name'       => 'required|in:APS,APD,DCE,PE',
+        'subphases.*.date_debut' => 'nullable|date',
+        'subphases.*.date_fin'   => 'nullable|date',
+        'subphases.*.checkList'  => 'nullable',
 
-            // Seances
-            'subphases.*.seances' => 'nullable|array',
-            'subphases.*.seances.*.id' => 'nullable|exists:phase_etudesubphase_seances,id',
-            'subphases.*.seances.*.objet' => 'nullable|string',
-            'subphases.*.seances.*.date_debut' => 'nullable|date',
-            'subphases.*.seances.*.date_fin' => 'nullable|date',
-            'subphases.*.seances.*.duree' => 'nullable',
-            'subphases.*.seances.*.agents' => 'nullable',
-            'subphases.*.seances.*.documents' => 'nullable',
-        ]);
+        // Seances
+        'subphases.*.seances'              => 'nullable|array',
+        'subphases.*.seances.*.id'         => 'nullable|integer',
+        'subphases.*.seances.*.objet'      => 'nullable|string',
+        'subphases.*.seances.*.date_debut' => 'nullable|date',
+        'subphases.*.seances.*.date_fin'   => 'nullable|date',
+        'subphases.*.seances.*.duree'      => 'nullable',
+        'subphases.*.seances.*.agents'     => 'nullable',
+        'subphases.*.seances.*.documents'  => 'nullable',
+    ]);
 
-        $project = $this->service->getoneProjectById($projectId);
-        if (!$project) {
-            return response()->json(['error' => 'Project not found'], 404);
-        }
-
-        // =============================
-        // 1. SAVE PHASE ETUDE
-        // =============================
-        $phaseEtude = ProjectphaseEtude::updateOrCreate(
-            ['project_id' => $project->id],
-            [
-                'Agent_Projet' => $validated['Agent_Projet'] ?? null,
-                'Dessin_Tech' => $validated['Dessin_Tech'] ?? null,
-                'Agent_Verification' => $validated['Agent_Verification'] ?? null,
-                'Date_Debut_phase' => $validated['Date_Debut_phase'] ?? null,
-                'Date_Fin_phase' => $validated['Date_Fin_phase'] ?? null,
-                'Numero_Marche' => $validated['Numero_Marche'] ?? null,
-                'Montant_Marche' => $validated['Montant_Marche'] ?? null,
-                'evaluation'=> $validated['evaluation'] ?? null,
-                'commentaire'=> $validated['commentaire'] ?? null,
-                'Agents_externes' => isset($validated['Agents_externes'])
-                    ? (is_array($validated['Agents_externes'])
-                        ? $validated['Agents_externes']
-                        : json_decode($validated['Agents_externes'], true))
-                    : null,
-            ]
-        );
-
-        // =============================
-        // 2. HANDLE MEETINGS
-        // =============================
-        $existingMeetingIds = [];
-        $createdMeetings = [];
-
-        foreach ($validated['meetings'] ?? [] as $meetingData) {
-
-            $meetingData = (array) $meetingData;
-
-            $meetingDataToSave = [
-                'Date_Reunion' => $meetingData['Date_Reunion'] ?? null,
-                'Lieu_Reunion' => $meetingData['Lieu_Reunion'] ?? null,
-                'Object' => $meetingData['Object'] ?? null,
-                'presents' => $meetingData['presents'] ?? null,
-                'project_phase_etude_id' => $phaseEtude->id
-            ];
-
-            if (isset($meetingData['Doc']) && $meetingData['Doc'] instanceof UploadedFile) {
-                $path = $this->storeMeetingDocument($meetingData['Doc'], $project->id);
-                $meetingDataToSave['Doc'] = $path;
-            } elseif (isset($meetingData['Doc_url'])) {
-                $meetingDataToSave['Doc'] = $meetingData['Doc_url'];
-            }
-
-            if (isset($meetingData['id'])) {
-                $meeting = MO_Meeting::find($meetingData['id']);
-                if ($meeting) {
-                    $meeting->update($meetingDataToSave);
-                }
-            } else {
-                $meeting = $phaseEtude->moMeetings()->create($meetingDataToSave);
-            }
-
-            $existingMeetingIds[] = $meeting->id;
-            $createdMeetings[] = $meeting;
-        }
-
-        MO_Meeting::where('project_phase_etude_id', $phaseEtude->id)
-            ->whereNotIn('id', $existingMeetingIds)
-            ->delete();
-
-        // =============================
-        // 3. HANDLE SUBPHASES + SEANCES
-        // =============================
-        $existingSubphaseIds = [];
-        $createdSubphases = [];
-
-        foreach ($validated['subphases'] ?? [] as $index => $subphaseData) {
-
-            $subphaseData = (array) $subphaseData;
-
-            // Documents
-            $documents = [];
-            if (isset($subphaseData['documents'])) {
-                $documents = is_array($subphaseData['documents'])
-                    ? $subphaseData['documents']
-                    : json_decode($subphaseData['documents'], true) ?? [];
-            }
-
-            // Save subphase
-            $subphaseDataToSave = [
-                'name' => $subphaseData['name'],
-                'date_debut' => $subphaseData['date_debut'] ?? null,
-                'date_fin' => $subphaseData['date_fin'] ?? null,
-                'checkList' => isset($subphaseData['checkList']) ? json_decode($subphaseData['checkList'], true) : [],
-                'agents' => isset($subphaseData['agents']) ? json_decode($subphaseData['agents'], true) : [],
-                'documents' => $documents,
-            ];
-
-            if (isset($subphaseData['id'])) {
-                $subphase = ProjectphaseEtudeSubphase::find($subphaseData['id']);
-                if ($subphase) {
-                    $subphase->update($subphaseDataToSave);
-                }
-            } else {
-                $subphase = $phaseEtude->subphases()->create($subphaseDataToSave);
-            }
-
-            $existingSubphaseIds[] = $subphase->id;
-            $createdSubphases[] = $subphase;
-
-            // ---------------------------
-            // SAVE SEANCES
-            // ---------------------------
-            $existingSeanceIds = [];
-
-           foreach ($subphaseData['seances'] ?? [] as $sIndex => $seanceData) {
-
-    $seanceData = (array) $seanceData;
-
-    // Existing docs
-    $seanceDocuments = [];
-    if (isset($seanceData['documents'])) {
-        $seanceDocuments = is_array($seanceData['documents'])
-            ? $seanceData['documents']
-            : json_decode($seanceData['documents'], true) ?? [];
+    $project = $this->service->getoneProjectById($projectId);
+    if (!$project) {
+        return response()->json(['error' => 'Project not found'], 404);
     }
 
-    // 🔥 IMPORTANT: get files correctly
-    $files = $request->file("subphases.$index.seances.$sIndex.new_documents");
+    try {
+        $phaseEtude = DB::transaction(function () use ($request, $validated, $project) {
 
-    if ($files) {
-        foreach ($files as $file) {
+            // =============================
+            // 1. PHASE ÉTUDE
+            // =============================
+            $phaseEtude = ProjectphaseEtude::updateOrCreate(
+                ['project_id' => $project->id],
+                [
+                    'Agent_Projet'       => $validated['Agent_Projet'] ?? null,
+                    'Dessin_Tech'        => $validated['Dessin_Tech'] ?? null,
+                    'Agent_Verification' => $validated['Agent_Verification'] ?? null,
+                    'Date_Debut_phase'   => $validated['Date_Debut_phase'] ?? null,
+                    'Date_Fin_phase'     => $validated['Date_Fin_phase'] ?? null,
+                    'Numero_Marche'      => $validated['Numero_Marche'] ?? null,
+                    'Montant_Marche'     => $validated['Montant_Marche'] ?? null,
+                    'evaluation'         => $validated['evaluation'] ?? null,
+                    'commentaire'        => $validated['commentaire'] ?? null,
+                    'Agents_externes'    => isset($validated['Agents_externes'])
+                        ? $this->decodeJsonField($validated['Agents_externes'])
+                        : null,
+                ]
+            );
 
-            if ($file && $file->isValid()) {
+            // =============================
+            // 2. RÉUNIONS
+            // =============================
+            $keptMeetingIds = [];
 
-                $path = $this->storeSubphaseDocument(
-                    $file,
-                    $project->id,
-                    $subphaseData['name']
+            foreach ($validated['meetings'] ?? [] as $meetingData) {
+                $meetingData = (array) $meetingData;
+
+                $meetingToSave = [
+                    'Date_Reunion' => $meetingData['Date_Reunion'] ?? null,
+                    'Lieu_Reunion' => $meetingData['Lieu_Reunion'] ?? null,
+                    'Object'       => $meetingData['Object'] ?? null,
+                    'presents'     => $meetingData['presents'] ?? null,
+                ];
+
+                if (($meetingData['Doc'] ?? null) instanceof UploadedFile) {
+                    $meetingToSave['Doc'] = $this->storeMeetingDocument($meetingData['Doc'], $project->id);
+                } elseif (!empty($meetingData['Doc_url'])) {
+                    $meetingToSave['Doc'] = $meetingData['Doc_url'];
+                }
+
+                // Recherche limitée aux réunions de CETTE phase (empêche de modifier celles d'un autre projet)
+                $meeting = !empty($meetingData['id'])
+                    ? $phaseEtude->moMeetings()->find($meetingData['id'])
+                    : null;
+
+                if ($meeting) {
+                    $meeting->update($meetingToSave);
+                } else {
+                    $meeting = $phaseEtude->moMeetings()->create($meetingToSave);
+                }
+
+                $keptMeetingIds[] = $meeting->id;
+            }
+
+            $phaseEtude->moMeetings()->whereNotIn('id', $keptMeetingIds)->delete();
+
+            // =============================
+            // 3. SOUS-PHASES + SÉANCES
+            // =============================
+            $processedNames = [];
+
+            foreach ($validated['subphases'] ?? [] as $index => $subphaseData) {
+                $subphaseData = (array) $subphaseData;
+                $name = $subphaseData['name'];
+
+                // Une seule sous-phase par nom (contrainte unique projectphase_etude_id + name)
+                if (isset($processedNames[$name])) {
+                    continue;
+                }
+                $processedNames[$name] = true;
+
+                // Upsert sur la clé métier (phase + nom) : on ne dépend plus de l'id envoyé par le client
+                $subphase = $phaseEtude->subphases()->updateOrCreate(
+                    ['name' => $name],
+                    [
+                        'date_debut' => $subphaseData['date_debut'] ?? null,
+                        'date_fin'   => $subphaseData['date_fin'] ?? null,
+                        'checkList'  => $this->decodeJsonField($subphaseData['checkList'] ?? null),
+                    ]
                 );
 
-                $seanceDocuments[] = [
-                    'name' => $file->getClientOriginalName(),
-                    'url' => $path
-                ];
+                // ---------- Séances ----------
+                $keptSeanceIds = [];
+
+                foreach ($subphaseData['seances'] ?? [] as $sIndex => $seanceData) {
+                    $seanceData = (array) $seanceData;
+
+                    $seanceDocuments = $this->decodeJsonField($seanceData['documents'] ?? null);
+
+                    $files = $request->file("subphases.$index.seances.$sIndex.new_documents") ?? [];
+                    foreach ((array) $files as $file) {
+                        if ($file instanceof UploadedFile && $file->isValid()) {
+                            $seanceDocuments[] = [
+                                'name' => $file->getClientOriginalName(),
+                                'url'  => $this->storeSubphaseDocument($file, $project->id, $name),
+                            ];
+                        }
+                    }
+
+                    $seanceToSave = [
+                        'objet'      => $seanceData['objet'] ?? null,
+                        'date_debut' => $seanceData['date_debut'] ?? null,
+                        'date_fin'   => $seanceData['date_fin'] ?? null,
+                        'duree'      => $seanceData['duree'] ?? null,
+                        'agents'     => $this->decodeJsonField($seanceData['agents'] ?? null),
+                        'documents'  => $seanceDocuments,
+                    ];
+
+                    // Recherche limitée aux séances de CETTE sous-phase
+                    $seance = !empty($seanceData['id'])
+                        ? $subphase->seances()->find($seanceData['id'])
+                        : null;
+
+                    if ($seance) {
+                        $seance->update($seanceToSave);
+                    } else {
+                        $seance = $subphase->seances()->create($seanceToSave);
+                    }
+
+                    $keptSeanceIds[] = $seance->id;
+                }
+
+                $subphase->seances()->whereNotIn('id', $keptSeanceIds)->delete();
             }
-        }
-    }
 
-    $seanceToSave = [
-        'subphaseid' => $subphase->id,
-        'objet' => $seanceData['objet'] ?? null,
-        'date_debut' => $seanceData['date_debut'] ?? null,
-        'date_fin' => $seanceData['date_fin'] ?? null,
-        'duree' => $seanceData['duree'] ?? null,
-        'agents' => isset($seanceData['agents'])
-            ? (is_array($seanceData['agents']) ? $seanceData['agents'] : json_decode($seanceData['agents'], true))
-            : [],
-        'documents' => $seanceDocuments,
-    ];
+            return $phaseEtude;
+        });
 
-    if (isset($seanceData['id'])) {
-        $seance = phaseEtudesubphaseSeance::find($seanceData['id']);
-        if ($seance) {
-            $seance->update($seanceToSave);
-        }
-    } else {
-        $seance = $subphase->seances()->create($seanceToSave);
-    }
+        $phaseEtude->load(['moMeetings', 'subphases.seances']);
 
-    $existingSeanceIds[] = $seance->id;
-}
-
-            // delete removed seances
-            phaseEtudesubphaseSeance::where('subphaseid', $subphase->id)
-                ->whereNotIn('id', $existingSeanceIds)
-                ->delete();
-        }
-
-        
-
-        // =============================
-        // RESPONSE
-        // =============================
         return response()->json([
-            'status' => 'success',
+            'status'  => 'success',
             'message' => 'Saved successfully',
-            'data' => [
+            'data'    => [
                 'phase_etude' => $phaseEtude,
-                'meetings' => $createdMeetings,
-                'subphases' => $createdSubphases
-            ]
-        ], 201);
+                'meetings'    => $phaseEtude->moMeetings,
+                'subphases'   => $phaseEtude->subphases,
+            ],
+        ], 200);
 
-    } catch (\Exception $e) {
-
-        Log::error('Error: ' . $e->getMessage());
+    } catch (\Throwable $e) {
+        Log::error('storePhaseEtudeWithMeetings failed', [
+            'project_id' => $projectId,
+            'message'    => $e->getMessage(),
+            'trace'      => $e->getTraceAsString(),
+        ]);
 
         return response()->json([
-            'status' => 'error',
+            'status'  => 'error',
             'message' => 'Failed to save',
-            'error' => $e->getMessage()
+            // Ne jamais exposer le SQL en production
+            'error'   => config('app.debug') ? $e->getMessage() : null,
         ], 500);
     }
+}
+
+/**
+ * Accepte un tableau ou une chaîne JSON, renvoie toujours un tableau.
+ */
+private function decodeJsonField(mixed $value, array $default = []): array
+{
+    if (is_array($value)) {
+        return $value;
+    }
+    if (!is_string($value) || $value === '') {
+        return $default;
+    }
+    $decoded = json_decode($value, true);
+
+    return is_array($decoded) ? $decoded : $default;
 }
 
 private function storeSubphaseDocument(UploadedFile $file, $projectId, $subphaseName): string

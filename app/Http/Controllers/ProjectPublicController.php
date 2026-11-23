@@ -222,7 +222,7 @@ class ProjectPublicController extends Controller
      public function GetAllNoteHonoraireByProject($uuid)
     {
         $project = Project::where('uuid', $uuid)->firstOrFail();
-        return response()->json(['data' => $project->notesHonoraires()->orderBy('numero_note')->get()]);
+        return response()->json(['data' => $project->notesHonoraires()->orderBy('created_at', 'desc')->get()]);
     }
 
 
@@ -753,10 +753,25 @@ private function deleteNoteDocument(?string $path, Project $project): void
 
     public function nextNumeroNote($uuid)
 {
-    $project = Project::where('uuid', $uuid)->firstOrFail();
+      $project = Project::where('uuid', $uuid)->firstOrFail();
 
-    $next = (int) NoteHonoraire::where('project_id', $project->id)->max('numero_note') + 1;
+    $previousNote = NoteHonoraire::where('project_id', $project->id)
+        ->orderByDesc('numero_note')
+        ->first();
 
-    return response()->json(['data' => ['next_numero' => $next]]);
+    $nextNumero = ((int) NoteHonoraire::where('project_id', $project->id)
+        ->max('numero_note')) + 1;
+
+    return response()->json([
+        'status' => 'success',
+        'data' => [
+            'next_numero' => $nextNumero,
+
+            // HT amount of the previous note
+            'previous_note_ht' => $previousNote
+                ? (float) $previousNote->total_honoraires_ht
+                : 0,
+        ]
+    ]);
 }
 }
