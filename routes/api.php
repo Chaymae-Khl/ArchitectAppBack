@@ -30,6 +30,7 @@ use App\Http\Controllers\DemandeDocController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OfferPublicController;
 use App\Http\Controllers\ProjectPublicController;
+use App\Http\Controllers\CollaborationAccessController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
@@ -219,7 +220,18 @@ Route::delete('projects/commissions/{commissionId}', [ProjectController::class, 
   //Collaboration routes
 Route::post('/projects/{projectId}/collaboration', [ProjectController::class, 'updateOrCreateCollaboration']);
 Route::get('/projects/{projectId}/collaboration', [ProjectController::class, 'getProjectCollaboration']);
+// ---- ADMIN : doit être protégé (placez-le dans votre groupe auth:sanctum existant) ----
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('projects/{projectUuid}/collaboration/access-code', [CollaborationAccessController::class, 'show']);
+    Route::post('projects/{projectUuid}/collaboration/access-code', [CollaborationAccessController::class, 'regenerate']);
+});
 
+// ---- INVITÉ : public, protégé par le code puis le jeton + limitation anti brute-force ----
+Route::prefix('collaboration/{projectUuid}')->group(function () {
+    Route::post('verify', [CollaborationAccessController::class, 'verify'])->middleware('throttle:5,1');    // 5 essais / minute / IP
+    Route::get('content', [CollaborationAccessController::class, 'content'])->middleware('throttle:60,1');
+    Route::post('comments', [CollaborationAccessController::class, 'comment'])->middleware('throttle:20,1');
+});
   //Collaboration comment routes
 Route::post('/collaboration/{collaborationId}/comments', [ProjectController::class, 'addCollaborationComment']);
 Route::get('/projects/statistics', [ProjectController::class, 'getProjectStatistics']);
