@@ -9,20 +9,31 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-    public function up(): void
-    {
-        Schema::table('offer_pub_extra_infos', function (Blueprint $table) {
-            $table->dropColumnIfExists('Montant_Adjudication_marche_TTC');
-            $table->dropColumnIfExists('montant_Honoraires_Apres_AdjudicationTTC');
-            $table->dropColumnIfExists('Travaux_DP');
-            $table->decimal('Montant_Adjudication_marche_HT', 15, 2)->nullable();
-            $table->decimal('TVA_Adjudication_marche', 15, 2)->nullable();
-            $table->decimal('Montant_Honoraire_Adjudication_marche', 15, 2)->nullable();
-            $table->decimal('Montant_Honoraire_Adjudication_marche_TTC', 15, 2)->nullable();
-            $table->json('DecompteProvisoire')->nullable();
+  
+public function up(): void
+{
+    Schema::table('offer_pub_extra_infos', function (Blueprint $table) {
 
-        });
-    }
+        $columnsToDrop = [
+            'Montant_Adjudication_marche_TTC',
+            'montant_Honoraires_Apres_AdjudicationTTC',
+            'Travaux_DP',
+        ];
+
+        foreach ($columnsToDrop as $column) {
+            if (Schema::hasColumn('offer_pub_extra_infos', $column)) {
+                $table->dropColumn($column);
+            }
+        }
+
+        $table->decimal('Montant_Adjudication_marche_HT', 15, 2)->nullable();
+        $table->decimal('TVA_Adjudication_marche', 15, 2)->nullable();
+        $table->decimal('Montant_Honoraire_Adjudication_marche', 15, 2)->nullable();
+        $table->decimal('Montant_Honoraire_Adjudication_marche_TTC', 15, 2)->nullable();
+
+        $table->json('DecompteProvisoire')->nullable();
+    });
+}
 
     /**
      * Reverse the migrations.
