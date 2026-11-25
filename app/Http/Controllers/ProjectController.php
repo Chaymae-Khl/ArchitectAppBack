@@ -3273,20 +3273,7 @@ public function addCollaborationComment($collaborationId, Request $request): Jso
         'data' => $comment
     ], 201);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  
 public function uploadContratSigne(Request $request, $projectUuid)
 {
     try {
@@ -3368,8 +3355,89 @@ private function storeContratSigneDocument(UploadedFile $file, $projectId, ?stri
     return "documents/projects/{$projectId}/contracts/signes/{$filename}";
 }
 
+// upload AttestaionEnregistremantActeConvetion
  
- 
+
+public function uploadAttestaionEnregistremantActeConvetion(Request $request, $projectUuid)
+{
+    try {
+        $project = Project::where('uuid', $projectUuid)->first();
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found',
+            ], 404);
+        }
+
+        // Validate file
+        $validator = Validator::make($request->all(), [
+            'AttestaionEnregistremantActeConvetion' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:20480', // 20MB max
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Validation failed',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $file = $request->file('AttestaionEnregistremantActeConvetion');
+
+        // Store file using the dedicated method
+        $path = $this->storeAttestaionEnregistremantActeConvetionDocument(
+            $file, 
+            $project->uuid, // Using the actual project ID instead of UUID
+            $project->AttestaionEnregistremantActeConvetion // Pass old file path for cleanup
+        );
+
+        // Update project
+        $project->update([
+            'AttestaionEnregistremantActeConvetion' => $path, 
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'AttestaionEnregistremantActeConvetion uploaded successfully',
+            'data' => [
+                'file_path' => asset($path), // Using asset() for public path
+                'file_name' => $file->getClientOriginalName(), 
+            ],
+        ]);
+
+    } catch (\Exception $e) {
+        Log::error('Error uploading AttestaionEnregistremantActeConvetion: ' . $e->getMessage());
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Upload failed: ' . $e->getMessage(),
+        ], 500);
+    }
+}
+
+private function storeAttestaionEnregistremantActeConvetionDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/{$projectId}/AttestaionEnregistremantActeConvetion");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    // Generate a unique filename to prevent conflicts
+    $filename = 'contrat_signe_' . uniqid() . '.' . $file->getClientOriginalExtension();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/AttestaionEnregistremantActeConvetion/{$filename}";
+}
+
+
+
+
 
 //MotifArretManagement
 public function CreateMotifArret(Request $request)

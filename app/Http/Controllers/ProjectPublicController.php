@@ -774,4 +774,84 @@ private function deleteNoteDocument(?string $path, Project $project): void
         ]
     ]);
 }
+
+
+public function uploadPublicProjectArchitectContract(Request $request, $projectUuid)
+{
+    try {
+        $project = Project::where('uuid', $projectUuid)->first();
+        
+        if (!$project) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Project not found',
+            ], 404);
+        }
+
+        // Validate file
+        $validator = Validator::make($request->all(), [
+            'Architectcontractfilepath' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:20480', // 20MB max
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Validation failed',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $file = $request->file('Architectcontractfilepath');
+
+        // Store file using the dedicated method
+        $path = $this->storePublicProjectArchitectContractDocument(
+            $file, 
+            $project->uuid, // Using the actual project ID instead of UUID
+            $project->Architectcontractfilepath // Pass old file path for cleanup
+        );
+
+        // Update project
+        $project->update([
+            'Architectcontractfilepath' => $path, 
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'PublicProjectArchitectContract uploaded successfully',
+            'data' => [
+                'file_path' => asset($path), // Using asset() for public path
+                'file_name' => $file->getClientOriginalName(), 
+            ],
+        ]);
+
+    } catch (\Exception $e) {
+        Log::error('Error uploading PublicProjectArchitectContract: ' . $e->getMessage());
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Upload failed: ' . $e->getMessage(),
+        ], 500);
+    }
+}
+
+private function storePublicProjectArchitectContractDocument(UploadedFile $file, $projectId, ?string $oldFilePath = null): string
+{
+    // Delete old file if it exists
+    if ($oldFilePath) {
+        $this->deleteDocumentIfExists($oldFilePath);
+    }
+
+    $destination = public_path("documents/projects/{$projectId}/contracts");
+    
+    if (!File::exists($destination)) {
+        File::makeDirectory($destination, 0755, true, true);
+    }
+
+    // Generate a unique filename to prevent conflicts
+    $filename = 'contrat_signe_' . uniqid() . '.' . $file->getClientOriginalExtension();
+    $file->move($destination, $filename);
+
+    return "documents/projects/{$projectId}/contracts/{$filename}";
+}
+
+
 }

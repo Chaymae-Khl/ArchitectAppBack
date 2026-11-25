@@ -137,6 +137,8 @@ Route::put('/projects/project-update/{id}', [ProjectController::class, 'update']
 Route::delete('/projects/project-delete/{id}', [ProjectController::class, 'destroy']);
 Route::get('/projects/{projectId}/contract', [ProjectController::class, 'generateContract']);
 Route::post('/projects/{projectUuid}/upload-contrat-signe', [ProjectController::class, 'uploadContratSigne']);
+Route::post('/projects/{projectUuid}/upload-AttestaionEnregistremantActeConvetion', [ProjectController::class, 'uploadAttestaionEnregistremantActeConvetion']);
+
 Route::get('/projects/{projectUuid}/getAdvancementInfos', [ProjectController::class, 'getProjectTimelineInfo']);
 Route::get('/projects/getProjectsAdvancementInfos', [ProjectController::class, 'getProjectsTimelineInfo']);
 Route::get('/projects/getProjectsInfosForSelect', [ProjectController::class, 'getAllProjectsinfoForSelect']);
@@ -152,7 +154,8 @@ Route::post('/projects/{uuid}/notes-honoraires', [ProjectPublicController::class
 Route::get('/projects/{uuid}/notes-honoraires/next-numero', [ProjectPublicController::class, 'nextNumeroNote']);
 Route::post('/projects/{uuid}/facturation-infos', [ProjectPublicController::class, 'saveFacturationInfos']);
 Route::put('/projects-public/{uuid}/notes-honoraires/{noteUuid}', [ProjectPublicController::class, 'updateNoteHonoraire']);
-   
+Route::post('/projects/{projectUuid}/upload-contrat-publicProject', [ProjectPublicController::class, 'uploadPublicProjectArchitectContract']);
+
 
    
 //Intervenants routes
@@ -226,14 +229,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('projects/{projectUuid}/collaboration/access-code', [CollaborationAccessController::class, 'regenerate']);
 });
 
-// ---- INVITÉ : public, protégé par le code puis le jeton + limitation anti brute-force ----
-Route::prefix('collaboration/{projectUuid}')->group(function () {
-    Route::post('verify', [CollaborationAccessController::class, 'verify'])->middleware('throttle:5,1');    // 5 essais / minute / IP
-    Route::get('content', [CollaborationAccessController::class, 'content'])->middleware('throttle:60,1');
-    Route::post('comments', [CollaborationAccessController::class, 'comment'])->middleware('throttle:20,1');
-});
+
   //Collaboration comment routes
-Route::post('/collaboration/{collaborationId}/comments', [ProjectController::class, 'addCollaborationComment']);
+// Route::post('/collaboration/{collaborationId}/comments', [ProjectController::class, 'addCollaborationComment']);
 Route::get('/projects/statistics', [ProjectController::class, 'getProjectStatistics']);
 
 Route::get(
@@ -493,6 +491,12 @@ Route::get('/getFactureFournisseursPayee', [ComptabiliteController::class, 'getF
 Route::get('/stats/phases-duration', [DashboardController::class, 'phasesDuration']);
 Route::get('/projects/without-end-date', [ProjectController::class, 'getProjectsWithoutEndDate']
 );
+});
+// ---- INVITÉ : public, protégé par le code puis le jeton + limitation anti brute-force ----
+Route::prefix('collaboration/{projectUuid}')->group(function () {
+    Route::post('verify', [CollaborationAccessController::class, 'verify'])->middleware('throttle:5,1');    // 5 essais / minute / IP
+    Route::get('content', [CollaborationAccessController::class, 'content'])->middleware('throttle:60,1');
+    Route::post('comments', [CollaborationAccessController::class, 'comment'])->middleware('throttle:20,1');
 });
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);

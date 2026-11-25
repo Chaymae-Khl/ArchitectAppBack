@@ -32,6 +32,7 @@ class Project extends Model
         'cos',
         'cus',
         'Architectcontractfilepath',
+        'AttestaionEnregistremantActeConvetion',
         'contratSigne',
         'dateSignatureContrat',
         'IsContractSigned',
