@@ -61,8 +61,7 @@ interface ComptabiliteInterface
    public function getAllFacturesFournisseursPayee();
 
    //public project
-    public function  createFacturepublicProject(array $data);
-    public function saveFacturePdfForPublicProject(UploadedFile $file, int $factureId);
+     public function saveFacturePdfForPublicProject(UploadedFile $file, int $factureId);
 
 } 
 

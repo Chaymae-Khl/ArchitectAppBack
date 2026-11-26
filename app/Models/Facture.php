@@ -17,7 +17,7 @@ class Facture extends Model
         'Offer_id',
 
         'OfferPublic_id',
-
+         'note_honoraire_id',
         'MO_id',
 
         'type_facture',
@@ -133,7 +133,14 @@ class Facture extends Model
             'id'
         );
     }
-
+  public function noteHonoraire(): BelongsTo
+    {
+        return $this->belongsTo(
+            NoteHonoraire::class,
+            'note_honoraire_id',
+            'id'
+        );
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -148,282 +155,102 @@ class Facture extends Model
     |
     */
 
-    public static function generateInvoiceNumber(
-
-        int|string $typeFacture,
-
-        ?int $offerId = null,
-
-        ?int $offerPublicId = null
-
-    ): string {
-
-
-        $year = now()->format('y');
-
-        $month = now()->format('m');
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | NORMALIZE TYPE
-        |--------------------------------------------------------------------------
-        */
-
-        if (is_numeric($typeFacture)) {
-
-            $typeFacture = match ((int) $typeFacture) {
-
-                1 => 'Facture Sans Devis',
-
-                2 => 'Facture Avec Devis',
-
-                3 => 'Facture Offre Public',
-
-                default => throw new \InvalidArgumentException(
-                    "Type de facture invalide : {$typeFacture}"
-                )
-
-            };
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 1. FACTURE SANS DEVIS
-        |--------------------------------------------------------------------------
-        */
-
-        if ($typeFacture === 'Facture Sans Devis') {
-
-
-            $prefix = "FACT-STD-{$year}-{$month}-";
-
-
-            $lastInvoice = self::where(
-                'numero_facture',
-                'like',
-                $prefix . '%'
-            )
-            ->orderByDesc('id')
-            ->lockForUpdate()
-            ->first();
-
-
-            $sequence = $lastInvoice
-
-                ? self::extractInvoiceSequence(
-                    $lastInvoice->numero_facture
-                ) + 1
-
-                : 1;
-
-
-            return $prefix . str_pad(
-
-                $sequence,
-
-                3,
-
-                '0',
-
-                STR_PAD_LEFT
-
-            );
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 2. FACTURE OFFRE PRIVÉE
-        |--------------------------------------------------------------------------
-        */
-
-        if ($typeFacture === 'Facture Avec Devis') {
-
-
-            if (!$offerId) {
-
-                throw new \InvalidArgumentException(
-                    'Offer_id est obligatoire pour une facture avec devis.'
-                );
-
-            }
-
-
-            $prefix =
-                "FACT-PRIV-O{$offerId}-{$year}-{$month}-";
-
-
-            $lastInvoice = self::where(
-
-                'Offer_id',
-
-                $offerId
-
-            )
-            ->where(
-
-                'numero_facture',
-
-                'like',
-
-                $prefix . '%'
-
-            )
-            ->orderByDesc('id')
-            ->lockForUpdate()
-            ->first();
-
-
-            $sequence = $lastInvoice
-
-                ? self::extractInvoiceSequence(
-                    $lastInvoice->numero_facture
-                ) + 1
-
-                : 1;
-
-
-            return $prefix . str_pad(
-
-                $sequence,
-
-                3,
-
-                '0',
-
-                STR_PAD_LEFT
-
-            );
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 3. FACTURE OFFRE PUBLIQUE
-        |--------------------------------------------------------------------------
-        */
-
-        if ($typeFacture === 'Facture Offre Public') {
-
-
-            if (!$offerPublicId) {
-
-                throw new \InvalidArgumentException(
-                    'OfferPublic_id est obligatoire pour une facture avec offre publique.'
-                );
-
-            }
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | IMPORTANT
-            |--------------------------------------------------------------------------
-            |
-            | We search ALL invoices belonging to this OfferPublic.
-            |
-            | We DO NOT search by type_facture because:
-            |
-            | Facture Offre Public - DP 1
-            | Facture Offre Public - DP 2
-            | Facture Offre Public - DP 3
-            |
-            | are all valid invoice types.
-            |
-            */
-
-
-            $prefix =
-                "FACT-PUB-OF{$offerPublicId}-{$year}-{$month}-";
-
-
-            $lastInvoice = self::where(
-
-                'OfferPublic_id',
-
-                $offerPublicId
-
-            )
-            ->where(
-
-                'numero_facture',
-
-                'like',
-
-                $prefix . '%'
-
-            )
-            ->orderByDesc('id')
-            ->lockForUpdate()
-            ->first();
-
-
-            $sequence = $lastInvoice
-
-                ? self::extractInvoiceSequence(
-                    $lastInvoice->numero_facture
-                ) + 1
-
-                : 1;
-
-
-            return $prefix . str_pad(
-
-                $sequence,
-
-                3,
-
-                '0',
-
-                STR_PAD_LEFT
-
-            );
-
-        }
-
-
-        throw new \InvalidArgumentException(
-
-            "Type de facture invalide : {$typeFacture}"
-
-        );
-
+   
+/**
+ * Generate standardized invoice numbers.
+ *
+ * Format:
+ * FACT-{REFERENCE}-{YY}-{MM}-{SEQUENCE}
+ *
+ * References:
+ * SD = Facture Sans Devis
+ * DV = Facture Avec Devis
+ * OP = Facture Offre Public / Note d'Honoraire
+ */
+
+/**
+ * Generate invoice number.
+ *
+ * Format:
+ * FACT-{TYPE}-{OFFER_ID}-{SEQUENCE}
+ *
+ * CP = Commande Privée
+ * CB = Commande Publique
+ * CS = Commande Spéciale
+ */
+
+public static function generateInvoiceNumber(
+    string $type,
+    ?int $offerId = null,
+    ?int $offerPublicId = null
+): string {
+
+    $year = now()->format('y');
+
+    $reference = match (strtoupper(trim($type))) {
+        'CP' => 'CP',
+        'CB' => 'CB',
+        'CS' => 'CS',
+        default => throw new \InvalidArgumentException(
+            "Type de commande invalide : {$type}"
+        ),
+    };
+
+    // Determine the related order ID
+    $orderId = match ($reference) {
+        'CP' => $offerId ?? 0,
+        'CB' => $offerPublicId,
+        'CS' => $offerId,
+    };
+
+   
+
+    $prefix = "FACT-{$reference}-{$year}-{$orderId}-";
+
+    // Find the last invoice for this specific order and year
+    $lastInvoice = self::where(
+        'numero_facture',
+        'like',
+        $prefix . '%'
+    )
+        ->orderByDesc('id')
+        ->lockForUpdate()
+        ->first();
+
+    $lastSequence = 0;
+
+    if ($lastInvoice) {
+        $parts = explode('-', $lastInvoice->numero_facture);
+        $lastSequence = (int) end($parts);
     }
 
+    $nextSequence = $lastSequence + 1;
 
-    /*
-    |--------------------------------------------------------------------------
-    | EXTRACT SEQUENCE
-    |--------------------------------------------------------------------------
-    */
-
-    private static function extractInvoiceSequence(
-
-        string $invoiceNumber
-
-    ): int {
+    return $prefix . str_pad(
+        $nextSequence,
+        3,
+        '0',
+        STR_PAD_LEFT
+    );
+}
 
 
-        $parts = explode(
-            '-',
-            $invoiceNumber
-        );
 
+/**
+ * Extract sequence from invoice number.
+ */
+private static function extractInvoiceSequence(
+    string $invoiceNumber
+): int {
 
-        $lastPart = end($parts);
+    $parts = explode('-', $invoiceNumber);
 
+    $lastPart = end($parts);
 
-        return is_numeric($lastPart)
+    return is_numeric($lastPart)
+        ? (int) $lastPart
+        : 0;
+}
 
-            ? (int) $lastPart
-
-            : 0;
-
-    }
 
 }

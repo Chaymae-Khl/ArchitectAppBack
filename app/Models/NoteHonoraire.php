@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class NoteHonoraire extends Model
 {
@@ -15,7 +16,7 @@ class NoteHonoraire extends Model
         'appliquer_ras_ir', 'appliquer_ras_tva', 'taux_ir', 'taux_tva', 'taux_ras_tva',
         'decomptes_provisoires', 'tableau_honoraires',
         'total_honoraires_ht', 'montant_ir', 'honoraires_apres_ir', 'montant_tva',
-        'montant_ras_tva', 'tva_nette_a_percevoir', 'deja_percu_ht', 'a_percevoir_ht', 'total_ttc',
+        'montant_ras_tva', 'tva_nette_a_percevoir', 'deja_percu_ht', 'a_percevoir_ht', 'total_ttc','noteHonoraireFile'
     ];
 
     protected $casts = [
@@ -35,4 +36,9 @@ class NoteHonoraire extends Model
     {
         return $this->belongsTo(Project::class);
     }
+
+public function facture(): HasOne
+{
+    return $this->hasOne(Facture::class, 'note_honoraire_id', 'id');
+}
 }

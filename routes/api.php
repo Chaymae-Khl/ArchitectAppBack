@@ -403,6 +403,10 @@ Route::delete('/article/delete/{id}', [CahierChargeController::class, 'DeleteArt
     Route::get('/facturesFournisseurs/by-month', [ComptabiliteController::class, 'getAllFacturesFournisseursByMonth']);
   // facture offre public  
       Route::post('/CreatefactureProjetPub', [ComptabiliteController::class, 'createFactureForPrjectPublic']);
+    Route::post(
+    '/projects-public/{uuid}/notes-honoraires/{noteUuid}/pdf',
+    [ProjectPublicController::class, 'uploadNoteHonorairePdf']
+);  
 Route::post('/comptabilite/public-project/facture/{factureId}/pdf', [ComptabiliteController::class, 'savePublicProjectFacturePdf']);
   //Fournisseurs routes
     Route::get('/GetFournisseurType', [FournisseurController::class, 'getFournisseurTypes']);

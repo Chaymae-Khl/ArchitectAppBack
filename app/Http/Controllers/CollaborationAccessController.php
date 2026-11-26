@@ -102,6 +102,7 @@ class CollaborationAccessController extends Controller
                     'project_id_Format' => $project->project_id_Format,
                     'title'             => $project->offer?->project_title_prov
                         ?? $project->offerPublic?->project_title_prov,
+                        
                 ],
                 'collaboration' => [
                     'id'       => $collaboration->id,

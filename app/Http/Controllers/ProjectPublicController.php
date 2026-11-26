@@ -38,7 +38,7 @@ use App\Models\OfferPubExtraInfos;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-
+use App\Models\Facture;
 
 
 
@@ -338,107 +338,404 @@ private function deleteDocumentIfExists(?string $filePath): bool
     }
     return false;
 }
+
 public function storeNoteHonoraire(Request $request, $uuid)
 {
     $project = Project::where('uuid', $uuid)->firstOrFail();
 
     $data = json_decode($request->input('payload', '{}'), true) ?? [];
 
+    // ==================================================
+    // 1. VALIDATION
+    // ==================================================
+
     $validator = Validator::make($data, [
+
         'base_calcul'                => 'nullable|in:estimation,adjudication',
         'montant_base_ht'            => 'nullable|numeric|min:0',
         'taux_honoraire'             => 'nullable|numeric|min:0',
         'montant_honoraire_base_ht'  => 'nullable|numeric|min:0',
         'tva_base'                   => 'nullable|numeric|min:0|max:100',
         'montant_honoraire_base_ttc' => 'nullable|numeric|min:0',
-        'appliquer_ras_ir'           => 'boolean',
-        'appliquer_ras_tva'          => 'boolean',
-        'taux_ir'                    => 'nullable|numeric',
-        'taux_tva'                   => 'nullable|numeric',
-        'taux_ras_tva'               => 'nullable|numeric',
-        'DecompteProvisoire'                 => 'nullable|array',
-        'DecompteProvisoire.*.numero'          => 'required_with:dp_utilise|string',
-        'DecompteProvisoire.*.montant'         => 'required_with:DecompteProvisoire|numeric|min:0',
-        'tableau_honoraires'         => 'nullable|array|min:1',
+
+        'appliquer_ras_ir'           => 'nullable|boolean',
+        'appliquer_ras_tva'          => 'nullable|boolean',
+
+        'taux_ir'                    => 'nullable|numeric|min:0|max:100',
+        'taux_tva'                   => 'nullable|numeric|min:0|max:100',
+        'taux_ras_tva'               => 'nullable|numeric|min:0|max:100',
+
+        'decomptes_provisoires'      => 'nullable|array',
+        'decomptes_provisoires.*.numero'  => 'required|string',
+        'decomptes_provisoires.*.montant' => 'required|numeric|min:0',
+
+        'tableau_honoraires'         => 'nullable|array',
         'tableau_honoraires.*.code'  => 'nullable|string',
         'tableau_honoraires.*.section' => 'nullable|in:A,B',
         'tableau_honoraires.*.montant' => 'nullable|numeric',
         'tableau_honoraires.*.taux'    => 'nullable|numeric',
+
         'deja_percu_ht'              => 'nullable|numeric|min:0',
-        'total_honoraires_ht'        => 'nullable|numeric',
-        'total_ttc'                  => 'nullable|numeric',
+        'total_honoraires_ht'        => 'nullable|numeric|min:0',
+        'montant_ir'                 => 'nullable|numeric|min:0',
+        'honoraires_apres_ir'        => 'nullable|numeric|min:0',
+        'montant_tva'                => 'nullable|numeric|min:0',
+        'montant_ras_tva'            => 'nullable|numeric|min:0',
+        'tva_nette_a_percevoir'      => 'nullable|numeric|min:0',
+        'a_percevoir_ht'             => 'nullable|numeric|min:0',
+        'total_ttc'                  => 'required|numeric|min:0',
+
     ]);
 
     if ($validator->fails()) {
-        return response()->json(['errors' => $validator->errors()], 422);
+        return response()->json([
+            'status' => 'error',
+            'errors' => $validator->errors()
+        ], 422);
     }
 
-    $note = DB::transaction(function () use ($project, $data) {
-        $numero = (int) NoteHonoraire::where('project_id', $project->id)
-            ->lockForUpdate()->max('numero_note') + 1;
+    // ==================================================
+    // 2. CREATE NOTE + FACTURE IN ONE TRANSACTION
+    // ==================================================
 
-        // Keep only the DP used in the calculation, with a copy of its documents
-        $dpUtilise = null;
-if (!empty($data['decomptes_provisoires'])) {   // the frontend sends this key
-    $last   = collect($data['decomptes_provisoires'])->last();
-    $stored = collect(optional($project->OfferPubExtraInfos)->DecompteProvisoire ?? [])
-        ->firstWhere('numero', $last['numero']);
+    try {
 
-    $copy = function ($meta) use ($project, $numero) {
-        if (!$meta || empty($meta['path']) || !File::exists(public_path($meta['path']))) return null;
+        $result = DB::transaction(function () use ($project, $data) {
 
-        $relDir = "documents/projects/{$project->uuid}/NotesHonoraires/note_{$numero}";
-        $absDir = public_path($relDir);
-        if (!File::exists($absDir)) {
-            File::makeDirectory($absDir, 0755, true, true);
-        }
+            // ------------------------------------------
+            // GENERATE NOTE NUMBER
+            // ------------------------------------------
 
-        $filename = basename($meta['path']);
-        File::copy(public_path($meta['path']), "{$absDir}/{$filename}");
+            $numero = (int) NoteHonoraire::where(
+                'project_id',
+                $project->id
+            )
+                ->lockForUpdate()
+                ->max('numero_note') + 1;
 
-        return ['name' => $meta['name'], 'path' => "{$relDir}/{$filename}"];
-    };
 
-    $dpUtilise = [
-        'numero'  => $last['numero'],
-        'montant' => $stored['montant'] ?? $last['montant'],
-        'pdf'     => $copy($stored['pdf'] ?? null),
-        'excel'   => $copy($stored['excel'] ?? null),
-    ];
-}
+            // ------------------------------------------
+            // GET LAST DP USED IN THE CALCULATION
+            // AND COPY ITS DOCUMENTS
+            // ------------------------------------------
 
-        return NoteHonoraire::create([
-            'project_id'                 => $project->id,
-            'numero_note'                => $numero,
-            'base_calcul'                => $data['base_calcul'],
-            'montant_base_ht'            => $data['montant_base_ht'],
-            'taux_honoraire'             => $data['taux_honoraire'],
-            'montant_honoraire_base_ht'  => $data['montant_honoraire_base_ht'],
-            'tva_base'                   => $data['tva_base'],
-            'montant_honoraire_base_ttc' => $data['montant_honoraire_base_ttc'],
-            'appliquer_ras_ir'           => $data['appliquer_ras_ir'] ?? false,
-            'appliquer_ras_tva'          => $data['appliquer_ras_tva'] ?? false,
-            'taux_ir'                    => $data['taux_ir'] ?? null,
-            'taux_tva'                   => $data['taux_tva'],
-            'taux_ras_tva'               => $data['taux_ras_tva'] ?? null,
-            'decomptes_provisoires'                 => $dpUtilise,
-            'tableau_honoraires'         => $data['tableau_honoraires'],
-            'total_honoraires_ht'        => $data['total_honoraires_ht'],
-            'montant_ir'                 => $data['montant_ir'] ?? 0,
-            'honoraires_apres_ir'        => $data['honoraires_apres_ir'] ?? 0,
-            'montant_tva'                => $data['montant_tva'] ?? 0,
-            'montant_ras_tva'            => $data['montant_ras_tva'] ?? 0,
-            'tva_nette_a_percevoir'      => $data['tva_nette_a_percevoir'] ?? 0,
-            'deja_percu_ht'              => $data['deja_percu_ht'] ?? 0,
-            'a_percevoir_ht'             => $data['a_percevoir_ht'] ?? 0,
-            'total_ttc'                  => $data['total_ttc'],
+            $dpUtilise = null;
+
+            if (!empty($data['decomptes_provisoires'])) {
+
+                $last = collect($data['decomptes_provisoires'])->last();
+
+                $stored = collect(
+                    optional($project->OfferPubExtraInfos)->DecompteProvisoire ?? []
+                )->firstWhere('numero', $last['numero']);
+
+
+                $copy = function ($meta) use ($project, $numero) {
+
+                    if (
+                        !$meta ||
+                        empty($meta['path']) ||
+                        !File::exists(public_path($meta['path']))
+                    ) {
+                        return null;
+                    }
+
+                    $relDir = "documents/projects/{$project->uuid}/NotesHonoraires/note_{$numero}";
+
+                    $absDir = public_path($relDir);
+
+                    if (!File::exists($absDir)) {
+                        File::makeDirectory($absDir, 0755, true, true);
+                    }
+
+                    $filename = basename($meta['path']);
+
+                    $destination = "{$absDir}/{$filename}";
+
+                    File::copy(public_path($meta['path']), $destination);
+
+                    return [
+                        'name' => $meta['name'] ?? $filename,
+                        'path' => "{$relDir}/{$filename}"
+                    ];
+                };
+
+
+                $dpUtilise = [
+
+                    'numero' => $last['numero'],
+
+                    'montant' => $stored['montant'] ?? $last['montant'],
+
+                    'pdf' => $copy($stored['pdf'] ?? null),
+
+                    'excel' => $copy($stored['excel'] ?? null),
+
+                ];
+            }
+
+
+            // ------------------------------------------
+            // CREATE NOTE D'HONORAIRE
+            // ------------------------------------------
+
+            $note = NoteHonoraire::create([
+
+                'project_id'                 => $project->id,
+
+                'numero_note'                => $numero,
+
+                'base_calcul'                => $data['base_calcul'] ?? null,
+
+                'montant_base_ht'            => $data['montant_base_ht'] ?? 0,
+
+                'taux_honoraire'             => $data['taux_honoraire'] ?? 0,
+
+                'montant_honoraire_base_ht'  => $data['montant_honoraire_base_ht'] ?? 0,
+
+                'tva_base'                   => $data['tva_base'] ?? 0,
+
+                'montant_honoraire_base_ttc' => $data['montant_honoraire_base_ttc'] ?? 0,
+
+                'appliquer_ras_ir'           => $data['appliquer_ras_ir'] ?? false,
+
+                'appliquer_ras_tva'          => $data['appliquer_ras_tva'] ?? false,
+
+                'taux_ir'                    => $data['taux_ir'] ?? null,
+
+                'taux_tva'                   => $data['taux_tva'] ?? 0,
+
+                'taux_ras_tva'               => $data['taux_ras_tva'] ?? null,
+
+                'decomptes_provisoires'      => $dpUtilise,
+
+                'tableau_honoraires'         => $data['tableau_honoraires'] ?? [],
+
+                'total_honoraires_ht'        => $data['total_honoraires_ht'] ?? 0,
+
+                'montant_ir'                 => $data['montant_ir'] ?? 0,
+
+                'honoraires_apres_ir'        => $data['honoraires_apres_ir'] ?? 0,
+
+                'montant_tva'                => $data['montant_tva'] ?? 0,
+
+                'montant_ras_tva'            => $data['montant_ras_tva'] ?? 0,
+
+                'tva_nette_a_percevoir'      => $data['tva_nette_a_percevoir'] ?? 0,
+
+                'deja_percu_ht'              => $data['deja_percu_ht'] ?? 0,
+
+                'a_percevoir_ht'             => $data['a_percevoir_ht'] ?? 0,
+
+                'total_ttc'                  => $data['total_ttc'],
+
+            ]);
+
+
+            // ==================================================
+            // 3. AUTOMATICALLY CREATE ASSOCIATED FACTURE
+            // ==================================================
+
+            $offerPublicId = $project->offerPub_id;
+
+            if (!$offerPublicId) {
+                throw new \RuntimeException(
+                    'Aucune offre publique associée à ce projet.'
+                );
+            }
+
+            // Amounts to invoice
+            $montantHT = (float) $note->a_percevoir_ht;
+
+            $montantTVA = (float) $note->tva_nette_a_percevoir;
+
+            $montantTTC = $montantHT + $montantTVA;
+
+
+            // Generate invoice number
+            $numeroFacture = Facture::generateInvoiceNumber(
+                'CB',
+                null,
+                $offerPublicId
+            );
+
+
+            // Create facture
+            $facture = Facture::create([
+
+                'numero_facture' => $numeroFacture,
+
+                'OfferPublic_id' => $offerPublicId,
+
+                'note_honoraire_id' => $note->id,
+
+                'type_facture' => 'Facture note d\'honoraire',
+
+                'montant_ht' => $montantHT,
+                'taux_tva' => $note->taux_tva,
+                'FactureFile'=> $note->noteHonoraireFile,
+                'montant_tva' => $montantTVA,
+
+                'montant_ttc' => $montantTTC,
+
+                'reste_a_facturer' => $montantHT,
+
+                'date_facturation' => now(),
+
+                'statut' => 'en attente',
+
+            ]);
+
+
+            // ------------------------------------------
+            // RETURN NOTE + FACTURE
+            // ------------------------------------------
+
+            return [
+                'note' => $note,
+                'facture' => $facture
+            ];
+
+        });
+
+
+        // ==================================================
+        // 4. SUCCESS RESPONSE
+        // ==================================================
+
+        return response()->json([
+
+            'status' => 'success',
+
+            'message' => 'Note d\'honoraire et facture créées avec succès',
+
+            'data' => [
+
+                'note' => $result['note'],
+
+                'facture' => $result['facture'],
+
+            ]
+
+        ], 201);
+
+
+    } catch (\Throwable $e) {
+
+        Log::error('Failed to create note honoraire and facture', [
+
+            'project_uuid' => $uuid,
+
+            'error' => $e->getMessage(),
+
+            'trace' => $e->getTraceAsString(),
+
         ]);
-    });
 
-    return response()->json(['message' => 'Note d\'honoraire enregistrée', 'data' => $note], 201);
+        return response()->json([
+
+            'status' => 'error',
+
+            'message' => 'Erreur lors de la création de la note d\'honoraire et de la facture.',
+
+            'error' => config('app.debug') ? $e->getMessage() : null,
+
+        ], 500);
+
+    }
 }
 
- 
+ public function uploadNoteHonorairePdf(Request $request, $uuid, $noteUuid)
+{
+    $project = Project::where('uuid', $uuid)->firstOrFail();
+
+    $note = NoteHonoraire::where('uuid', $noteUuid)
+        ->where('project_id', $project->id)
+        ->firstOrFail();
+
+    $validator = Validator::make($request->all(), [
+        'note_pdf' => 'required|file|mimes:pdf|max:20480',
+    ]);
+
+    if ($validator->fails()) {
+        return response()->json([
+            'status' => 'error',
+            'errors' => $validator->errors(),
+        ], 422);
+    }
+
+    $file = $request->file('note_pdf');
+
+    if (!$file->isValid()) {
+        return response()->json([
+            'status'  => 'error',
+            'message' => 'Upload du PDF échoué : ' . $file->getErrorMessage(),
+        ], 422);
+    }
+
+    // Same folder as the DP documents of this note
+    $relDir = $this->noteDocumentsDir($project, $note);
+    File::ensureDirectoryExists(public_path($relDir), 0755);
+
+    // Name is built server-side (never trust the client file name on disk)
+    $filename = "Note_Honoraires_N{$note->numero_note}_" . uniqid() . '.pdf';
+    $file->move(public_path($relDir), $filename);
+    $newPath = "{$relDir}/{$filename}";
+
+    $oldPath = $note->noteHonoraireFile;
+
+    try {
+        $updatedNote = DB::transaction(function () use ($note, $newPath, $oldPath) {
+            $note = NoteHonoraire::whereKey($note->id)->lockForUpdate()->firstOrFail();
+
+            $note->update(['noteHonoraireFile' => $newPath]);
+
+            // Sync the facture only if it still uses the note PDF (or none),
+            // so a file uploaded manually on the facture is never overwritten.
+            Facture::where('note_honoraire_id', $note->id)
+                ->where(function ($q) use ($oldPath) {
+                    $q->whereNull('FactureFile');
+                    if ($oldPath) {
+                        $q->orWhere('FactureFile', $oldPath);
+                    }
+                })
+                ->update(['FactureFile' => $newPath]);
+
+            return $note->fresh();
+        });
+    } catch (\Throwable $e) {
+        // DB rolled back: remove the file we just wrote
+        $this->deleteNoteDocument($newPath, $project);
+
+        Log::error('Failed to store note honoraire PDF', [
+            'project_uuid' => $uuid,
+            'note_uuid'    => $noteUuid,
+            'error'        => $e->getMessage(),
+        ]);
+
+        return response()->json([
+            'status'  => 'error',
+            'message' => 'Erreur lors de l\'enregistrement du PDF de la note.',
+            'error'   => config('app.debug') ? $e->getMessage() : null,
+        ], 500);
+    }
+
+    // Committed: the previous PDF can be removed
+    // (deleteNoteDocument only deletes inside NotesHonoraires/ of this project)
+    if ($oldPath && $oldPath !== $newPath) {
+        $this->deleteNoteDocument($oldPath, $project);
+    }
+
+    return response()->json([
+        'status'  => 'success',
+        'message' => 'PDF de la note enregistré',
+        'data'    => [
+            'noteHonoraireFile' => $updatedNote->noteHonoraireFile,
+            'url'               => asset($updatedNote->noteHonoraireFile),
+            'note'              => $updatedNote,
+        ],
+    ]);
+}
 
 public function updateNoteHonoraire(Request $request, $uuid, $noteUuid)
 {
