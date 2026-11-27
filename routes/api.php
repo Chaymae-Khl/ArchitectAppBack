@@ -495,13 +495,13 @@ Route::get('/getFactureFournisseursPayee', [ComptabiliteController::class, 'getF
 Route::get('/stats/phases-duration', [DashboardController::class, 'phasesDuration']);
 Route::get('/projects/without-end-date', [ProjectController::class, 'getProjectsWithoutEndDate']
 );
-});
-// ---- INVITÉ : public, protégé par le code puis le jeton + limitation anti brute-force ----
 Route::prefix('collaboration/{projectUuid}')->group(function () {
     Route::post('verify', [CollaborationAccessController::class, 'verify'])->middleware('throttle:5,1');    // 5 essais / minute / IP
     Route::get('content', [CollaborationAccessController::class, 'content'])->middleware('throttle:60,1');
     Route::post('comments', [CollaborationAccessController::class, 'comment'])->middleware('throttle:20,1');
 });
+});
+ 
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
 Route::get('/offers/{id}/download-pdf', [OfferController::class, 'downloadPdf']);
 Route::post('/offers/{id}/upload-OffreLegalisee', [OfferController::class, 'updateOfferFileLegalisee']);

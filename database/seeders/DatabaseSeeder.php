@@ -25,19 +25,25 @@ class DatabaseSeeder extends Seeder
             'canViewParametre',
             'canViewDashboard',
             'canViewPlanningAgenda',
+            'canViewNone',
+            'canViewMenu',
+            'canViewResources',
+            'canViewDemandes',
+            'canViewLiensUtile',
         ];
 
         foreach ($permissions as $permission) {
-            Permission::firstOrCreate(['name' => $permission]);
+            Permission::updateOrCreate(['name' => $permission]);
         }
 
         // 🔹 Roles
-        $admin = Role::firstOrCreate(['name' => 'Admin']);
-        $user = Role::firstOrCreate(['name' => 'User']);
-        $architect = Role::firstOrCreate(['name' => 'Architecte']); // fixed typo
-        $ingCivil = Role::firstOrCreate(['name' => 'Ing civil']);
-        $assistante = Role::firstOrCreate(['name' => 'Assistante']);
-        $technicien = Role::firstOrCreate(['name' => 'Technicien']);
+        $admin = Role::updateOrCreate(['name' => 'Admin']);
+        $user = Role::updateOrCreate(['name' => 'User']);
+        $architect = Role::updateOrCreate(['name' => 'Architecte']); // fixed typo
+        $ingCivil = Role::updateOrCreate(['name' => 'Ing civil']);
+        $assistante = Role::updateOrCreate(['name' => 'Assistante']);
+        $technicien = Role::updateOrCreate(['name' => 'Technicien']);
+        $intervenant = Role::updateOrCreate(['name' => 'Intervenant']);
 
         // 🔥 Assign permissions EXACTLY like Angular
 
@@ -50,29 +56,53 @@ class DatabaseSeeder extends Seeder
             'canViewDocuments',
             'canViewPlanning',
             'canViewComptabilite',
+            'canViewMenu',
+            'canViewResources',
+            'canViewDemandes',
+            'canViewLiensUtile',
         ]);
 
         // ✅ Technicien
         $technicien->syncPermissions([
             'canViewProjets',
             'canViewPlanning',
+            'canViewMenu',
+            'canViewResources',
+            'canViewDemandes',
+            'canViewLiensUtile',
         ]);
 
         // ✅ Architecte
         $architect->syncPermissions([
             'canViewProjets',
             'canViewPlanning',
+            'canViewMenu',
+            'canViewResources',
+            'canViewDemandes',
+            'canViewLiensUtile',
         ]);
 
         // ✅ Ing civil
         $ingCivil->syncPermissions([
             'canViewProjets',
             'canViewPlanning',
+            'canViewMenu',
+            'canViewResources',
+            'canViewDemandes',
+            'canViewLiensUtile',
         ]);
 
         // ✅ User
         $user->syncPermissions([
             'canViewPlanning',
+            'canViewMenu',
+            'canViewResources',
+            'canViewDemandes',
+            'canViewLiensUtile',
+        ]);
+        // ✅ Intervenant
+        $intervenant->syncPermissions([
+            'canViewNone',
         ]);
     }
 }

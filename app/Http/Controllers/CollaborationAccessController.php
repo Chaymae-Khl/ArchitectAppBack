@@ -99,10 +99,35 @@ class CollaborationAccessController extends Controller
             'data' => [
                 'project' => [
                     'uuid'              => $project->uuid,
+                    'Num_appel_offre'=>$project->offerPublic?->Num_appel_offre,
+                    'ProjectCategory'  =>$project->offer?->ProjectCategory ?? $project->offerPublic?->ProjectCategory,
+                    'ProjectSubCategory'  =>$project->offer?->ProjectSubCategory ?? $project->offerPublic?->ProjectCategory,
+                    'mode_passation'  =>$project->offer?->mode_passation ?? $project->offerPublic?->ProjectCategory,
+                    'prestation_type' =>$project->offer?->prestation_type ?? $project->offerPublic?->prestation_type,
                     'project_id_Format' => $project->project_id_Format,
+                   
+                    'Hauteur_Constru'=> $project->Hauteur_Constru,
+                    'surface_plancher'=> $project->surface_plancher,
+                    'surface_Utile'=> $project->surface_Utile,
+                    'surface_batie'=> $project->surface_batie,
+                    'cos'=> $project->cos,
+                    'cus'=> $project->cus,
+                    'Numero_Marche'=> $project->ProjectphaseEtude?->Numero_Marche,
+                    'Montant_Marche'=> $project->ProjectphaseEtude?->Montant_Marche,
+
+
                     'title'             => $project->offer?->project_title_prov
                         ?? $project->offerPublic?->project_title_prov,
-                        
+                    'description_projet'=> $project->offer?->description_projet
+                        ?? $project->offerPublic?->description_projet,
+                    'maitre_ouvrage_sections' => ($project->offer?->maitreOuvrageSections
+                        ?? $project->offerPublic?->maitreOuvrageSections
+                        ?? collect())
+                        ->map(fn ($section) => [
+                            'prenom' => $section->prenom,
+                            'nom'    => $section->nom,
+                        ])
+                        ->values(),
                 ],
                 'collaboration' => [
                     'id'       => $collaboration->id,
@@ -113,33 +138,39 @@ class CollaborationAccessController extends Controller
             ],
         ]);
     }
+public function comment(Request $request, string $projectUuid): JsonResponse
+{
+    $validated = $request->validate([
+        'Comment' => 'required|string|max:2000',
+    ]);
 
-    public function comment(Request $request, string $projectUuid): JsonResponse
-    {
-        $validated = $request->validate([
-            'Comment'     => 'required|string|max:2000',
-            'author_name' => 'nullable|string|max:100',
-        ]);
+    $project = $this->access->findProjectByUuid($projectUuid);
 
-        $project       = $this->access->findProjectByUuid($projectUuid);
-        $collaboration = $project
-            ? $this->access->resolveFromToken($project, $request->header(self::TOKEN_HEADER))
-            : null;
+    $collaboration = $project
+        ? $this->access->resolveFromToken(
+            $project,
+            $request->header(self::TOKEN_HEADER)
+        )
+        : null;
 
-        if (!$collaboration) {
-            return response()->json(['message' => self::INVALID_SESSION], 401);
-        }
-
-        $comment = new CollaborationComment();
-        $comment->collaboration_id = $collaboration->id;
-        $comment->user_id          = null; // collaborateur externe, sans compte : identifié par author_name
-        $comment->author_name      = $validated['author_name'] ?? null;
-        $comment->Comment          = trim($validated['Comment']);
-        $comment->save();
-
+    if (!$collaboration) {
         return response()->json([
-            'message' => 'Commentaire ajouté',
-            'data'    => $comment->load('user:id,name'),
-        ], 201);
+            'message' => self::INVALID_SESSION
+        ], 401);
     }
+
+    $user = auth()->user();
+
+    $comment = new CollaborationComment();
+    $comment->collaboration_id = $collaboration->id;
+    $comment->user_id          = $user?->id;
+    $comment->author_name      = $user?->name ?? 'Utilisateur externe';
+    $comment->Comment          = trim($validated['Comment']);
+    $comment->save();
+
+    return response()->json([
+        'message' => 'Commentaire ajouté',
+        'data'    => $comment->load('user:id,name'),
+    ], 201);
+}
 }
