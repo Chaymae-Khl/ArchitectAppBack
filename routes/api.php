@@ -499,6 +499,7 @@ Route::prefix('collaboration/{projectUuid}')->group(function () {
     Route::post('verify', [CollaborationAccessController::class, 'verify'])->middleware('throttle:5,1');    // 5 essais / minute / IP
     Route::get('content', [CollaborationAccessController::class, 'content'])->middleware('throttle:60,1');
     Route::post('comments', [CollaborationAccessController::class, 'comment'])->middleware('throttle:20,1');
+    Route::post('upload-documents', [CollaborationAccessController::class, 'uploadDocuments'])->middleware('throttle:20,1');
 });
 });
  

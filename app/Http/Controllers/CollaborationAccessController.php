@@ -6,6 +6,11 @@ use App\Models\CollaborationComment;
 use App\Services\CollaborationAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Séparé de ProjectController volontairement (déjà ~3800 lignes).
@@ -173,4 +178,223 @@ public function comment(Request $request, string $projectUuid): JsonResponse
         'data'    => $comment->load('user:id,name'),
     ], 201);
 }
+
+/**
+ * Upload collaboration documents.
+ *
+ * Protected by the collaboration token.
+ * Saves physical files and their metadata in Collaboration_Docs JSON.
+ */
+public function uploadDocuments(Request $request, string $projectUuid): JsonResponse
+{
+    $validated = $request->validate([
+        'category' => 'required|string|max:150',
+        'files' => 'required|array|min:1|max:20',
+        'files.*' => 'required|file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png|max:20480',
+    ]);
+
+    $project = $this->access->findProjectByUuid($projectUuid);
+
+    $collaboration = $project
+        ? $this->access->resolveFromToken(
+            $project,
+            $request->header(self::TOKEN_HEADER)
+        )
+        : null;
+
+    if (!$collaboration) {
+        return response()->json([
+            'message' => self::INVALID_SESSION
+        ], 401);
+    }
+
+    $category = trim($validated['category']);
+
+    // Physical directory for this project's collaboration documents.
+    $categorySlug = Str::slug($category);
+
+    $relativeDirectory = "documents/projects/{$project->uuid}/collaboration/{$categorySlug}";
+    $absoluteDirectory = public_path($relativeDirectory);
+
+    if (!File::exists($absoluteDirectory)) {
+        File::makeDirectory($absoluteDirectory, 0755, true, true);
+    }
+
+    // Existing JSON documents.
+    $documents = $collaboration->Collaboration_Docs ?? [];
+
+    if (is_string($documents)) {
+        $documents = json_decode($documents, true) ?? [];
+    }
+
+    if (!is_array($documents)) {
+        $documents = [];
+    }
+
+    $uploadedDocuments = [];
+    $storedPaths = [];
+
+    try {
+
+        foreach ($request->file('files', []) as $file) {
+
+    if (!$file->isValid()) {
+        throw new \RuntimeException(
+            'Fichier invalide : ' . $file->getClientOriginalName()
+        );
+    }
+
+    // IMPORTANT : récupérer les informations AVANT le déplacement.
+    $originalName = $file->getClientOriginalName();
+    $fileSize = $file->getSize();
+    $mimeType = $file->getMimeType();
+    $extension = strtolower($file->getClientOriginalExtension());
+    $uploadedBy = Auth::user()->name;
+    // Nom unique pour éviter les conflits.
+    $filename = Str::uuid() . '.' . $extension;
+
+    // Déplacer le fichier.
+    $file->move($absoluteDirectory, $filename);
+
+    $relativePath = "{$relativeDirectory}/{$filename}";
+
+    $storedPaths[] = public_path($relativePath);
+
+    $uploadedDocuments[] = [
+        'name' => $originalName,
+        'doc' => $relativePath,
+        'uploadDate' => now()->toIso8601String(),
+        'size' => $fileSize,
+        'mimeType' => $mimeType,
+        'uploadedBy'=>$uploadedBy
+    ];
+}
+
+        if (empty($uploadedDocuments)) {
+            return response()->json([
+                'message' => 'Aucun fichier valide à enregistrer.'
+            ], 422);
+        }
+
+        // Append documents to the correct category.
+        $categoryFound = $this->appendDocumentsToCategory(
+    $documents,
+    $category,
+    $uploadedDocuments
+);
+
+if (!$categoryFound) {
+    $documents[] = [
+        'name' => $category,
+        'docs' => $uploadedDocuments,
+    ];
+}
+
+        // Persist the complete JSON.
+        $collaboration->Collaboration_Docs = $documents;
+        $collaboration->save();
+
+        // Return uploaded documents with accessible URLs.
+        $responseDocuments = array_map(function ($document) {
+            return [
+                ...$document,
+                'url' => asset($document['doc']),
+            ];
+        }, $uploadedDocuments);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Documents téléversés avec succès.',
+            'data' => [
+                'category' => $category,
+                'documents' => $responseDocuments,
+            ]
+        ], 201);
+
+    } catch (\Throwable $e) {
+
+        // Clean up files if saving the operation fails.
+        foreach ($storedPaths as $path) {
+            if (File::exists($path)) {
+                File::delete($path);
+            }
+        }
+
+        Log::error('Collaboration document upload failed', [
+            'project_uuid' => $projectUuid,
+            'category' => $category,
+            'error' => $e->getMessage(),
+        ]);
+
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Impossible de téléverser les documents.',
+        ], 500);
+    }
+}
+
+
+/**
+ * Append uploaded files to an existing category.
+ * Supports nested categories such as PVs-BET.
+ */
+
+private function appendDocumentsToCategory(
+    array &$categories,
+    string $category,
+    array $newDocuments
+): bool {
+
+    foreach ($categories as &$item) {
+
+        if (($item['name'] ?? null) === $category) {
+
+            $item['docs'] = array_merge(
+                $item['docs'] ?? [],
+                $newDocuments
+            );
+
+            unset($item);
+            return true;
+        }
+
+        if (!empty($item['secondSubMenu']) &&
+            is_array($item['secondSubMenu'])) {
+
+            if ($this->appendDocumentsToCategory(
+                $item['secondSubMenu'],
+                $category,
+                $newDocuments
+            )) {
+                unset($item);
+                return true;
+            }
+        }
+    }
+
+    unset($item);
+
+    return false;
+}
+
+/**
+ * Check whether a category exists recursively.
+ */
+private function categoryExists(array $categories, string $category): bool
+{
+    foreach ($categories as $item) {
+
+        if (($item['name'] ?? null) === $category) {
+            return true;
+        }
+
+        if (!empty($item['secondSubMenu']) &&
+            $this->categoryExists($item['secondSubMenu'], $category)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 }
