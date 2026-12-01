@@ -277,7 +277,7 @@ public function destroy($uuid): JsonResponse
         $this->service->deleteProject($uuid);
         return response()->json(['message' => 'Project deleted successfully'], 200);
     } catch (\Exception $e) {
-        return response()->json(['error' => $e->getMessage()], 500);
+        return response()->json(['error' => $e->getMessage(),'message'=>'Impossible de supprimer ce projet : des factures sont associées à ses notes d’honoraires. Veuillez conserver ce projet pour préserver votre historique comptable.'], 500);
     }
 }
 

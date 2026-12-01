@@ -46,6 +46,7 @@ public function ProjectInfoForMapInfo()
      return Project::where('uuid', $uuid)
     ->with([
         'offer.maitreOuvrageSections',
+        'offer.foncierSections',
         'intervenants',
         'phaseEtude.subphases.seances',
         'phaseEtude.moMeetings',
@@ -59,6 +60,7 @@ public function ProjectInfoForMapInfo()
         'Tasks.TaskCreatedByUser:id,name',
         'AdminDocs',
         'offerPublic.maitreOuvrageSections',
+        'offerPublic.foncierSections',
         'OfferPubExtraInfos',
         'notesHonoraires',
     ])
