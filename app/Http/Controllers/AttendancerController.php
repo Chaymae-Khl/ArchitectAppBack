@@ -41,12 +41,11 @@ public function checkIn(Request $request)
     // ==========================================================
     // HORAIRES DU BUREAU
     // ==========================================================
-   $officeWorkHours = $this->officeInterface->getOfficeHourWork(); if (!$officeWorkHours) { 
-    return response()->json(
-        [ 'message' => 'Les horaires du bureau ne sont pas configurés.' ], 422); } 
-        // IMPORTANT : // Le retour est un array, donc on utilise ['...'] 
-        $officeStart = $officeWorkHours['workstartTime']; 
-        $officeEnd = $officeWorkHours['workendTime'];  
+   $officeWorkHours = $this->officeInterface->getOfficeHourWork() ?? [];
+
+        // IMPORTANT : // Le retour peut être null ou contenir des valeurs null
+        $officeStart = $officeWorkHours['workstartTime'] ?? null;
+        $officeEnd = $officeWorkHours['workendTime'] ?? null;
     // ==========================================================
     // VÉRIFIER SI DÉJÀ PRÉSENT AUJOURD'HUI
     // ==========================================================
