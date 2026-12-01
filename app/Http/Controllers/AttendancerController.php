@@ -46,13 +46,7 @@ public function checkIn(Request $request)
         [ 'message' => 'Les horaires du bureau ne sont pas configurés.' ], 422); } 
         // IMPORTANT : // Le retour est un array, donc on utilise ['...'] 
         $officeStart = $officeWorkHours['workstartTime']; 
-        $officeEnd = $officeWorkHours['workendTime']; 
-        if (!$officeStart || !$officeEnd) { 
-            return response()->json([ 'message' => 'L\'heure de début ou de fin du bureau n\'est pas configurée.' ], 422);
-             }
-
-  
-
+        $officeEnd = $officeWorkHours['workendTime'];  
     // ==========================================================
     // VÉRIFIER SI DÉJÀ PRÉSENT AUJOURD'HUI
     // ==========================================================
