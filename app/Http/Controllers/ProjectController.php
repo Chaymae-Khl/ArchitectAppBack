@@ -3934,4 +3934,118 @@ $resume = "Ce projet compte {$nombreVisites} visite(s) de chantier, "
         ]);
           
     }
+
+public function getProjectAgenda($uuid)
+{
+    $project = $this->service->getoneProjectById($uuid);
+
+    if (!$project) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Project not found'
+        ], 404);
+    }
+
+    $events = $project->agendaEvents()
+        ->orderBy('event_date')
+        ->orderBy('start_time')
+        ->get();
+
+    return response()->json([
+        'status' => 'success',
+        'data' => $events
+    ]);
+}
+public function createProjectAgendaEvent(Request $request, $uuid)
+{
+    $project = $this->service->getoneProjectById($uuid);
+
+    if (!$project) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Project not found'
+        ], 404);
+    }
+
+    $validated = $request->validate([
+        'title' => 'required|string|max:255',
+        'description' => 'nullable|string|max:5000',
+        'event_date' => 'required|date',
+        'start_time' => 'required',
+        'end_time' => 'nullable|after:start_time',
+    ]);
+
+    $event = $project->agendaEvents()->create($validated);
+
+    return response()->json([
+        'status' => 'success',
+        'message' => 'Event created successfully',
+        'data' => $event
+    ], 201);
+}
+
+public function updateProjectAgendaEvent(
+    Request $request,
+    $uuid,
+    $eventId
+) {
+    $project = $this->service->getoneProjectById($uuid);
+
+    if (!$project) {
+        return response()->json([
+            'message' => 'Project not found'
+        ], 404);
+    }
+
+    $event = $project->agendaEvents()->find($eventId);
+
+    if (!$event) {
+        return response()->json([
+            'message' => 'Event not found'
+        ], 404);
+    }
+
+    $validated = $request->validate([
+        'title' => 'required|string|max:255',
+        'description' => 'nullable|string|max:5000',
+        'event_date' => 'required|date',
+        'start_time' => 'required',
+        'end_time' => 'nullable|after:start_time',
+    ]);
+
+    $event->update($validated);
+
+    return response()->json([
+        'status' => 'success',
+        'message' => 'Event updated successfully',
+        'data' => $event->fresh()
+    ]);
+}
+
+public function deleteProjectAgendaEvent($uuid, $eventId)
+{
+    $project = $this->service->getoneProjectById($uuid);
+
+    if (!$project) {
+        return response()->json([
+            'message' => 'Project not found'
+        ], 404);
+    }
+
+    $event = $project->agendaEvents()->find($eventId);
+
+    if (!$event) {
+        return response()->json([
+            'message' => 'Event not found'
+        ], 404);
+    }
+
+    $event->delete();
+
+    return response()->json([
+        'status' => 'success',
+        'message' => 'Event deleted successfully'
+    ]);
+}
+
 }

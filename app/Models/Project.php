@@ -135,4 +135,11 @@ public function notesHonoraires()
             $project->uuid = Str::uuid();
         });
     }
+
+
+//this agenda its for the chantier aevents (meetings, appointments, deadlines, etc.) 
+    public function agendaEvents()
+{
+    return $this->hasMany(ProjectAgendaEvent::class);
+}
 }

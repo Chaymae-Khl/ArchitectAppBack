@@ -146,6 +146,30 @@ Route::get(
     '/projects/{projectId}/statisticsById',
     [ProjectController::class, 'getProjectStatisticsByid']
 );
+
+//Project chantierAgenda routes
+Route::get(
+    '/projects/{uuid}/agenda',
+    [ProjectController::class, 'getProjectAgenda']
+);
+
+Route::post(
+    '/projects/{uuid}/agenda',
+    [ProjectController::class, 'createProjectAgendaEvent']
+);
+
+Route::put(
+    '/projects/{uuid}/agenda/{eventId}',
+    [ProjectController::class, 'updateProjectAgendaEvent']
+);
+
+Route::delete(
+    '/projects/{uuid}/agenda/{eventId}',
+    [ProjectController::class, 'deleteProjectAgendaEvent']
+);
+
+
+
   //Projrct public routes
 Route::post('/projectPublic-create', [ProjectPublicController::class, 'store']);
 Route::get('/projectsPublics', [ProjectPublicController::class, 'index']);
