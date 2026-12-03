@@ -167,7 +167,7 @@ Route::delete(
     '/projects/{uuid}/agenda/{eventId}',
     [ProjectController::class, 'deleteProjectAgendaEvent']
 );
-
+Route::post('/projects/{uuid}/agenda/{eventId}/presence', [ProjectController::class, 'setProjectAgendaEventPresence']);
 
 
   //Projrct public routes

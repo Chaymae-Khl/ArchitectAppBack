@@ -19,7 +19,10 @@ class ProjectAgendaEvent extends Model
     {
         return $this->belongsTo(Project::class);
     }
-
+public function presences()
+{
+    return $this->hasMany(ProjectAgendaEventPresence::class, 'agenda_event_id');
+}
     protected $casts = [
         'event_date' => 'date:Y-m-d',
     ];

@@ -34,7 +34,7 @@ use App\Models\Collaboration;
 use App\Models\phaseEtudesubphaseSeance;
 use App\Models\CollaborationComment;
 use App\Models\Facture;
-
+use App\Models\ProjectAgendaEventPresence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -3946,10 +3946,19 @@ public function getProjectAgenda($uuid)
         ], 404);
     }
 
+    $userId = auth()->id();
+
     $events = $project->agendaEvents()
+        ->with('presences')
         ->orderBy('event_date')
         ->orderBy('start_time')
         ->get();
+
+    $events->each(function ($event) use ($userId) {
+        $event->my_presence = $userId
+            ? $event->presences->firstWhere('user_id', $userId)?->status
+            : null;
+    });
 
     return response()->json([
         'status' => 'success',
@@ -4047,5 +4056,52 @@ public function deleteProjectAgendaEvent($uuid, $eventId)
         'message' => 'Event deleted successfully'
     ]);
 }
+public function setProjectAgendaEventPresence(Request $request, $uuid, $eventId): JsonResponse
+{
+    $user = auth()->user();
+    if (!$user) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Authentication required'
+        ], 401);
+    }
 
+    $project = $this->service->getoneProjectById($uuid);
+    if (!$project) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Project not found'
+        ], 404);
+    }
+
+    $event = $project->agendaEvents()->find($eventId);
+    if (!$event) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Event not found'
+        ], 404);
+    }
+
+    $validated = $request->validate([
+        'status' => 'required|in:oui,non',
+    ]);
+
+    $presence = ProjectAgendaEventPresence::updateOrCreate(
+        [
+            'agenda_event_id' => $event->id,
+            'user_id'         => $user->id,
+        ],
+        [
+            'user_name'    => $user->name,
+            'status'       => $validated['status'],
+            'responded_at' => now(),
+        ]
+    );
+
+    return response()->json([
+        'status'  => 'success',
+        'message' => 'Presence saved',
+        'data'    => $presence,
+    ], 200);
+}
 }
