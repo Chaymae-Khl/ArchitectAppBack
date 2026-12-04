@@ -31,6 +31,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OfferPublicController;
 use App\Http\Controllers\ProjectPublicController;
 use App\Http\Controllers\CollaborationAccessController;
+use App\Http\Controllers\PartenersController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
@@ -525,6 +526,13 @@ Route::prefix('collaboration/{projectUuid}')->group(function () {
     Route::post('comments', [CollaborationAccessController::class, 'comment'])->middleware('throttle:20,1');
     Route::post('upload-documents', [CollaborationAccessController::class, 'uploadDocuments'])->middleware('throttle:20,1');
 });
+
+   Route::get('/getAllParteners', [PartenersController::class, 'index']);
+   Route::post('/createPartener', [PartenersController::class, 'create']);
+   Route::delete('/partener/delete/{id}', [PartenersController::class, 'destroy']);
+
+
+
 });
  
 Route::get('/offers/{id}/download-legalized', [OfferController::class, 'downloadLegalizedPdf']);
